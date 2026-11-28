@@ -1405,11 +1405,18 @@ uma tradução direta do script, que gera tabelas idênticas para o mesmo feed),
 o app guarda a última grade de cada tipo de dia (dia útil, sábado e domingo) com
 a data do download. Um download cortado (app fechado no meio) é refeito na
 próxima abertura. De onde vêm os horários ("Horários
-de hoje, baixados do Metrofor às 02:42.") fica em **Fonte ›**, na tela da
-estação; no topo da tela inicial só aparece, como **aviso em vermelho**, quando
-importa: a grade do APK, ou dia com operação especial anunciada sem a
-grade do dia ("Hoje tem operação especial e os horários do dia ainda não
-chegaram. Veja a notícia do Metrofor.").
+de hoje, baixados do Metrofor em 28/11 às 02:42.") fica em **Fonte ›**, na tela
+da estação. No topo da tela inicial (1.123), a **data e a hora do último
+download** aparecem só quando ele foi há **mais de uma hora** (o app não
+conseguiu baixar ao abrir): um ícone de atualização com "28/11 às 13:10", em
+cinza, sem frase, para não se misturar às notícias do Metrofor logo acima (o
+TalkBack lê a frase inteira); a conta é refeita com o app aberto. Como **aviso
+em vermelho**, com o texto inteiro, a linha aparece sempre que importa: a grade
+do APK, ou dia com operação especial anunciada sem a grade do dia ("Hoje tem
+operação especial e os horários do dia ainda não chegaram. Veja a notícia do
+Metrofor. Última atualização com o Metrofor: 27/11 às 22:10."). A lite não
+tem essa linha: ela lê o espelho, renovado de horas em horas, e a linha
+apareceria sempre.
 
 A **versão lite** não consegue baixar do Metrofor (o site não libera acesso de
 outras páginas) e lê o **espelho**: a tarefa do GitHub
