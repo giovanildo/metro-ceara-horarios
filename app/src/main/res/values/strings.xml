@@ -103,8 +103,11 @@
     <string name="sunday_off_back">Hoje é domingo: metrô e VLT não circulam. Voltam segunda, a partir das %1$s.</string>
 
     <string name="schedule_syncing">Baixando os horários de hoje do Metrofor…</string>
-    <string name="schedule_today">Horários de hoje, baixados do Metrofor às %1$s.</string>
+    <string name="schedule_today">Horários de hoje, baixados do Metrofor em %1$s.</string>
     <string name="schedule_day_type">Horários de %1$s, publicados pelo Metrofor.</string>
+    <string name="schedule_day_type_synced">Horários de %1$s, baixados do Metrofor em %2$s.</string>
+    <string name="schedule_last_sync">Última atualização com o Metrofor: %1$s.</string>
+    <string name="schedule_stamp">%1$s às %2$s</string>
     <string name="schedule_special_missing">Hoje tem operação especial e os horários do dia ainda não chegaram. Veja a notícia do Metrofor.</string>
     <string name="day_type_weekday">dia útil</string>
     <string name="day_type_saturday">sábado</string>
