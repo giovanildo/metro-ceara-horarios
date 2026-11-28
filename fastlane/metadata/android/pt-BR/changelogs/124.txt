@@ -1,0 +1,1 @@
+• Se o app não conseguiu baixar os horários do Metrofor ao abrir, a tela inicial mostra, no topo, a data e a hora em que eles foram baixados pela última vez. Assim você sabe se está vendo a grade mais recente.
