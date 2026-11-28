@@ -42,6 +42,8 @@ PAGINAS = {
                  "link": SITE + "wp-content/uploads/sites/75/2023/03/Regula_Bikes_2023.pdf", "arquivo": True},
     "cariri": {"titulo": "Bilhetagem eletrônica no Cariri", "link": SITE + "bilhetagem-eletronica-no-cariri/"},
     "guia": {"titulo": "Guia do Passageiro (o que pode levar, troco)", "link": SITE + "guia/"},
+    "guia_pop": {"titulo": "Procedimento de acesso e uso do sistema (PDF ligado ao Guia)",
+                 "link": SITE + "wp-content/uploads/sites/75/2026/11/POP-EST-000-003-02.pdf", "arquivo": True},
     "cartoes": {"titulo": "Cartões do Metrofor (notícia de 24/08/2023)",
                 "link": SITE + "2023/08/24/conheca-os-cartoes-do-metrofor-e-as-diferencas-entre-eles/"},
     "ouvidoria": {"titulo": "Ouvidoria", "link": SITE + "institucional/ouvidoria/"},
