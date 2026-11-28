@@ -1949,7 +1949,12 @@ um tipo de build à parte, **`campo`** (`./gradlew assembleCampo` →
 `app/build/outputs/apk/campo/app-campo.apk`; "teste" não pode como nome, o Gradle
 reserva nomes começados por "test"). É a release com o pacote
 `io.github.giova.metroceara.teste`, o nome **Metrô Ceará teste** e a versão
-`X.Y-teste`: instala ao lado do app da Play, cada um com seus dados. As permissões
+`X.Y-teste`: instala ao lado do app da Play, cada um com seus dados. Os arquivos
+que ela gera levam "teste" no nome (`DevLog.filePrefix`): o registro salvo e a cópia
+na nuvem viram `metro-ceara-teste-log-AAAA-MM-DD.log` e o zip das viagens,
+`metro-ceara-teste-viagens-….zip` — antes os dois apps davam o mesmo nome e, na
+mesma pasta da nuvem, um regravava o arquivo do dia do outro. Dentro do arquivo, toda
+linha já diz a versão (`"v": "1.122-teste"`). As permissões
 a mais ficam só em `app/src/campo/AndroidManifest.xml`, e o código pergunta
 `BuildConfig.TESTE`. É uma fase **temporária** de coleta: depois das viagens de
 teste, ficam os sinais que ajudarem a previsão, com a privacidade avaliada de novo.
