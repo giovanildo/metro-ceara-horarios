@@ -28,6 +28,13 @@ import java.util.concurrent.Executors
 object DevLog {
 
     private const val MAX_DAYS = 7
+
+    /**
+     * Começo do nome dos arquivos que saem do app (registro salvo, cópia na nuvem, zip das
+     * viagens). A versão de teste leva "teste": os dois apps davam o mesmo nome e, na mesma
+     * pasta da nuvem, um regravava o arquivo do dia do outro (27/11/2026).
+     */
+    val filePrefix: String = if (io.github.giova.metroceara.BuildConfig.TESTE) "metro-ceara-teste" else "metro-ceara"
     /** 20 MB (27/11/2026): com movimento e sinais de rádio, uma viagem de 40 min passa de 1 MB. */
     private const val MAX_BYTES = 20L * 1024 * 1024
 
@@ -230,7 +237,7 @@ object DevLog {
         val files = dir?.listFiles { f -> f.name.endsWith(".jsonl") }.orEmpty().sortedBy { it.name }
         if (files.isEmpty()) return null
         outDir.mkdirs()
-        val out = File(outDir, "metro-ceara-log-${day(System.currentTimeMillis())}.log")
+        val out = File(outDir, "$filePrefix-log-${day(System.currentTimeMillis())}.log")
         out.writeText("")
         files.forEach { out.appendText(it.readText()) }
         return out

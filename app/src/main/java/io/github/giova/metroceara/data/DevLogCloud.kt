@@ -16,7 +16,8 @@ import java.io.File
  * ao app permissão para aquela pasta, e o app do Drive cuida de mandar para a
  * nuvem. Sem login nem biblioteca da Google.
  *
- * Um arquivo por dia, `metro-ceara-log-AAAA-MM-DD.log`, regravado com o
+ * Um arquivo por dia, `metro-ceara-log-AAAA-MM-DD.log` (na versão de teste,
+ * `metro-ceara-teste-log-…`, [DevLog.filePrefix]), regravado com o
  * conteúdo do dia (o arquivo local continua sendo a fonte). Se não der para
  * gravar no arquivo do dia, cria outro com o mesmo nome acrescido de "-2"
  * (depois "-3"…) e passa a usar esse.
@@ -119,7 +120,8 @@ object DevLogCloud {
         val p = prefs(context)
         val current = p.getInt(KEY_DOC + day, 1)
         for (n in current..MAX_SUFFIX) {
-            val name = if (n == 1) "metro-ceara-log-$day.log" else "metro-ceara-log-$day-$n.log"
+            val prefix = DevLog.filePrefix
+            val name = if (n == 1) "$prefix-log-$day.log" else "$prefix-log-$day-$n.log"
             val ok = runCatching {
                 val doc = findOrCreate(context, tree, name)
                 write(context, doc, bytes)
