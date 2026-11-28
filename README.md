@@ -1066,8 +1066,12 @@ no `regras.json`, no mesmo formato dos temas), traz mais quatro telas:
 - **O que pode levar**: o tamanho máximo do volume (altura + largura +
   comprimento até 160 cm, nenhum lado acima de 80 cm), o horário das compras e
   volumes grandes (desde 26/11/2026, ver abaixo), o que não pode
-  embarcar, as regras dentro do vagão (lanche só na estação, fone de ouvido)
-  e o cão-guia, garantido pela Lei federal 11.126/2005;
+  embarcar, as regras dentro do vagão (lanche só na estação, fone de ouvido,
+  roupa completa) e o cão-guia, garantido pela Lei federal 11.126/2005. Desde
+  28/11/2026 também patinete dobrado em capa (a qualquer hora), bike dobrável
+  em bolsa (fora da conta das 4 por viagem), bodyboard e skate, tirados do
+  Procedimento Operacional POP-EST-000-003-02, que o Guia passou a citar em
+  nov/2026;
 - **Cartões do metrô**: Unitário (vale só no dia da compra), Múltiplo,
   Estudante e Gratuidade;
 - **Perdeu alguma coisa?**: falar com um funcionário ou consultar pelo
@@ -1645,7 +1649,9 @@ as regras se apoiam com a última versão que alguém leu
 ([`tools/paginas_conferidas.json`](tools/paginas_conferidas.json)). A rodada guarda
 a leitura em `paginas.json`, no ramo `dados`. São elas: tarifas, gratuidades,
 meia passagem, bike (página e PDF do regulamento), bilhetagem do Cariri e,
-desde 18/11/2026, o Guia do Passageiro, a notícia dos cartões e a Ouvidoria.
+desde 18/11/2026, o Guia do Passageiro, a notícia dos cartões e a Ouvidoria. Desde
+28/11/2026, também o PDF do Procedimento Operacional ligado ao Guia
+(`guia_pop`, POP-EST-000-003-02).
 
 Se as páginas da regra de bike estão iguais às conferidas, o `conferido` avança
 **só no `regras.json` publicado**, e o `detalhe` diz que foi uma comparação

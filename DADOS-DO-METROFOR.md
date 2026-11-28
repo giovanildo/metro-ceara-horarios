@@ -161,6 +161,28 @@ Sobral 98,25, Nordeste 99,77 (carta anual 2023). O acompanhamento da operação
   Caucaia (650 m), North Maracanaú (700 m), RioMar Kennedy pela Álvaro Weyne (1 km)
   e Iguatemi Bosque pela Antônio Sales (1,7 km).
 
+## Procedimento de acesso e uso do sistema (POP)
+
+- Em nov/2026 o Guia do Passageiro ganhou um link para o **POP-EST-000-003-02**
+  ("Acesso de usuários e uso correto do sistema", revisão 02, aprovada em
+  08/11/2023; PDF digitalizado de 16 páginas). É a norma interna em que o guia se
+  baseia. O texto do guia não mudou. O PDF está no vigia (`guia_pop` em
+  `tools/paginas.py`).
+- Bate com o app: medidas dos volumes (160 cm somados, nenhum lado acima de 80
+  cm), horário dos volumes (o anexo traz as janelas de 20h e de sábado; o item
+  7.3 fala só em 9h–15h), mochila e mala a qualquer hora, bike convencional com 4
+  por viagem, cão-guia.
+- Novidades levadas ao "O que pode levar" em 28/11/2026: patinete comum ou
+  elétrico de 2 rodas dobrado em capa com alça (a qualquer hora; com assento ou
+  off-road, nunca); bike dobrável em bolsa fechada não conta nas 4 por viagem;
+  bodyboard (96–110 cm) no horário dos volumes; skate e patins sem andar na
+  estação; sem camisa, sem calça ou em roupa de banho não entra.
+- Ficaram de fora do app: gaiola só embalada, colchão só o de berço dobrado,
+  manequim só o busto, bagagem que uma pessoa só não carrega ou sacola arrastada
+  no chão não passa, exemplos de proibidos (ferramentas, madeira, mesas e
+  cadeiras, peixe e carne) e a tabela de eletrônicos que cabem (TV 32" = 144 cm,
+  micro-ondas 25 L = 140, ventilador de coluna = 144).
+
 ## Outros canais de informação
 
 - **Portal de horários e planejamento de viagens** do Metrofor (2025), em
