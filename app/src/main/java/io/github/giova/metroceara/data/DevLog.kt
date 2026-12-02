@@ -47,7 +47,7 @@ object DevLog {
     @Volatile private var version: String? = null
 
     /** Eventos que levam a cópia na pasta da nuvem na hora, sem esperar o intervalo. */
-    private val CLOUD_NOW = setOf("app_start", "log_on", "trip_end", "sync_ok")
+    private val CLOUD_NOW = setOf("app_start", "log_on", "trip_end", "sync_ok", "sensors")
     @Volatile private var enabled = false
 
     /** Para evitar calcular dados caros quando o registro está desligado. */
@@ -166,6 +166,7 @@ object DevLog {
         if (on && !enabled) {
             enabled = true
             log("log_on", *deviceInfo(context))
+            logSensors(context, force = true)
         } else if (!on && enabled) {
             log("log_off")
             enabled = false
@@ -261,6 +262,32 @@ object DevLog {
         )
     }
 
+    /**
+     * Grava, num evento `sensors`, todos os sensores que o Android oferece aos apps
+     * neste aparelho (para saber o que dá para usar nos testes de campo: o S20 FE não
+     * tem barômetro, o A36 tem). Um por dia e por versão, ou ao ligar o registro
+     * ([force]). Cada item: tipo (sem o "android.sensor."), nome e, se acorda o
+     * celular, "wakeup". Só com o registro ligado.
+     */
+    fun logSensors(context: Context, force: Boolean = false) {
+        if (!enabled) return
+        val stamp = "${day(System.currentTimeMillis())} ${appVersion(context)}"
+        val p = prefs(context)
+        if (!force && p.getString(KEY_SENSORS_LOGGED, null) == stamp) return
+        val manager = context.getSystemService(android.hardware.SensorManager::class.java) ?: return
+        val sensors = manager.getSensorList(android.hardware.Sensor.TYPE_ALL)
+        log(
+            "sensors",
+            "device" to "${Build.MANUFACTURER} ${Build.MODEL}",
+            "count" to sensors.size,
+            "list" to sensors.joinToString("; ") { s ->
+                val type = s.stringType.removePrefix("android.sensor.")
+                type + " | " + s.name + (if (s.isWakeUpSensor) " | wakeup" else "")
+            },
+        )
+        p.edit { putString(KEY_SENSORS_LOGGED, stamp) }
+    }
+
     private fun trim(target: File) {
         val files = target.listFiles { f -> f.name.endsWith(".jsonl") }.orEmpty().sortedBy { it.name }.toMutableList()
         while (files.size > MAX_DAYS || (files.sumOf { it.length() } > MAX_BYTES && files.size > 1)) {
@@ -282,6 +309,7 @@ object DevLog {
     private const val KEY_MOTION = "motion"
     private const val KEY_RADIO = "radio"
     private const val KEY_AUDIO = "audio"
+    private const val KEY_SENSORS_LOGGED = "sensors_logged"
     private const val KEY_MOTION_TRIPS = "motion_trips"
     private const val KEY_MOTION_TUNNEL = "motion_tunnel"
     /** Viagens pelo túnel com o movimento gravado para começar a estudar as paradas. */
