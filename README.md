@@ -1910,8 +1910,12 @@ ou da tabela, atraso, GPS sem sinal), `trip_alert`, `trip_station`,
 ou desligado durante a viagem), `trip_review` (desde a 1.56: problemas da
 viagem, erro da chegada, maior tempo sem GPS), `trip_end` (motivo),
 `widget_locate` (desde a 1.56: o ↻ do widget, estação achada ou `no_fix`),
-`crash` (erro que derrubou o app) e `log_on`/`log_off` (o `log_on` leva os
-mesmos dados do `app_start`).
+`crash` (erro que derrubou o app), `log_on`/`log_off` (o `log_on` leva os
+mesmos dados do `app_start`) e, desde 02/12/2026, `sensors`: **todos os sensores
+que o Android oferece aos apps** no aparelho (tipo, nome e "wakeup"), uma vez por
+dia e por versão e ao ligar o registro, para comparar os celulares de teste (o
+S20 FE não tem barômetro; o sensor de pegada e o Hall da Samsung não devem
+aparecer para apps).
 
 **Movimento nas viagens** (desde a 1.107, `trip/MotionRecorder.kt`): uma segunda
 opção, **Gravar movimento nas viagens**, desligada por padrão e só com o registro
@@ -1920,7 +1924,7 @@ túnel, onde não há GPS, aparecem no acelerômetro (análise de 19/11/2026); n
 nada na viagem. Durante o modo viagem, o acelerômetro, o giroscópio e o magnetômetro são lidos ~50 vezes por segundo
 (com a tela apagada, o sensor junta as medições e entrega a cada 5 s) e o registro
 leva **um resumo por segundo**, ~150 KB a cada 15 min. Eventos: `motion_start`
-(os sensores do aparelho: fabricante, nome, wakeup, fila; `gyro` desde a 1.120, `magnet` desde 27/11/2026), `motion` (`at` = a hora
+(os sensores do aparelho: fabricante, nome, wakeup, fila; `gyro` desde a 1.120, `magnet` desde 27/11/2026, `light` desde 02/12/2026), `motion` (`at` = a hora
 da medição, não da gravação; `n` medições no segundo; médias de `x`, `y`, `z` em
 m/s², com a gravidade — a inclinação mostra freada e arrancada; `mag`, a
 intensidade média; `sd`, o quanto ela variou — a vibração, quase zero parado;
@@ -1930,7 +1934,9 @@ separa "celular na mão" de "metrô andando"; `mf`, `mf_sd` e `mf_rng`, a
 intensidade média do campo magnético em µT, o quanto variou e a maior menos a menor,
 desde 27/11/2026 — o motor elétrico puxando ou freando mexe no campo e, parado, ele
 fica estável; a intensidade não muda quando o celular gira, então vale também com o
-celular na mão, quando o acelerômetro não serve; `hpa`, a pressão do barômetro, se o
+celular na mão, quando o acelerômetro não serve; `lux`, a última leitura do sensor
+de luz, desde 02/12/2026 — só muda com a tela acesa e o celular fora do bolso, e
+pode marcar a entrada no túnel; `hpa`, a pressão do barômetro, se o
 celular tiver), `motion_stop`,
 `motion_option` (opção trocada) e `motion_count`. Nenhum começa com `trip_`, então
 não vão para o registro da viagem que a pessoa pode mandar (`TripLog`).
