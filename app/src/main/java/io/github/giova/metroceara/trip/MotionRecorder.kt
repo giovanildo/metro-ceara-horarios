@@ -41,6 +41,8 @@ import java.util.TreeMap
  *   ou freando mexe no campo dentro do vagão; parado, ele fica estável. A
  *   intensidade não muda quando o celular gira, então vale também com o celular na
  *   mão, quando o acelerômetro não serve (análise de 27/11/2026).
+ * - `lux`: sensor de luz, a última leitura até aquele segundo (desde 02/12/2026). Só
+ *   muda com a tela acesa e o celular fora do bolso; pode marcar a entrada no túnel.
  * O evento não começa com "trip_", então não vai para o registro da viagem que a
  * pessoa pode mandar ([io.github.giova.metroceara.data.TripLog]).
  *
@@ -56,6 +58,7 @@ class MotionRecorder(context: Context) : SensorEventListener {
     private val gyro: Sensor? = sensor(Sensor.TYPE_GYROSCOPE)
     private val baro: Sensor? = sensor(Sensor.TYPE_PRESSURE)
     private val magnet: Sensor? = sensor(Sensor.TYPE_MAGNETIC_FIELD)
+    private val light: Sensor? = sensor(Sensor.TYPE_LIGHT)
     private val thread = HandlerThread("motion").apply { start() }
     private val handler = Handler(thread.looper)
     private val clock = SimpleDateFormat("HH:mm:ss", Locale.US).apply { timeZone = TimeZone.getTimeZone("America/Fortaleza") }
@@ -84,6 +87,7 @@ class MotionRecorder(context: Context) : SensorEventListener {
     private var lastAccel = -1L
     private var lastGyro = -1L
     private var lastMagnet = -1L
+    private var lux: Float? = null
     private var pressureSum = 0.0
     private var pressureCount = 0
     private var running = false
@@ -100,11 +104,13 @@ class MotionRecorder(context: Context) : SensorEventListener {
             "gyro" to gyro?.let(::describe),
             "baro" to baro?.let(::describe),
             "magnet" to magnet?.let(::describe),
+            "light" to light?.let(::describe),
         )
         if (accel != null) m.registerListener(this, accel, PERIOD_MICROS, BATCH_MICROS, handler)
         if (gyro != null) m.registerListener(this, gyro, PERIOD_MICROS, BATCH_MICROS, handler)
         if (baro != null) m.registerListener(this, baro, BARO_PERIOD_MICROS, BATCH_MICROS, handler)
         if (magnet != null) m.registerListener(this, magnet, PERIOD_MICROS, BATCH_MICROS, handler)
+        if (light != null) m.registerListener(this, light, BARO_PERIOD_MICROS, BATCH_MICROS, handler)
         running = accel != null || baro != null
     }
 
@@ -170,6 +176,8 @@ class MotionRecorder(context: Context) : SensorEventListener {
                 b.mfMax = max(b.mfMax, field)
                 lastMagnet = max(lastMagnet, s)
             }
+            // Sensor de "mudou": só manda quando a luz muda; vale a última leitura.
+            Sensor.TYPE_LIGHT -> lux = event.values[0]
         }
         // Grava os segundos que todos os sensores já passaram. Um sensor ausente ou parado
         // (mais de MAX_LAG_S atrás do acelerômetro) é ignorado, sem acumular segundos.
@@ -213,6 +221,7 @@ class MotionRecorder(context: Context) : SensorEventListener {
             "mf" to mfMean?.let { round(it, 100.0) },
             "mf_sd" to mfSd?.let { round(it, 1000.0) },
             "mf_rng" to mfMean?.let { round(b.mfMax - b.mfMin, 100.0) },
+            "lux" to lux?.let { round(it.toDouble(), 10.0) },
             "hpa" to pressureSum.takeIf { pressureCount > 0 }?.let { round(it / pressureCount, 100.0) },
         )
         pressureSum = 0.0
