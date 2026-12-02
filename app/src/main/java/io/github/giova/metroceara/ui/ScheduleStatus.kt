@@ -6,7 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -40,24 +45,43 @@ import java.util.TimeZone
  * sem operação, a tela mostra a grade de segunda.
  */
 @Composable
-fun scheduleStatusText(source: ScheduleSource, syncing: Boolean): String = when {
-    syncing -> stringResource(R.string.schedule_syncing)
-    isSundayWithoutService() -> stringResource(R.string.schedule_day_type, stringResource(R.string.day_type_weekday))
-    scheduleStatusIsEarly(source) -> stringResource(R.string.schedule_before_feed)
-    source.kind == ScheduleSource.Kind.TODAY ->
-        stringResource(R.string.schedule_today, formatClock(source.syncedAt))
-    source.kind == ScheduleSource.Kind.SAME_DAY_TYPE && specialToday() -> stringResource(R.string.schedule_special_missing)
-    source.kind == ScheduleSource.Kind.SAME_DAY_TYPE -> stringResource(
-        R.string.schedule_day_type,
-        stringResource(
-            when (ScheduleStore.todayType()) {
-                DayType.SATURDAY -> R.string.day_type_saturday
-                DayType.SUNDAY -> R.string.day_type_sunday
-                DayType.WEEKDAY -> R.string.day_type_weekday
-            },
-        ),
-    )
-    else -> stringResource(R.string.schedule_bundled)
+fun scheduleStatusText(source: ScheduleSource, syncing: Boolean): String {
+    if (syncing) return stringResource(R.string.schedule_syncing)
+    // Data e hora da última vez que a grade em uso veio do Metrofor, sempre que houver.
+    val stamp = source.syncedAt.takeIf { it > 0 }?.let { syncStamp(it) }
+    val lastSync = stamp?.let { " " + stringResource(R.string.schedule_last_sync, it) }.orEmpty()
+    return when {
+        isSundayWithoutService() ->
+            stringResource(R.string.schedule_day_type, stringResource(R.string.day_type_weekday)) + lastSync
+        scheduleStatusIsEarly(source) -> stringResource(R.string.schedule_before_feed) + lastSync
+        source.kind == ScheduleSource.Kind.TODAY && stamp != null -> stringResource(R.string.schedule_today, stamp)
+        source.kind == ScheduleSource.Kind.SAME_DAY_TYPE && specialToday() ->
+            stringResource(R.string.schedule_special_missing) + lastSync
+        source.kind != ScheduleSource.Kind.BUNDLED -> {
+            val dayType = stringResource(
+                when (ScheduleStore.todayType()) {
+                    DayType.SATURDAY -> R.string.day_type_saturday
+                    DayType.SUNDAY -> R.string.day_type_sunday
+                    DayType.WEEKDAY -> R.string.day_type_weekday
+                },
+            )
+            if (stamp != null) stringResource(R.string.schedule_day_type_synced, dayType, stamp)
+            else stringResource(R.string.schedule_day_type, dayType)
+        }
+        else -> stringResource(R.string.schedule_bundled)
+    }
+}
+
+/** "28/11 às 14:10" (com o ano, se não for o deste ano), no horário de Fortaleza. */
+@Composable
+internal fun syncStamp(millis: Long): String {
+    val zone = TimeZone.getTimeZone("America/Fortaleza")
+    val year = SimpleDateFormat("yyyy", Locale.US).apply { timeZone = zone }
+    val sameYear = year.format(Date(millis)) == year.format(Date())
+    val day = SimpleDateFormat(if (sameYear) "dd/MM" else "dd/MM/yyyy", Locale.US)
+        .apply { timeZone = zone }
+        .format(Date(millis))
+    return stringResource(R.string.schedule_stamp, day, formatClock(millis))
 }
 
 /** Em vermelho só o que pede atenção: a grade do APK, ou dia especial sem a grade do dia. */
@@ -83,15 +107,28 @@ fun ScheduleStatus(
     syncing: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    val warning = scheduleStatusIsWarning(source) && !scheduleStatusIsEarly(source)
+    // No dia normal, só o ícone com a data e a hora do último download: a frase
+    // inteira, ao lado das notícias do Metrofor, parecia mais uma notícia.
+    val compact = !syncing && !warning && !scheduleStatusIsEarly(source) && source.syncedAt > 0
+    val color = if (syncing || !warning) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
+    val fullText = scheduleStatusText(source, syncing)
+    Row(
+        modifier = modifier.semantics(mergeDescendants = true) { contentDescription = fullText },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (compact) {
+            Icon(
+                Icons.Outlined.Update,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.padding(end = 6.dp).size(16.dp),
+            )
+        }
         Text(
-            text = scheduleStatusText(source, syncing),
+            text = if (compact) syncStamp(source.syncedAt) else fullText,
             style = MaterialTheme.typography.bodySmall,
-            color = if (syncing || !scheduleStatusIsWarning(source) || scheduleStatusIsEarly(source)) {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            } else {
-                MaterialTheme.colorScheme.error
-            },
+            color = color,
             modifier = Modifier.weight(1f),
         )
         if (syncing) {

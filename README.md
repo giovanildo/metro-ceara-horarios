@@ -1066,8 +1066,12 @@ no `regras.json`, no mesmo formato dos temas), traz mais quatro telas:
 - **O que pode levar**: o tamanho máximo do volume (altura + largura +
   comprimento até 160 cm, nenhum lado acima de 80 cm), o horário das compras e
   volumes grandes (desde 26/11/2026, ver abaixo), o que não pode
-  embarcar, as regras dentro do vagão (lanche só na estação, fone de ouvido)
-  e o cão-guia, garantido pela Lei federal 11.126/2005;
+  embarcar, as regras dentro do vagão (lanche só na estação, fone de ouvido,
+  roupa completa) e o cão-guia, garantido pela Lei federal 11.126/2005. Desde
+  28/11/2026 também patinete dobrado em capa (a qualquer hora), bike dobrável
+  em bolsa (fora da conta das 4 por viagem), bodyboard e skate, tirados do
+  Procedimento Operacional POP-EST-000-003-02, que o Guia passou a citar em
+  nov/2026;
 - **Cartões do metrô**: Unitário (vale só no dia da compra), Múltiplo,
   Estudante e Gratuidade;
 - **Perdeu alguma coisa?**: falar com um funcionário ou consultar pelo
@@ -1401,11 +1405,18 @@ uma tradução direta do script, que gera tabelas idênticas para o mesmo feed),
 o app guarda a última grade de cada tipo de dia (dia útil, sábado e domingo) com
 a data do download. Um download cortado (app fechado no meio) é refeito na
 próxima abertura. De onde vêm os horários ("Horários
-de hoje, baixados do Metrofor às 02:42.") fica em **Fonte ›**, na tela da
-estação; no topo da tela inicial só aparece, como **aviso em vermelho**, quando
-importa: a grade do APK, ou dia com operação especial anunciada sem a
-grade do dia ("Hoje tem operação especial e os horários do dia ainda não
-chegaram. Veja a notícia do Metrofor.").
+de hoje, baixados do Metrofor em 28/11 às 02:42.") fica em **Fonte ›**, na tela
+da estação. No topo da tela inicial (1.123), a **data e a hora do último
+download** aparecem só quando ele foi há **mais de uma hora** (o app não
+conseguiu baixar ao abrir): um ícone de atualização com "28/11 às 13:10", em
+cinza, sem frase, para não se misturar às notícias do Metrofor logo acima (o
+TalkBack lê a frase inteira); a conta é refeita com o app aberto. Como **aviso
+em vermelho**, com o texto inteiro, a linha aparece sempre que importa: a grade
+do APK, ou dia com operação especial anunciada sem a grade do dia ("Hoje tem
+operação especial e os horários do dia ainda não chegaram. Veja a notícia do
+Metrofor. Última atualização com o Metrofor: 27/11 às 22:10."). A lite não
+tem essa linha: ela lê o espelho, renovado de horas em horas, e a linha
+apareceria sempre.
 
 A **versão lite** não consegue baixar do Metrofor (o site não libera acesso de
 outras páginas) e lê o **espelho**: a tarefa do GitHub
@@ -1645,7 +1656,9 @@ as regras se apoiam com a última versão que alguém leu
 ([`tools/paginas_conferidas.json`](tools/paginas_conferidas.json)). A rodada guarda
 a leitura em `paginas.json`, no ramo `dados`. São elas: tarifas, gratuidades,
 meia passagem, bike (página e PDF do regulamento), bilhetagem do Cariri e,
-desde 18/11/2026, o Guia do Passageiro, a notícia dos cartões e a Ouvidoria.
+desde 18/11/2026, o Guia do Passageiro, a notícia dos cartões e a Ouvidoria. Desde
+28/11/2026, também o PDF do Procedimento Operacional ligado ao Guia
+(`guia_pop`, POP-EST-000-003-02).
 
 Se as páginas da regra de bike estão iguais às conferidas, o `conferido` avança
 **só no `regras.json` publicado**, e o `detalhe` diz que foi uma comparação

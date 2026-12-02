@@ -123,6 +123,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val TICK_MILLIS = 15_000L
+
+/** Grade baixada há mais que isto: a tela inicial diz de quando ela é. */
+private const val STALE_SCHEDULE_MILLIS = 60 * 60_000L
 /** "Todas as notícias": as dos últimos 7 dias. */
 private const val NEWS_DAYS = 7
 
@@ -1327,9 +1330,13 @@ fun AppRoot() {
         }
     }
 
-    // Por cima dos blocos, só quando os horários não são os de hoje, o aviso disso
-    // (no dia normal, a origem fica em "Fonte").
-    val showStatus = scheduleStatusIsWarning(repo.source)
+    // Por cima dos blocos, de quando são os horários (data e hora da última vez que
+    // vieram do Metrofor): só se a grade foi baixada há mais de uma hora, ou se os
+    // horários pedem atenção (em vermelho: os do APK, ou dia especial sem a grade do dia).
+    // Lê [now] para reavaliar a cada minuto com o app aberto.
+    val syncedAt = repo.source.syncedAt
+    val staleSchedule = now >= 0 && syncedAt > 0 && System.currentTimeMillis() - syncedAt > STALE_SCHEDULE_MILLIS
+    val showStatus = staleSchedule || scheduleStatusIsWarning(repo.source)
     val homeHeader: (@Composable () -> Unit)? = if (!showStatus) null else ({
         ScheduleStatus(source = repo.source, syncing = scheduleSyncing)
     })

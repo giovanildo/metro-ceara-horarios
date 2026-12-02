@@ -328,7 +328,11 @@
               "itens": [
                 "Mochila, bolsa e mala, a qualquer hora",
                 "Compras e volumes embalados em que altura + largura + comprimento dá até 160 cm, sem nenhum lado passar de 80 cm, só nos horários de baixo",
-                "Bike comum, só nos horários liberados (o app avisa na tela da estação)"
+                "Bike comum, só nos horários liberados (o app avisa na tela da estação)",
+                "Bike dobrável, dentro de bolsa fechada com alça, nos horários da bike. Ela não entra na conta das 4 bikes por viagem",
+                "Patinete comum ou elétrico de 2 rodas, a qualquer hora, dobrado e dentro de capa com alça",
+                "Prancha de bodyboard, nos horários de baixo",
+                "Skate e patins, mas sem andar neles na estação"
               ]
             },
             {
@@ -336,7 +340,7 @@
               "itens": [
                 "Segunda a sexta: das 9h às 15h e das 20h até o fim da operação",
                 "Sábado: das 15h até o fim da operação",
-                "Fora desses horários, só mochila, bolsa e mala. O app avisa na tela da estação"
+                "Fora desses horários, só mochila, bolsa, mala e patinete dobrado. O app avisa na tela da estação"
               ]
             },
             {
@@ -348,6 +352,7 @@
                 "Animais ou produtos de origem animal",
                 "Eletrodoméstico grande",
                 "Bike elétrica ou de carga",
+                "Patinete com assento ou de trilha",
                 "Prancha de surf",
                 "Carrinho de mão, de compras ou de feira",
                 "Saco de grãos, colchão de espuma, tambor ou manequim grande"
@@ -359,7 +364,8 @@
                 "Lanche só na estação, não dentro dos vagões",
                 "Música e vídeo só com fone de ouvido",
                 "Sem fumar nem beber bebida alcoólica",
-                "Elevador é para quem tem deficiência, mobilidade reduzida, idosos e grávidas"
+                "Elevador é para quem tem deficiência, mobilidade reduzida, idosos e grávidas",
+                "Sem camisa, sem calça ou em roupa de banho (sunga, maiô, biquíni) não entra"
               ]
             }
           ],
@@ -922,7 +928,7 @@
       "link": "https://www.ce.gov.br/metrofor/gratuidades/",
       "conferido": "2026-11",
       "revisar_em_meses": 6,
-      "detalhe": "Páginas de tarifas, meia passagem estudantil e gratuidades; notícias de 29/02/2024 (Cartão Múltiplo), 24/04/2025 (renovação dos estudantes) e 27/05/2025 (VaiVem Livre); Ceará Digital (Cartão Gratuidade). Desde 18/11/2026 também o Guia do Passageiro (o que pode levar, troco), a notícia de 24/08/2023 (cartões), a página da Ouvidoria e a consulta de achados e perdidos. Desde 26/11/2026, o horário das compras e volumes grandes (notícia de 26/11/2026)."
+      "detalhe": "Páginas de tarifas, meia passagem estudantil e gratuidades; notícias de 29/02/2024 (Cartão Múltiplo), 24/04/2025 (renovação dos estudantes) e 27/05/2025 (VaiVem Livre); Ceará Digital (Cartão Gratuidade). Desde 18/11/2026 também o Guia do Passageiro (o que pode levar, troco), a notícia de 24/08/2023 (cartões), a página da Ouvidoria e a consulta de achados e perdidos. Desde 26/11/2026, o horário das compras e volumes grandes (notícia de 26/11/2026). Desde 28/11/2026, o Procedimento Operacional POP-EST-000-003-02 (revisão 02, de 2023), ligado ao Guia do Passageiro desde nov/2026: patinete, bike dobrável, bodyboard, skate e roupa."
     },
     "operacoes": {
       "titulo": "Operação especial e linhas paradas",
