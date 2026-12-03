@@ -371,9 +371,9 @@ function telaInicio() {
   // Trabalho de novo) e as linhas em Linhas, na barra de baixo. Domingo fica no topo.
   // Os avisos do Metrofor ficam juntos, no topo, antes de tudo.
   let html = avisosMetrofor() + noticiasMetrofor() + convite() + avisoDomingo(t);
-  // Com a ida e volta pronta, o bloco dela; sem Casa nem Trabalho, a viagem mais
-  // recente vai para o cartão da estação aberta, no lugar dos atalhos.
-  const ultima = ultimaViagemGuardada();
+  // Com a ida e volta pronta, o bloco dela; senão, os atalhos de Casa e Trabalho.
+  // A última viagem saiu da tela inicial (03/12): as recentes ficam em Planeje sua viagem.
+  const ultima = null;
   // Quem está conhecendo a cidade não precisa dos atalhos de Casa e Trabalho.
   const visitante = lerSobreVoce().frequencia === "conhecendo";
   const lugares = blocoIdaVolta(t) ?? (ultima || visitante ? "" : atalhosLugares(t));
