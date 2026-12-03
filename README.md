@@ -640,7 +640,10 @@ estações · chegada ~H".
   não cabe.
 - **Sem posição confirmada**, a linha à frente e o trem ficam tracejados.
 - **Antes de embarcar**, ou andando na integração, o trilho fica parado e um
-  quadro diz "Metrô às 13:40, em 6 min · sentido X".
+  quadro diz "Metrô às 13:40, em 6 min · sentido X". O quadro fica até o metrô
+  sair (horário + atraso + 30 s), mesmo com o GPS já pondo a pessoa na plataforma
+  (`TripProgress.waiting`): em 02/12/2026, na integração em Parangaba, ele sumia
+  6 min antes do metrô das 19:04.
 - **Lugar buscado:** se o destino veio de "Buscar lugares", a estação final diz
   "desce aqui · para Mercado Central". Lugares nas outras estações não: a tela
   serve para bater o olho, e entre duas estações o app não sabe onde o metrô está.
@@ -648,6 +651,11 @@ estações · chegada ~H".
   o menu ⋮ com "Avisar cada estação", a Nina (rostinho e nome, só onde ela
   atende; o toque não é registrado) e "Encerrar viagem", com confirmação. O
   voltar do celular só tira o app da frente; a viagem continua.
+- **Usar o app** (versão de teste, 03/12/2026): no rodapé, entre a Nina e
+  "Encerrar", deixa a viagem seguindo e mostra o resto do app, com uma faixa na
+  cor da linha no topo ("Em viagem até X · Próxima: Y · chega ~HH:MM", ou o metrô
+  a pegar na plataforma) e "Voltar ›" para o trilho (`TripBanner`). A chegada
+  aparece por cima de tudo.
 - **Ao chegar**, uma tela curta com o horário, o tempo de viagem e as estações
   (`TripArrival`). A saída é a do metrô que a pessoa pegou de fato (o horário
   da grade corrigido pelo atraso medido na primeira estação depois da origem),
@@ -661,7 +669,8 @@ Por trás da tela, o serviço segue a viagem assim:
   até 300 m de uma estação do caminho. Cada estação confirmada mede o atraso
   em relação à grade. Quando o sinal some (dentro do trem, no trecho
   subterrâneo), a posição passa a sair **da tabela de horários**, corrigida
-  por esse atraso. A tela diz qual das duas fontes está valendo.
+  por esse atraso. A tela diz qual das duas fontes está valendo. Na versão de
+  teste há uma terceira, **o Wi-Fi da estação** (abaixo, em "Versão de teste").
   Posições da **rede de celular/Wi-Fi** só contam quando não há posição de
   satélite nos últimos 15 s: elas erram até ~150 m e chegaram a pôr a pessoa
   na estação errada. **No começo da viagem**, até o GPS achar a pessoa numa
@@ -1989,7 +1998,26 @@ teste, ficam os sinais que ajudarem a previsão, com a privacidade avaliada de n
   **"METROFOR-WIFI"** (2,4 e 5 GHz, endereços próprios), vistas só com o metrô nela
   ou chegando (até ~100 m) — nas 13 estações com gabarito do GPS; Benfica, que é
   subterrânea, também tem (visto por quem testou). É o sinal mais promissor para
-  saber a estação no túnel, sem GPS; falta uma viagem pelo túnel na versão de teste.
+  saber a estação no túnel, sem GPS.
+- **Estação pelo Wi-Fi** (desde 03/12/2026): nas viagens de 02/12, com dois
+  celulares e o GPS de um deles como gabarito, as redes METROFOR acertaram 18 de
+  20 paradas, sem nenhuma leitura errada, inclusive no túnel (Benfica, São
+  Benedito, José de Alencar, Chico da Silva). Uma volta inteira sem GPS saiu só
+  pelo Wi-Fi e mostrou o metrô 3 a 7 min adiantado. Não têm rede: Juscelino
+  Kubitscheck, Padre Cícero e as estações do VLT Nordeste. A tabela
+  `app/src/campo/assets/estacoes-wifi.json` (só na versão de teste) liga cada
+  código de rede a uma estação; no túnel entram só as redes estáveis com o metrô
+  parado na plataforma (as do caminho dariam a chegada até 1 min antes).
+  [`data/StationWifi.kt`](app/src/main/java/io/github/giova/metroceara/data/StationWifi.kt)
+  escolhe a rede mais forte da tabela (≥ −90 dBm); o `RadioRecorder` reconhece a
+  cada busca (evento `wifi_station`), também com "Torres e redes" desligado; e
+  `TripEstimator.onWifiStation` trata a estação como o GPS numa estação: só para a
+  frente, até 3 adiante, atraso pela chegada − 15 s (a rede aparece logo depois de
+  o metrô parar), "pelo Wi-Fi da estação" por 1 min, e sem o adiantamento de 1,5
+  min do túnel quando o Wi-Fi foi visto há pouco. No app da Play nada muda: ele não
+  tem a tabela nem a permissão de Wi-Fi. As permissões de Wi-Fi são "normais" (não
+  perguntam nada à pessoa), então a ideia pode ir para a Play depois de mais
+  viagens.
 - **Bluetooth:** testado em 27/11/2026 (busca BLE, evento `ble`) e retirado: em
   Benfica e na volta para Carlito não apareceu nenhum aparelho característico das
   estações, só celulares de passageiros, e a busca parava com a tela apagada.
@@ -2001,7 +2029,11 @@ teste, ficam os sinais que ajudarem a previsão, com a privacidade avaliada de n
   `audio_start` (arquivo, fonte `unprocessed` ou `mic`) e `audio_stop` (duração)
   vão para o registro, para alinhar o som com os sensores. O som pega as conversas
   de quem estiver perto: fica só no aparelho de quem testa, não vai para o git nem
-  para pasta compartilhada, e é apagado depois de processado.
+  para pasta compartilhada, e é apagado depois de processado. **Nunca vai para o
+  app da Play** (decisão de 03/12/2026: o microfone pediria permissão e acenderia o
+  aviso de microfone a viagem toda). Serve de gabarito: quem testa narra as
+  estações ("parou em Benfica"), e só essa narração conta como verdade; falas de
+  outros passageiros não (muitas vezes são perguntas).
 
 ## Versão lite (web)
 
