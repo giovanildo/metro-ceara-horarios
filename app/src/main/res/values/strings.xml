@@ -298,6 +298,11 @@
         <item quantity="other">%1$d estações</item>
     </plurals>
     <string name="trip_stop">Encerrar viagem</string>
+    <!-- Usar o resto do app com a viagem seguindo; a faixa no topo volta ao trilho. -->
+    <string name="trip_use_app">Usar o app</string>
+    <string name="trip_banner_title">Em viagem até %1$s</string>
+    <string name="trip_banner_next">Próxima: %1$s</string>
+    <string name="trip_banner_back">Voltar ›</string>
     <string name="trip_sound_on">Aviso sonoro ligado</string>
     <string name="trip_sound_off">Aviso sonoro desligado</string>
     <string name="trip_station_alerts">Avisar cada estação (voz)</string>
