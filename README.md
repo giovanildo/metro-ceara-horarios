@@ -2336,7 +2336,9 @@ O material para o Play Console fica em [`tools/play/`](tools/play/):
   categoria e contato, e as respostas de cada formulário de "Conteúdo do app"
   (política de privacidade, anúncios, classificação, público-alvo 13+,
   segurança dos dados — **não coleta dados** —, app governamental — não —, e a
-  justificativa do serviço em primeiro plano com localização do modo viagem),
+  justificativa do serviço em primeiro plano com localização do modo viagem e
+  a declaração da localização exata, `ACCESS_FINE_LOCATION`, que a política de
+  escopo mínimo de localização exige até 27/01/2027 e foi enviada em 03/12/2026),
   além da mensagem para convidar os testadores do teste fechado.
 - `imagens/` — ícone 512×512 (PNG com transparência), gráfico de recursos
   1024×500 e 7 capturas 1080×1920 (a loja exige proporção 16:9 ou 9:16; as telas
