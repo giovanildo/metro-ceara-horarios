@@ -187,21 +187,18 @@ padrão, segue o perfil da maioria (quem vai e volta do trabalho ou da escola):
    aparece o convite "Quer receber uma notificação…?" (**Avisar** / **Agora
    não**); recusado ou negado, não volta;
 2. **Sua ida e volta**, para quem configurou; só com as estações, os atalhos
-   **Trabalho e Casa** (também debaixo da busca, em Planeje sua viagem); sem Casa
-   nem Trabalho, este bloco some e a última viagem vai para dentro da estação aberta;
+   **Trabalho e Casa** (também debaixo da busca, em Planeje sua viagem);
 3. **as estações mais próximas** (sempre aparecem: é o motivo do app), uma aberta
-   e as outras compactas; quem não guardou Casa nem Trabalho vê na aberta a
-   **última viagem a partir dali**;
+   e as outras compactas. Desde a 1.124 a última viagem não aparece mais aqui: as
+   viagens recentes ficam em Planeje sua viagem;
 4. as **rotinas**;
 5. o **Bicicletar** (só com "Levo bike").
 
 **Esconder / Mostrar** (1.101; [`ui/CollapsibleRow.kt`](app/src/main/java/io/github/giova/metroceara/ui/CollapsibleRow.kt)),
 como o saldo escondido dos apps de banco: o bloco de Casa e Trabalho (ou Sua ida e
 volta) tem em cima "Seus lugares · **Esconder ˄**"; escondido, vira uma linha fina
-"🏠 💼 Casa e Trabalho · **Mostrar ˅**". A última viagem dentro da estação aberta
-tem o mesmo controle ("Sua última viagem"), que vale para todos os jeitos dos
-horários (no trilho, as marcas da viagem também somem). A escolha fica guardada
-(`HomeLayout.placesCollapsed` e `tripsCollapsed`) até a pessoa tocar de novo; os
+"🏠 💼 Casa e Trabalho · **Mostrar ˅**". A escolha fica guardada
+(`HomeLayout.placesCollapsed`) até a pessoa tocar de novo; os
 avisos e as estações nunca se escondem. Na aba Planeje sua viagem, Casa e Trabalho
 aparecem sempre. Na lite é igual (`localStorage["recolhido"]`).
 
@@ -344,8 +341,10 @@ mesma tela saindo dali.
     sem operação, nenhum horário, só quando o metrô volta. As contas usam a grade
     do aparelho, então funciona sem sinal e no subterrâneo. Só as estações e os
     horários ficam guardados, neste celular.
-- **A última viagem na estação aberta** (`StationTrips`, `suggestionsFrom`; na lite,
-  `faixaViagem`, `viagensSugeridas`): quem não guardou Casa nem Trabalho vê, dentro
+- **A última viagem na estação aberta** (1.93 a 1.123; **saiu da tela inicial na
+  1.124**, 03/12/2026: as viagens recentes ficam em Planeje sua viagem; o código
+  continua, sem uso na tela inicial: `StationTrips`, `suggestionsFrom`; na lite,
+  `faixaViagem`, `viagensSugeridas`). Como era: quem não guardou Casa nem Trabalho via, dentro
   do cartão da estação aberta e numa faixa de outra cor, o metrô a pegar e a chegada
   ("Pegue o das 08:11", "chega ~ 08:19"). A regra só compara a estação do cartão com
   as duas da viagem: na origem, mostra o destino; no destino, a volta; em outra
@@ -460,8 +459,7 @@ mesma tela saindo dali.
   vão pela tabela; sentado pelo terminal, o terminal entra na lista. Na
   estação de partida antes da hora, continua "Vou pegar…". Na simulação, não
   aparece. Na **tela inicial**, onde houver
-  "Outro destino ›" (a estação aberta mostra a última viagem, ou a pessoa
-  guardou Casa ou Trabalho — aí os atalhos já estão no topo e o link da
+  "Outro destino ›" (a pessoa guardou Casa ou Trabalho — aí os atalhos já estão no topo e o link da
   estação deixa de ser "Para onde você vai? ›"), **"Avisar alguém sobre essa
   viagem ›"** (com o símbolo de compartilhar) fica logo abaixo e tem a **mesma
   ação** (abre a busca): ele só deixa a função à vista na tela inicial
