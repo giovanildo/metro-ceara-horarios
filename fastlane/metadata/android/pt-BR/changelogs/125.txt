@@ -1,0 +1,1 @@
+• A tela inicial ficou mais simples: a sua última viagem não aparece mais junto com os horários da estação. As viagens recentes continuam em Planeje sua viagem, e quem não guardou Casa e Trabalho volta a ver esses atalhos no topo.
