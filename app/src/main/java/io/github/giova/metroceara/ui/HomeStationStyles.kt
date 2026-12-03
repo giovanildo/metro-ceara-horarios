@@ -80,7 +80,6 @@ internal fun StyledDepartures(styled: StationStyle, station: Station, hereLabel:
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
         if (departures.isNotEmpty()) when (shown.style) {
             HomeStyle.RAIL -> RailStyle(view)
-            HomeStyle.TRIP_FIRST -> TripFirstStyle(view)
             HomeStyle.SIDES -> SidesStyle(view)
             HomeStyle.ASK_FIRST -> AskFirstStyle(view) { shown.onOther(station) }
             HomeStyle.PHRASES -> PhrasesStyle(view)
@@ -217,10 +216,6 @@ private fun tripNotes(trip: StationTrip): String? = listOfNotNull(
     stringResource(R.string.recent_walk).takeIf { trip.row.walk },
 ).joinToString(" · ").takeIf { it.isNotEmpty() }
 
-/** A mesma nota, para abrir uma linha. */
-@Composable
-private fun tripNotesLine(trip: StationTrip): String? = tripNotes(trip)?.replaceFirstChar { it.uppercase() }
-
 /** "Desça em Parangaba · chega às 08:19", dentro do sentido que a viagem usa. [short]: onde falta espaço. */
 @Composable
 private fun tripInRow(view: StyleView, trip: StationTrip, item: HomeDeparture, short: Boolean = false): String {
@@ -339,51 +334,6 @@ private fun RailPin(view: StyleView, trip: StationTrip) {
             Text(formatTime(arrives), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
     }
-}
-
-@Composable
-private fun TripFirstStyle(view: StyleView) {
-    val (background, content) = tripColors()
-    val covered = view.trips.mapNotNull { it.directionId }.toSet()
-    val others = view.departures.filter { it.directionId !in covered }
-    if (view.trips.isNotEmpty()) {
-        Surface(shape = RoundedCornerShape(12.dp), color = background, contentColor = content, modifier = Modifier.fillMaxWidth()) {
-            Column {
-                val single = view.trips.singleOrNull()
-                if (single != null) {
-                    val (leaves, arrives) = single.times!!
-                    Column(Modifier.fillMaxWidth().clickable { view.onOpen(single.row.trip) }.padding(14.dp)) {
-                        Text(stringResource(R.string.station_trip_to, single.row.destination), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text(leaveLabel(leaves - view.now), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold)
-                        Text(stringResource(R.string.station_vehicle_arrives, view.vehicleTitle, formatTime(leaves), formatTime(arrives)), style = MaterialTheme.typography.bodyLarge)
-                        tripNotesLine(single)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-                    }
-                } else view.trips.forEachIndexed { i, trip ->
-                    val (leaves, arrives) = trip.times!!
-                    if (i > 0) HorizontalDivider(color = content.copy(alpha = 0.2f), modifier = Modifier.padding(horizontal = 14.dp))
-                    Row(
-                        Modifier.fillMaxWidth().clickable { view.onOpen(trip.row.trip) }.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f).padding(end = 10.dp)) {
-                            Text(stringResource(R.string.station_trip_to, trip.row.destination), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text(stringResource(R.string.station_vehicle_arrives, view.vehicleTitle, formatTime(leaves), formatTime(arrives)), style = MaterialTheme.typography.bodyMedium)
-                            tripNotesLine(trip)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                        }
-                        Text(leaveLabel(leaves - view.now), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                    }
-                }
-            }
-        }
-        if (others.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.station_other_side),
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-        }
-    }
-    others.forEach { SentidoRow(view, it, showVia = true) }
 }
 
 @Composable

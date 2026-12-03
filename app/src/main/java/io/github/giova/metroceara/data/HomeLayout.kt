@@ -49,10 +49,13 @@ enum class RideFrequency(val key: String) {
     }
 }
 
-/** O jeito de mostrar os horários na estação aberta. Cada pessoa entende melhor um. */
+/**
+ * O jeito de mostrar os horários na estação aberta. Cada pessoa entende melhor um.
+ * "Minha viagem primeiro" ("viagem") saiu na 1.125: sem a última viagem na tela
+ * inicial (1.124), virou a lista dos sentidos; quem tinha esse jeito volta ao padrão.
+ */
 enum class HomeStyle(val key: String) {
     RAIL("trilho"),
-    TRIP_FIRST("viagem"),
     SIDES("lados"),
     ASK_FIRST("pergunta"),
     PHRASES("frases"),

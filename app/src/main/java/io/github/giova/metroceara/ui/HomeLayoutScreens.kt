@@ -7,7 +7,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.ui.semantics.Role
 import io.github.giova.metroceara.data.Departure
 import io.github.giova.metroceara.data.HomeStyle
-import io.github.giova.metroceara.data.RecentTrip
 import io.github.giova.metroceara.data.Station
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -330,7 +329,6 @@ private fun OrderRow(
 
 internal val HomeStyle.title: Int get() = when (this) {
     HomeStyle.RAIL -> R.string.style_rail
-    HomeStyle.TRIP_FIRST -> R.string.style_trip
     HomeStyle.SIDES -> R.string.style_sides
     HomeStyle.ASK_FIRST -> R.string.style_ask
     HomeStyle.PHRASES -> R.string.style_phrases
@@ -339,7 +337,6 @@ internal val HomeStyle.title: Int get() = when (this) {
 
 internal val HomeStyle.description: Int get() = when (this) {
     HomeStyle.RAIL -> R.string.style_rail_desc
-    HomeStyle.TRIP_FIRST -> R.string.style_trip_desc
     HomeStyle.SIDES -> R.string.style_sides_desc
     HomeStyle.ASK_FIRST -> R.string.style_ask_desc
     HomeStyle.PHRASES -> R.string.style_phrases_desc
@@ -401,17 +398,14 @@ fun HomeStyleScreen(layout: HomeLayout, onChange: (HomeLayout) -> Unit, onBack: 
     }
 }
 
-/** Um exemplo fixo, para ver o jeito mesmo sem localização ou sem viagem guardada. */
+/**
+ * Um exemplo fixo, para ver o jeito mesmo sem localização. Sem viagem: desde a 1.124
+ * a tela inicial não mostra a última viagem, e o exemplo não pode mostrar o que não há.
+ */
 @Composable
 internal fun StylePreview(style: HomeStyle, modifier: Modifier = Modifier) {
     val now = 480
     val station = Station(stopId = "exemplo", stopName = "Benfica", routeId = "exemplo", routeName = "Linha Sul", routeColor = "CE0F2E", lat = 0.0, lon = 0.0)
-    val trip = StationTrip(
-        row = RecentRow(RecentTrip("exemplo", "exemplo", "fim", "exemplo"), "Benfica → Parangaba", "Parangaba", listOf("Linha Sul" to "CE0F2E"), walk = false),
-        times = (now + 5) to (now + 13),
-        fromStation = true,
-        directionId = 0,
-    )
     val departures = listOf(
         HomeDeparture("Carlito Benevides", 0, Departure(now + 5, tomorrow = false), via = "Padre Cícero"),
         HomeDeparture("Chico da Silva", 1, Departure(now + 4, tomorrow = false), via = "São Benedito"),
@@ -423,7 +417,7 @@ internal fun StylePreview(style: HomeStyle, modifier: Modifier = Modifier) {
         Column(Modifier.padding(16.dp)) {
             Text(station.stopName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(station.routeName, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 8.dp))
-            StyledDepartures(StationStyle(style = style, trips = listOf(trip)), station, stringResource(R.string.station_here), departures, now)
+            StyledDepartures(StationStyle(style = style), station, stringResource(R.string.station_here), departures, now)
         }
     }
 }
