@@ -23,6 +23,8 @@ import io.github.giova.metroceara.data.TripPlan
 import io.github.giova.metroceara.data.JourneyPlanner
 import io.github.giova.metroceara.data.RoutePoint
 import io.github.giova.metroceara.data.ScheduleRepository
+import io.github.giova.metroceara.data.StationWifi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -50,6 +52,8 @@ class TripService : Service() {
     private var motion: MotionRecorder? = null
     /** Torres de celular (e Wi-Fi na versão de teste) para estudo (só opção de desenvolvedor). */
     private var radio: RadioRecorder? = null
+    /** Estações reconhecidas pelo Wi-Fi do Metrofor (só versão de teste), para o estimador. */
+    private val wifiStations = MutableSharedFlow<String>(extraBufferCapacity = 8)
     /** Som da viagem para estudo (só versão de teste e opção de desenvolvedor). */
     private var audio: TripAudioRecorder? = null
     /** A viagem com movimento gravado entrou ou saiu do túnel (para a contagem). */
@@ -111,7 +115,12 @@ class TripService : Service() {
         TripTracker.publish(trip)
         stopMotion()
         motion = if (DevLog.motionEnabled) MotionRecorder(this).also { it.start() } else null
-        radio = if (DevLog.radioEnabled) RadioRecorder(this).also { it.start() } else null
+        // Na versão de teste o Wi-Fi também diz a estação, mesmo com a opção de gravar desligada.
+        val stationWifi = if (plan.simulated) null else StationWifi.load(this)
+        radio = if (DevLog.radioEnabled || stationWifi != null) {
+            RadioRecorder(this, record = DevLog.radioEnabled, stations = stationWifi) { wifiStations.tryEmit(it) }
+                .also { it.start() }
+        } else null
         audio = if (withAudio) TripAudioRecorder(this).also { it.start() } else null
         if (DevLog.audioEnabled && !withAudio) DevLog.log("audio_start", "error" to "sem permissão de microfone")
         motionTunnel = false
@@ -243,6 +252,12 @@ class TripService : Service() {
                 }
             }
 
+            launch {
+                wifiStations.collect { station ->
+                    estimator.onWifiStation(station, nowMinutes())
+                    update()
+                }
+            }
             launch {
                 LocationSource(this@TripService).updates(GPS_INTERVAL_MILLIS, 0f).collect { location ->
                     // Idade da posição: o Android às vezes entrega uma guardada.

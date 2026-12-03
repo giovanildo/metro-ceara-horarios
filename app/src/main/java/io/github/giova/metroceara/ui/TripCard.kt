@@ -86,4 +86,5 @@ fun fixLabel(fix: TripFix): Int = when (fix) {
     TripFix.GPS -> R.string.trip_fix_gps
     TripFix.SCHEDULE -> R.string.trip_fix_schedule
     TripFix.SIMULATED -> R.string.trip_fix_simulated
+    TripFix.WIFI -> R.string.trip_fix_wifi
 }

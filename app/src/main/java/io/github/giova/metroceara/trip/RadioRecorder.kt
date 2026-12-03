@@ -22,6 +22,7 @@ import android.telephony.CellSignalStrengthNr
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
 import io.github.giova.metroceara.data.DevLog
+import io.github.giova.metroceara.data.StationWifi
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
@@ -45,8 +46,18 @@ import java.security.MessageDigest
  * - `wifi_scan` quando o Android recusa a busca (ele limita a 4 a cada 2 minutos).
  * O Wi-Fi só existe na versão de teste (build "campo"); no app da Play ficam só as torres.
  * (O Bluetooth foi testado em 27/11/2026 e saiu: não mostrou nada característico das estações.)
+ *
+ * Desde 03/12/2026, na versão de teste, as redes também dizem em que estação o metrô
+ * está ([StationWifi]): [onStation] recebe o nome da estação e o registro ganha o
+ * evento `wifi_station`. [record] desligado (opção de desenvolvedor desligada): só
+ * reconhece as estações, sem gravar torres nem redes.
  */
-class RadioRecorder(private val context: Context) {
+class RadioRecorder(
+    private val context: Context,
+    private val record: Boolean = true,
+    private val stations: StationWifi? = null,
+    private val onStation: ((String) -> Unit)? = null,
+) {
 
     private val telephony = context.getSystemService(TelephonyManager::class.java)
     /** Wi-Fi só na versão de teste: o app da Play não tem a permissão (src/campo/AndroidManifest.xml). */
@@ -82,23 +93,24 @@ class RadioRecorder(private val context: Context) {
 
     fun start() {
         val fine = granted(Manifest.permission.ACCESS_FINE_LOCATION)
-        DevLog.log(
+        if (record) DevLog.log(
             "radio_start",
             "fine" to fine,
             "wifi" to (wifi != null),
             "wifi_on" to runCatching { wifi?.isWifiEnabled }.getOrNull(),
             "scan_always" to runCatching { wifi?.isScanAlwaysAvailable }.getOrNull(),
             "operator" to runCatching { telephony?.networkOperatorName }.getOrNull(),
+            "stations_wifi" to stations?.size,
         )
         running = true
-        if (wifi != null) {
+        if (wifi != null && (record || stations != null)) {
             ContextCompat.registerReceiver(
                 context, receiver, IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION),
                 null, handler, ContextCompat.RECEIVER_NOT_EXPORTED,
             )
             handler.post(wifiTick)
         }
-        if (telephony != null) handler.post(cellTick)
+        if (telephony != null && record) handler.post(cellTick)
     }
 
     fun stop() {
@@ -110,7 +122,7 @@ class RadioRecorder(private val context: Context) {
         runCatching { context.unregisterReceiver(receiver) }
         handler.post {
             handler.removeCallbacksAndMessages(null)
-            DevLog.log("radio_stop")
+            if (record) DevLog.log("radio_stop")
             thread.quitSafely()
         }
     }
@@ -190,7 +202,7 @@ class RadioRecorder(private val context: Context) {
         val w = wifi ?: return
         @Suppress("DEPRECATION")
         val ok = runCatching { w.startScan() }.getOrDefault(false)
-        if (!ok) DevLog.log("wifi_scan", "ok" to false)
+        if (!ok && record) DevLog.log("wifi_scan", "ok" to false)
         // Mesmo recusada, outra busca (do Android ou de outro app) pode ter chegado.
         handler.postDelayed({ logWifi() }, WIFI_RESULT_WAIT_MS)
     }
@@ -207,6 +219,8 @@ class RadioRecorder(private val context: Context) {
         if (newest <= lastWifiMicros) return
         lastWifiMicros = newest
         val nowMicros = SystemClock.elapsedRealtimeNanos() / 1000L
+        recognize(results, nowMicros)
+        if (!record) return
         val list = JSONArray()
         for (r in results.sortedByDescending { it.level }.take(MAX_WIFI)) {
             val o = JSONObject()
@@ -218,6 +232,16 @@ class RadioRecorder(private val context: Context) {
             list.put(o)
         }
         DevLog.log("wifi", "n" to results.size, "w" to list)
+    }
+
+    /** A estação das redes vistas agora (busca de até [FRESH_SECONDS]), se alguma estiver na tabela. */
+    private fun recognize(results: List<ScanResult>, nowMicros: Long) {
+        val table = stations ?: return
+        val fresh = results.filter { (nowMicros - it.timestamp) / 1_000_000L <= FRESH_SECONDS }
+            .map { hash(it.BSSID.orEmpty()) to it.level }
+        val station = table.stationOf(fresh) ?: return
+        DevLog.log("wifi_station", "station" to station, "level" to fresh.filter { table.stationOf(listOf(it)) == station }.maxOfOrNull { it.second })
+        onStation?.invoke(station)
     }
 
     private fun ssid(r: ScanResult): String? =
@@ -243,6 +267,8 @@ class RadioRecorder(private val context: Context) {
         private const val WIFI_RESULT_WAIT_MS = 6_000L
         private const val MAX_CELLS = 8
         private const val MAX_WIFI = 20
+        /** Rede vista há mais que isto é de uma busca velha: não diz onde o metrô está agora. */
+        private const val FRESH_SECONDS = 5L
         /** Nomes de rede que valem guardar: do metrô, do governo, públicas. */
         private val PUBLIC_SSID = Regex("(?i)metr|vlt|gov|livre|gratis|free|publi|wifi.?for|fortaleza")
     }

@@ -1,0 +1,116 @@
+{
+ "_sobre": "Redes Wi-Fi do Metrofor vistas na plataforma de cada estação (versão de teste). Chave: os 8 primeiros caracteres hexadecimais do SHA-256 do endereço (BSSID) em minúsculas, como no registro de testes. Sem rede: Juscelino Kubitscheck, Padre Cícero e as estações do VLT Nordeste.",
+ "fonte": "viagens de 02/12/2026 (Samsung A36 + S20 FE): superfície pelo GPS, túnel pelas redes estáveis com o metrô parado",
+ "estacoes": {
+  "Alto Alegre": [
+   "1a3bc748",
+   "1bacffd2",
+   "6a3178e4",
+   "95ced4af"
+  ],
+  "Aracapé": [
+   "4bac3225",
+   "7b88c104",
+   "974571c6",
+   "b406e3a9",
+   "b5143ab5",
+   "d23b9832"
+  ],
+  "Benfica": [
+   "187fdf41",
+   "492d5f72",
+   "bc23faac",
+   "c8efebef"
+  ],
+  "Carlito Benevides": [
+   "3fedfb41",
+   "50d4c4c0"
+  ],
+  "Chico da Silva": [
+   "0f4feb83",
+   "498525a3",
+   "7aef2679",
+   "d23aff3a"
+  ],
+  "Conjunto Esperança": [
+   "60629342",
+   "dd1c36d7",
+   "e190a2f9"
+  ],
+  "Couto Fernandes": [
+   "07eea6e2",
+   "37e88046",
+   "ade5573b",
+   "eabb1698"
+  ],
+  "Francisco Alves Marinho (Jereissati)": [
+   "02cba77f",
+   "39932f17",
+   "674bd21e",
+   "78c5da4b",
+   "f66497f4"
+  ],
+  "José de Alencar": [
+   "0a85300f",
+   "28dd5269",
+   "40fd1bc8",
+   "95471e20",
+   "a8ebc112",
+   "b63ff41b",
+   "c4430c47",
+   "d6f3c5dc"
+  ],
+  "Manoel Sátiro": [
+   "8f3efa43",
+   "a77bb4db",
+   "c04da591"
+  ],
+  "Maracanaú": [
+   "079fd9ba",
+   "138d7fee",
+   "8d3116d1",
+   "96dff657"
+  ],
+  "Mondubim": [
+   "2fc3e2b8",
+   "3ba972c0",
+   "6133c2f6",
+   "971577e1"
+  ],
+  "Parangaba": [
+   "6b4e756b",
+   "83bbc526",
+   "98507099",
+   "ba3431d3",
+   "fde74d10"
+  ],
+  "Porangabussu": [
+   "3d0a678f",
+   "41cfcb89",
+   "546ed58c",
+   "7be40818",
+   "a974d497",
+   "abc22d54"
+  ],
+  "Raquel de Queiroz": [
+   "1441852a",
+   "42bb7767",
+   "9f7c49ab",
+   "d9f54e86"
+  ],
+  "São Benedito": [
+   "2be74d84",
+   "464129cb",
+   "687f4f1d",
+   "e7bad914"
+  ],
+  "Vila Pery": [
+   "1fbf8c2a",
+   "229d2a04"
+  ],
+  "Virgílio Távora": [
+   "44d8a87f",
+   "edc587a9"
+  ]
+ }
+}

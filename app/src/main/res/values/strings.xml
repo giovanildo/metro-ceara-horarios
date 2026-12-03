@@ -134,6 +134,7 @@
     <string name="trip_progress_line_to">Até %1$s em %2$s · chegada ~%3$s (%4$s)</string>
     <string name="trip_fix_gps">pelo GPS</string>
     <string name="trip_fix_schedule">presumida pela tabela de horários</string>
+    <string name="trip_fix_wifi">pelo Wi-Fi da estação</string>
     <string name="trip_arrived">Você chegou a %1$s.</string>
     <string name="trip_alert_title">Prepare-se para descer</string>
     <string name="trip_transfer_alert_title">Prepare-se: integração em %1$s</string>

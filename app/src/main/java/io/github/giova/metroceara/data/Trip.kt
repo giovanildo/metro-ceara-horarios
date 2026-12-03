@@ -205,8 +205,11 @@ data class TripPlan(
     }
 }
 
-/** Como a posição atual foi descoberta. [SIMULATED]: viagem de simulação, só pela tabela. */
-enum class TripFix { GPS, SCHEDULE, SIMULATED }
+/**
+ * Como a posição atual foi descoberta. [SIMULATED]: viagem de simulação, só pela tabela.
+ * [WIFI]: a rede Wi-Fi do Metrofor na plataforma (versão de teste, [StationWifi]).
+ */
+enum class TripFix { GPS, SCHEDULE, SIMULATED, WIFI }
 
 /** Onde a viagem está agora. */
 data class TripProgress(
@@ -307,6 +310,8 @@ class TripEstimator(
     private var lastStationFix: Pair<Int, Double>? = null
     /** Quando o metrô saiu da origem ([TripProgress.departureMinutes]). */
     private var departedAt: Double? = null
+    /** A última vez que a rede Wi-Fi de uma estação da viagem apareceu ([onWifiStation]). */
+    private var lastWifi: Double? = null
 
     /**
      * Sem posição boa por este tempo, o GPS está perdido. Indo para uma estação
@@ -397,6 +402,32 @@ class TripEstimator(
         updateDelay(nowMinutes - ahead.value.scheduled)
     }
 
+    /**
+     * A rede Wi-Fi do Metrofor de uma estação, vista na plataforma (só a versão de
+     * teste busca redes). Vale como o GPS numa estação, só para a frente e no
+     * máximo [WIFI_MAX_AHEAD] estações adiante (Juscelino Kubitscheck e Padre
+     * Cícero não têm rede). Funciona no túnel e sem GPS: em 02/12/2026 a volta
+     * Couto Fernandes → Carlito, sem nenhuma posição, saiu inteira pelo Wi-Fi.
+     */
+    fun onWifiStation(name: String, nowMinutes: Double) {
+        if (plan.simulated) return
+        val i = plan.stops.indices.firstOrNull { it >= index && JourneyPlanner.plainName(plan.stops[it].name) == name } ?: return
+        if (index >= 0 && i - index > WIFI_MAX_AHEAD) return
+        val arriving = i != lastStationFix?.first
+        index = i
+        lastFix = TripFix.WIFI
+        seenAtStation = true
+        lastStationFix = i to nowMinutes
+        lastWifi = nowMinutes
+        // A rede aparece uns 10–25 s depois de o metrô parar.
+        val at = nowMinutes - WIFI_LAG_MINUTES
+        if (i == 0) {
+            updateDelay((at - plan.stops[0].scheduled).coerceAtLeast(0.0))
+        } else if (arriving) {
+            updateDelay(at - plan.stops[i].scheduled)
+        }
+    }
+
     private fun updateDelay(measured: Double) {
         if (kotlin.math.abs(measured) <= MAX_DELAY_MINUTES) delay = measured
     }
@@ -441,7 +472,9 @@ class TripEstimator(
         // destino não adianta (10/11: "Você chegou" com a pessoa ainda no metrô),
         // a não ser que o aviso de descida seja nele mesmo.
         val moving = (lastStationFix?.first ?: 0) >= 1
-        val early = if (!plan.simulated && moving && !holding) TUNNEL_EARLY_MINUTES else 0.0
+        // Com o Wi-Fi das estações medindo o atraso no próprio túnel, não adianta.
+        val wifiRecent = lastWifi?.let { nowMinutes - it < WIFI_TRUST_MINUTES } == true
+        val early = if (!plan.simulated && moving && !holding && !wifiRecent) TUNNEL_EARLY_MINUTES else 0.0
         val lastIndex = plan.stops.lastIndex
         fun earlyAt(i: Int) = if (plan.stops[i].underground && (i < lastIndex || plan.alertIndex >= lastIndex)) early else 0.0
         val bySchedule = when {
@@ -455,13 +488,19 @@ class TripEstimator(
         if (departedAt == null && index >= 1) departedAt = plan.stops[0].scheduled + delay
         val silent = if (plan.simulated) 0.0 else nowMinutes - since
         val lost = silent >= lostLimit
+        // A estação vista pelo Wi-Fi há pouco vale como posição: não está "sem GPS".
+        val wifiFresh = lastWifi?.let { nowMinutes - it < WIFI_FRESH_MINUTES } == true
         return TripProgress(
             index = index,
             // Sem GPS, a posição é presumida, mesmo que a estação tenha vindo dele.
-            fix = if (lost && lastFix == TripFix.GPS) TripFix.SCHEDULE else lastFix,
+            fix = when {
+                lastFix == TripFix.WIFI && !wifiFresh -> TripFix.SCHEDULE
+                lost && lastFix == TripFix.GPS -> TripFix.SCHEDULE
+                else -> lastFix
+            },
             delayMinutes = delay,
             arrivalMinutes = plan.destination.scheduled + delay,
-            gpsSilentMinutes = silent.takeIf { lost },
+            gpsSilentMinutes = silent.takeIf { lost && !wifiFresh },
             departureMinutes = departedAt,
         )
     }
@@ -485,6 +524,14 @@ class TripEstimator(
         private const val CONFIDENT_ACCURACY_METERS = 40f
         private const val CONFIDENT_RADIUS_METERS = 150.0
         private const val MAX_DELAY_MINUTES = 30.0
+        /** Wi-Fi: no máximo tantas estações à frente da atual (JK e Padre Cícero não têm rede). */
+        const val WIFI_MAX_AHEAD = 3
+        /** Wi-Fi: a rede aparece uns 10–25 s depois de o metrô parar (02/12/2026). */
+        const val WIFI_LAG_MINUTES = 0.25
+        /** Wi-Fi: a estação vista vale como posição por este tempo. */
+        const val WIFI_FRESH_MINUTES = 1.0
+        /** Wi-Fi visto há menos que isto: o túnel não adianta ([TUNNEL_EARLY_MINUTES]). */
+        const val WIFI_TRUST_MINUTES = 5.0
         /** Posição de satélite com menos que isso faz a da rede ser ignorada. */
         private const val PREFER_SATELLITE_MINUTES = 0.25
     }
