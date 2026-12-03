@@ -231,6 +231,16 @@ data class TripProgress(
 ) {
     /** A posição é presumida pela tabela de horários, não vista pelo GPS. */
     val presumed: Boolean get() = fix == TripFix.SCHEDULE
+
+    /**
+     * Ainda esperando o metrô: antes de chegar à origem, ou já nela (o GPS ou o
+     * Wi-Fi a viu ali) enquanto o metrô não sai. Campo 02/12/2026: na integração em
+     * Parangaba o GPS achou a pessoa 6 min antes do metrô das 19:04 e o horário
+     * dele sumiu da tela.
+     */
+    fun waiting(plan: TripPlan, nowMinutes: Double): Boolean =
+        index < 0 || (index == 0 && departureMinutes == null &&
+            nowMinutes < plan.origin.scheduled + delayMinutes + BOARDING_GRACE_MINUTES)
     fun stationsLeft(plan: TripPlan): Int = (plan.stops.lastIndex - index.coerceAtLeast(0)).coerceAtLeast(0)
 
     /**
@@ -239,6 +249,11 @@ data class TripProgress(
      */
     fun nextStop(plan: TripPlan): TripStop? =
         plan.stops.getOrNull(index + 1)?.takeIf { index >= 0 && stationsLeft(plan) >= 2 }
+
+    companion object {
+        /** Passado o horário de saída (com o atraso), o metrô é dado como saído depois disto. */
+        const val BOARDING_GRACE_MINUTES = 0.5
+    }
 }
 
 /**

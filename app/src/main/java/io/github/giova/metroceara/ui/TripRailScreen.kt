@@ -138,7 +138,7 @@ fun TripRailScreen(
     val rail = remember(plan, progress.index, progress.delayMinutes.roundToInt(), lineColorHex) {
         TripRail.build(plan, progress, lineColorHex)
     }
-    val waiting = progress.index < 0
+    val waiting = progress.waiting(plan, nowMinutes().toDouble())
     val estimated = !waiting && (progress.presumed || progress.gpsSilentMinutes != null)
     val finalName = journey?.finalName ?: JourneyPlanner.plainName(plan.destination.name)
     val arrival = if (plan.transfer == null) progress.arrivalMinutes.roundToInt() else journey?.arrival ?: progress.arrivalMinutes.roundToInt()
@@ -760,7 +760,7 @@ fun TripBanner(trip: ActiveTrip, lineColorHex: String, onOpen: () -> Unit) {
     val journey = plan.journey
     val finalName = journey?.finalName ?: JourneyPlanner.plainName(plan.destination.name)
     val arrival = if (plan.transfer == null) progress.arrivalMinutes.roundToInt() else journey?.arrival ?: progress.arrivalMinutes.roundToInt()
-    val detail = if (progress.index < 0) {
+    val detail = if (progress.waiting(plan, nowMinutes().toDouble())) {
         stringResource(
             R.string.trip_rail_board_title,
             vehicleName(plan.routeName).replaceFirstChar { it.uppercase() },
