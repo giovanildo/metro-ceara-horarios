@@ -355,11 +355,13 @@ mesma tela saindo dali.
   **Outro destino** abre com o "De" preenchido e o "Para" vazio. Sem metrô agora,
   mostra só o destino, sem inventar a chegada.
 - **Como os horários aparecem** (no Mais, em Conte sobre você → Mudar, e na última pergunta; `HomeStyle`, `HomeStyleScreen`,
-  `ui/HomeStationStyles.kt`; na lite, `#/personalizar`, `corpoEstilo`): seis jeitos de
+  `ui/HomeStationStyles.kt`; na lite, `#/personalizar`, `corpoEstilo`): cinco jeitos de
   mostrar os horários da estação aberta, com um exemplo em cima, porque cada pessoa
-  entende melhor um. **Trilho** (padrão: a linha na cor dela, os dois sentidos e o
-  destino marcado), **Minha viagem primeiro**, **Dois lados**, **Para onde vou**,
-  **Frases** e **Clássico**. Fora o Clássico, os tempos aparecem como "sai em 5 min".
+  entende melhor um. **Trilho** (padrão: a linha na cor dela e os dois sentidos),
+  **Dois lados**, **Para onde vou**, **Frases** e **Clássico**. O exemplo não tem
+  viagem, como a tela inicial desde a 1.124. **Minha viagem primeiro** saiu depois
+  disso (03/12/2026): sem a última viagem, virou a lista dos sentidos, quase o
+  Clássico; quem tinha esse jeito volta ao Trilho (`HomeStyle.of`, `estiloInicio`). Fora o Clássico, os tempos aparecem como "sai em 5 min".
   A viagem que não usa um sentido da estação, ou sem metrô agora, fica na faixa de
   sempre, para nenhum jeito inventar horário. O trilho só diz "Você está aqui" a até
   1 km (`tripMaxMeters`); mais longe, mostra o nome da estação. Com integração, o
