@@ -359,7 +359,7 @@ mesma tela saindo dali.
   mostrar os horários da estação aberta, com um exemplo em cima, porque cada pessoa
   entende melhor um. **Trilho** (padrão: a linha na cor dela e os dois sentidos),
   **Dois lados**, **Para onde vou**, **Frases** e **Clássico**. O exemplo não tem
-  viagem, como a tela inicial desde a 1.124. **Minha viagem primeiro** saiu depois
+  viagem, como a tela inicial desde a 1.124. **Minha viagem primeiro** saiu na 1.125
   disso (03/12/2026): sem a última viagem, virou a lista dos sentidos, quase o
   Clássico; quem tinha esse jeito volta ao Trilho (`HomeStyle.of`, `estiloInicio`). Fora o Clássico, os tempos aparecem como "sai em 5 min".
   A viagem que não usa um sentido da estação, ou sem metrô agora, fica na faixa de
