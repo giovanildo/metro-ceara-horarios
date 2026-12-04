@@ -1,0 +1,4 @@
+• Novo modo alarme: em viagens longas, toque em "Avisar antes de descer". O app percebe a saída do metrô, ajusta pelo atraso do dia e avisa uns minutos antes da sua estação.
+• No modo viagem, o app reconhece as estações do túnel do Centro pelo Wi-Fi do Metrofor, onde o GPS não pega.
+• Durante a viagem dá para usar o resto do app: uma faixa no topo mostra a próxima estação.
+• O horário do metrô não some mais quando você chega à estação.
