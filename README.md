@@ -460,11 +460,12 @@ mesma tela saindo dali.
   está uns 3 min atrasado; os horários já contam isso."); os trechos seguintes
   vão pela tabela; sentado pelo terminal, o terminal entra na lista. Na
   estação de partida antes da hora, continua "Vou pegar…". Na simulação, não
-  aparece. Na **tela inicial**, onde houver
-  "Outro destino ›" (a pessoa guardou Casa ou Trabalho — aí os atalhos já estão no topo e o link da
-  estação deixa de ser "Para onde você vai? ›"), **"Avisar alguém sobre essa
+  aparece. Na **tela inicial**, debaixo do link da estação — "Outro
+  destino ›" para quem guardou Casa ou Trabalho (os atalhos já estão no topo),
+  "Para onde você vai? ›" para quem não guardou —, **"Avisar alguém sobre essa
   viagem ›"** (com o símbolo de compartilhar) fica logo abaixo e tem a **mesma
-  ação** (abre a busca): ele só deixa a função à vista na tela inicial
+  ação** (abre a busca; desde a 1.127 também sem Casa nem Trabalho, porque
+  tinha sumido junto com a última viagem na 1.124): ele só deixa a função à vista na tela inicial
   (escolha de 21/11/2026; compartilhar direto dali foi descartado).
 - **Acompanhe a viagem** (1.111 e 1.112, **retirado na 1.113**): o Avisar
   alguém levava um link para uma página da lite (`#/acompanhar/…`) em que quem
@@ -2008,8 +2009,8 @@ GitHub Pages da página do app, em `giovanildo.github.io/metro-ceara-horarios/ap
   WhatsApp Web —, com as estações e os horários da tabela; ver Avisar
   alguém, acima) e
   configurações. Na inicial, "Avisar alguém sobre essa viagem ›" fica debaixo
-  de "Outro destino ›", com a mesma ação, como no app (também com Casa ou
-  Trabalho guardados no navegador).
+  de "Outro destino ›" (com Casa ou Trabalho guardados no navegador) ou de
+  "Para onde você vai? ›" (sem eles), com a mesma ação, como no app.
 - **Integração** e **bike**, com as mesmas regras e frases do app (lidas do
   `regras.json` publicado no ramo `dados`): na tela da estação, o próximo
   metrô/VLT da outra linha que ainda dá para pegar a pé, com a passagem, e se
