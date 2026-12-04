@@ -134,6 +134,7 @@
     <string name="trip_progress_line_to">Até %1$s em %2$s · chegada ~%3$s (%4$s)</string>
     <string name="trip_fix_gps">pelo GPS</string>
     <string name="trip_fix_schedule">presumida pela tabela de horários</string>
+    <string name="trip_fix_wifi">pelo Wi-Fi da estação</string>
     <string name="trip_arrived">Você chegou a %1$s.</string>
     <string name="trip_alert_title">Prepare-se para descer</string>
     <string name="trip_transfer_alert_title">Prepare-se: integração em %1$s</string>
@@ -298,6 +299,40 @@
         <item quantity="other">%1$d estações</item>
     </plurals>
     <string name="trip_stop">Encerrar viagem</string>
+    <!-- Modo alarme (03/12/2026): sem acompanhar a viagem, avisa antes de descer. -->
+    <string name="journey_alarm">Avisar antes de descer em %1$s</string>
+    <string name="journey_alarm_hint">Sem acompanhar a viagem: o app percebe a partida do metrô, desliga os sensores e avisa antes de você descer.</string>
+    <string name="journey_alarm_set">Aviso marcado: antes de %1$s</string>
+    <string name="journey_alarm_measuring">Percebendo a partida para avisar antes de %1$s</string>
+    <string name="alarm_channel">Aviso de descida (modo alarme)</string>
+    <string name="alarm_status_channel">Modo alarme: aviso marcado</string>
+    <string name="alarm_measuring_title">Avisar antes de %1$s</string>
+    <string name="alarm_measuring_text">Percebendo a partida do metrô. Depois o app desliga os sensores e só avisa na hora.</string>
+    <string name="alarm_set_title">Aviso marcado para ~%1$s</string>
+    <string name="alarm_set_text">Antes de %1$s · metrô %2$s · chega ~%3$s</string>
+    <string name="alarm_set_text_table">Não percebi a partida: aviso pela tabela, antes de %1$s · chega ~%2$s</string>
+    <string name="alarm_on_time">no horário</string>
+    <plurals name="alarm_late">
+        <item quantity="one">%1$d min atrasado</item>
+        <item quantity="other">%1$d min atrasado</item>
+    </plurals>
+    <plurals name="alarm_early">
+        <item quantity="one">%1$d min adiantado</item>
+        <item quantity="other">%1$d min adiantado</item>
+    </plurals>
+    <string name="alarm_fire_title">Prepare-se para descer em %1$s</string>
+    <string name="alarm_fire_title_transfer">Prepare-se para descer em %1$s (integração)</string>
+    <string name="alarm_arrives">chega ~%1$s.</string>
+    <string name="alarm_fire_again">Já deve estar chegando a %1$s.</string>
+    <string name="alarm_belongings">Não esqueça seus pertences.</string>
+    <string name="alarm_not_yet">Ainda não cheguei</string>
+    <string name="alarm_ok">Ok</string>
+    <string name="alarm_cancel">Cancelar aviso</string>
+    <!-- Usar o resto do app com a viagem seguindo; a faixa no topo volta ao trilho. -->
+    <string name="trip_use_app">Usar o app</string>
+    <string name="trip_banner_title">Em viagem até %1$s</string>
+    <string name="trip_banner_next">Próxima: %1$s</string>
+    <string name="trip_banner_back">Voltar ›</string>
     <string name="trip_sound_on">Aviso sonoro ligado</string>
     <string name="trip_sound_off">Aviso sonoro desligado</string>
     <string name="trip_station_alerts">Avisar cada estação (voz)</string>
@@ -376,6 +411,16 @@
     <string name="settings_gps_lost_desc">Sem sinal de GPS por esse tempo, o app avisa que a posição está sendo calculada pela tabela de horários.</string>
     <string name="settings_late_boarding">Contar o metrô ou VLT que saiu há até</string>
     <string name="settings_late_boarding_desc">Se você começar a viagem já embarcado, o app ainda considera o metrô ou VLT que saiu da estação até esse tempo atrás.</string>
+    <string name="settings_alarm_min_trip">Modo alarme a partir de</string>
+    <string name="settings_alarm_min_trip_desc">Em "Planeje sua viagem", o botão "Avisar antes de descer" só aparece em trechos com pelo menos esse tempo de metrô.</string>
+    <string name="settings_alarm_margin">Modo alarme: avisar antes</string>
+    <string name="settings_alarm_margin_desc">O aviso toca esse tempo antes da estação de descer, pela tabela ajustada ao atraso medido na partida.</string>
+    <string name="settings_alarm_stations">Modo alarme: ou estações antes</string>
+    <string name="settings_alarm_stations_desc">Ou essa quantidade de estações antes, o que vier primeiro.</string>
+    <string name="settings_alarm_measure">Modo alarme: procurar a partida por até</string>
+    <string name="settings_alarm_measure_desc">Depois do horário da partida, os sensores procuram o metrô saindo por esse tempo. Sem perceber, o aviso fica pela tabela.</string>
+    <string name="settings_alarm_snooze">Modo alarme: "Ainda não cheguei" avisa de novo em</string>
+    <string name="settings_alarm_snooze_desc">Se o metrô atrasou no caminho, o aviso toca de novo depois desse tempo.</string>
     <string name="settings_delayed_train">Mostrar o metrô ou VLT atrasado de até</string>
     <string name="settings_delayed_train_desc">Na estação de partida, "Planeje sua viagem" mostra também o que já deveria ter saído há até esse tempo, marcado "pode estar atrasado". Se ele ainda estiver na estação, dá para começar o modo viagem nele.</string>
     <string name="settings_delayed_train_off">não mostrar</string>
@@ -450,8 +495,10 @@
     <string name="dev_log">Registro de testes</string>
     <string name="dev_log_desc">Grava downloads de horários, localização, viagens e erros, com posições de GPS exatas. Fica no aparelho, a não ser que você escolha uma pasta para a cópia na nuvem.</string>
     <string name="dev_motion">Gravar movimento nas viagens</string>
-    <string name="dev_motion_desc">Acelerômetro e giroscópio (e barômetro, se o celular tiver) durante o modo viagem, um resumo por segundo no registro de testes. Só para estudar as paradas no túnel: não muda nada na viagem. Uns 150 KB a cada 15 minutos. Vale a partir da próxima viagem.</string>
+    <string name="dev_motion_desc">Acelerômetro, giroscópio e magnetômetro (e barômetro, se o celular tiver) durante o modo viagem, um resumo por segundo no registro de testes. Só para estudar as paradas no túnel: não muda nada na viagem. Uns 150 KB a cada 15 minutos. Vale a partir da próxima viagem.</string>
     <string name="dev_motion_count">Gravadas: %1$d viagem(ns), %2$d pelo túnel (meta: %3$d pelo túnel). Conta quem gravou 5 min ou mais. O celular guarda só 7 dias: deixe a cópia na nuvem ligada.</string>
+    <string name="dev_radio">Gravar torres e redes nas viagens</string>
+    <string name="dev_radio_desc">Torres de celular a cada 5 s e redes Wi-Fi a cada 30 s durante o modo viagem, para ver se cada estação subterrânea tem uma assinatura. As redes ficam como um código de 8 letras; o nome só se parecer do metrô ou pública. Não conecta a nada. Vale a partir da próxima viagem.</string>
     <string name="dev_motion_reset">Zerar a contagem</string>
     <string name="dev_motion_goal_title">Movimento: meta alcançada</string>
     <string name="dev_motion_goal_text">Já são %1$d viagens pelo túnel com o movimento gravado. Pode mandar os registros para a análise.</string>

@@ -214,7 +214,7 @@ object TripLog {
         markSent(context)
         val summaries = files.map(::summary)
         val outDir = File(context.cacheDir, "registro-viagens").apply { deleteRecursively(); mkdirs() }
-        val zip = File(outDir, "metro-ceara-viagens-${day(System.currentTimeMillis())}.zip")
+        val zip = File(outDir, "${DevLog.filePrefix}-viagens-${day(System.currentTimeMillis())}.zip")
         ZipOutputStream(zip.outputStream()).use { out ->
             files.forEach { f ->
                 out.putNextEntry(ZipEntry(f.name))

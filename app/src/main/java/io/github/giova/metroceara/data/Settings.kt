@@ -66,6 +66,19 @@ data class AppSettings(
     val leaveBeforeMinutes: Int = 15,
     /** Na tela inicial, além do aviso de operação especial, as últimas notícias do Metrofor. */
     val allNews: Boolean = false,
+    /**
+     * Modo alarme (03/12/2026): o botão "Avisar antes de descer" só aparece em
+     * trechos de pelo menos este tempo. Viagem curta não precisa de alarme.
+     */
+    val alarmMinTripMinutes: Int = 20,
+    /** O alarme toca este tempo antes da estação de descer, pela tabela ajustada... */
+    val alarmMarginMinutes: Int = 4,
+    /** ...ou esta quantidade de estações antes, o que vier primeiro. */
+    val alarmMarginStations: Int = 2,
+    /** Por quanto tempo, depois da partida prevista, os sensores procuram a partida; depois vale a tabela. */
+    val alarmMeasureMinutes: Int = 15,
+    /** "Ainda não cheguei": o alarme toca de novo depois deste tempo. */
+    val alarmSnoozeMinutes: Int = 2,
 ) {
     companion object {
         const val THEME_AUTO = 0
@@ -122,6 +135,11 @@ object SettingsStore {
             putInt("transfer_extra_min", settings.transferExtraMinutes)
             putInt("leave_before_min", settings.leaveBeforeMinutes)
             putBoolean("all_news", settings.allNews)
+            putInt("alarm_min_trip_min", settings.alarmMinTripMinutes)
+            putInt("alarm_margin_min", settings.alarmMarginMinutes)
+            putInt("alarm_margin_stations", settings.alarmMarginStations)
+            putInt("alarm_measure_min", settings.alarmMeasureMinutes)
+            putInt("alarm_snooze_min", settings.alarmSnoozeMinutes)
         }
         state.value = settings
     }
@@ -162,6 +180,11 @@ object SettingsStore {
             transferExtraMinutes = p.getInt("transfer_extra_min", d.transferExtraMinutes),
             leaveBeforeMinutes = p.getInt("leave_before_min", d.leaveBeforeMinutes),
             allNews = p.getBoolean("all_news", d.allNews),
+            alarmMinTripMinutes = p.getInt("alarm_min_trip_min", d.alarmMinTripMinutes),
+            alarmMarginMinutes = p.getInt("alarm_margin_min", d.alarmMarginMinutes),
+            alarmMarginStations = p.getInt("alarm_margin_stations", d.alarmMarginStations),
+            alarmMeasureMinutes = p.getInt("alarm_measure_min", d.alarmMeasureMinutes),
+            alarmSnoozeMinutes = p.getInt("alarm_snooze_min", d.alarmSnoozeMinutes),
         )
     }
 

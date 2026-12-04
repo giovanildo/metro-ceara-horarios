@@ -271,7 +271,7 @@ internal object TripNotifications {
         val plan = trip.plan
         val progress = trip.progress
         if (trip.arrived && plan.transfer == null) return null
-        if (progress.index < 0) {
+        if (progress.waiting(plan, nowOfDay())) {
             if (journey.current == 0) return null
             val wait = (plan.origin.scheduled + progress.delayMinutes - nowOfDay()).roundToInt().coerceAtLeast(0)
             return context.getString(

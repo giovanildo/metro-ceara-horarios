@@ -28,7 +28,11 @@ import java.util.concurrent.Executors
 object DevLog {
 
     private const val MAX_DAYS = 7
-    private const val MAX_BYTES = 5L * 1024 * 1024
+
+    /** Começo do nome dos arquivos que saem do app (registro salvo, cópia na nuvem, zip das viagens). */
+    val filePrefix: String = "metro-ceara"
+    /** 20 MB (27/11/2026): com movimento e sinais de rádio, uma viagem de 40 min passa de 1 MB. */
+    private const val MAX_BYTES = 20L * 1024 * 1024
 
     private val writer = Executors.newSingleThreadExecutor()
     private val zone = TimeZone.getTimeZone("America/Fortaleza")
@@ -39,7 +43,7 @@ object DevLog {
     @Volatile private var version: String? = null
 
     /** Eventos que levam a cópia na pasta da nuvem na hora, sem esperar o intervalo. */
-    private val CLOUD_NOW = setOf("app_start", "log_on", "trip_end", "sync_ok")
+    private val CLOUD_NOW = setOf("app_start", "log_on", "trip_end", "sync_ok", "sensors")
     @Volatile private var enabled = false
 
     /** Para evitar calcular dados caros quando o registro está desligado. */
@@ -60,6 +64,14 @@ object DevLog {
     /** Gravar o movimento nas viagens: só com o registro ligado e a opção marcada. */
     val motionEnabled: Boolean get() = enabled && motion
 
+    @Volatile private var radio = false
+    private val _radioFlow = MutableStateFlow(false)
+    /** A opção "Gravar torres e redes nas viagens", à parte do registro. */
+    val radioFlow: StateFlow<Boolean> = _radioFlow.asStateFlow()
+
+    /** Gravar torres e Wi-Fi nas viagens: registro ligado e a opção marcada. */
+    val radioEnabled: Boolean get() = enabled && radio
+
     fun init(context: Context) {
         val app = context.applicationContext
         appContext = app
@@ -72,6 +84,8 @@ object DevLog {
         _unlocked.value = prefs.getBoolean(KEY_UNLOCKED, false)
         motion = prefs.getBoolean(KEY_MOTION, false)
         _motionFlow.value = motion
+        radio = prefs.getBoolean(KEY_RADIO, false)
+        _radioFlow.value = radio
         _motionCount.value = prefs.getInt(KEY_MOTION_TRIPS, 0) to prefs.getInt(KEY_MOTION_TUNNEL, 0)
     }
 
@@ -113,6 +127,14 @@ object DevLog {
         log("motion_option", "on" to on)
     }
 
+    /** Liga ou desliga a gravação de torres e redes; vale a partir da próxima viagem. */
+    fun setRadio(context: Context, on: Boolean) {
+        radio = on
+        prefs(context).edit { putBoolean(KEY_RADIO, on) }
+        _radioFlow.value = on
+        log("radio_option", "on" to on)
+    }
+
     fun unlock(context: Context) {
         prefs(context).edit { putBoolean(KEY_UNLOCKED, true) }
         _unlocked.value = true
@@ -122,6 +144,7 @@ object DevLog {
         if (on && !enabled) {
             enabled = true
             log("log_on", *deviceInfo(context))
+            logSensors(context, force = true)
         } else if (!on && enabled) {
             log("log_off")
             enabled = false
@@ -193,7 +216,7 @@ object DevLog {
         val files = dir?.listFiles { f -> f.name.endsWith(".jsonl") }.orEmpty().sortedBy { it.name }
         if (files.isEmpty()) return null
         outDir.mkdirs()
-        val out = File(outDir, "metro-ceara-log-${day(System.currentTimeMillis())}.log")
+        val out = File(outDir, "$filePrefix-log-${day(System.currentTimeMillis())}.log")
         out.writeText("")
         files.forEach { out.appendText(it.readText()) }
         return out
@@ -217,6 +240,32 @@ object DevLog {
         )
     }
 
+    /**
+     * Grava, num evento `sensors`, todos os sensores que o Android oferece aos apps
+     * neste aparelho (para saber o que dá para usar nos testes de campo: o S20 FE não
+     * tem barômetro, o A36 tem). Um por dia e por versão, ou ao ligar o registro
+     * ([force]). Cada item: tipo (sem o "android.sensor."), nome e, se acorda o
+     * celular, "wakeup". Só com o registro ligado.
+     */
+    fun logSensors(context: Context, force: Boolean = false) {
+        if (!enabled) return
+        val stamp = "${day(System.currentTimeMillis())} ${appVersion(context)}"
+        val p = prefs(context)
+        if (!force && p.getString(KEY_SENSORS_LOGGED, null) == stamp) return
+        val manager = context.getSystemService(android.hardware.SensorManager::class.java) ?: return
+        val sensors = manager.getSensorList(android.hardware.Sensor.TYPE_ALL)
+        log(
+            "sensors",
+            "device" to "${Build.MANUFACTURER} ${Build.MODEL}",
+            "count" to sensors.size,
+            "list" to sensors.joinToString("; ") { s ->
+                val type = s.stringType.removePrefix("android.sensor.")
+                type + " | " + s.name + (if (s.isWakeUpSensor) " | wakeup" else "")
+            },
+        )
+        p.edit { putString(KEY_SENSORS_LOGGED, stamp) }
+    }
+
     private fun trim(target: File) {
         val files = target.listFiles { f -> f.name.endsWith(".jsonl") }.orEmpty().sortedBy { it.name }.toMutableList()
         while (files.size > MAX_DAYS || (files.sumOf { it.length() } > MAX_BYTES && files.size > 1)) {
@@ -236,6 +285,8 @@ object DevLog {
     private const val KEY_ENABLED = "enabled"
     private const val KEY_UNLOCKED = "unlocked"
     private const val KEY_MOTION = "motion"
+    private const val KEY_RADIO = "radio"
+    private const val KEY_SENSORS_LOGGED = "sensors_logged"
     private const val KEY_MOTION_TRIPS = "motion_trips"
     private const val KEY_MOTION_TUNNEL = "motion_tunnel"
     /** Viagens pelo túnel com o movimento gravado para começar a estudar as paradas. */

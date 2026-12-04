@@ -8,6 +8,11 @@
 
     <!-- Para baixar os horarios do dia do Metrofor (GTFS). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Modo viagem e modo alarme: reconhecer a estação pelas redes Wi-Fi do Metrofor (StationWifi). Só lê e pede uma busca; não conecta a nenhuma rede. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <!-- Wi-Fi opcional: sem isto a Play esconderia o app de celulares sem Wi-Fi. -->
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
 
     <!-- Modo viagem: segue o GPS com a tela desligada e avisa antes do destino. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -68,6 +73,17 @@
             </intent-filter>
         </receiver>
 
+        <!-- Modo alarme: o aviso antes de descer, "Ainda não cheguei", cancelar, reinício e horário exato liberado. -->
+        <receiver
+            android:name=".trip.ArrivalAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Widgets da tela inicial: a estação fixada (ou a última aberta) e os próximos horários. -->
         <receiver
             android:name=".widget.StationWidgetWide"
@@ -106,6 +122,12 @@
         <!-- O ↻ do widget: uma localização, por poucos segundos. -->
         <service
             android:name=".widget.WidgetLocateService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
+        <!-- Modo alarme: os sensores só até perceber a partida do metrô. -->
+        <service
+            android:name=".trip.ArrivalAlarmService"
             android:exported="false"
             android:foregroundServiceType="location" />
 

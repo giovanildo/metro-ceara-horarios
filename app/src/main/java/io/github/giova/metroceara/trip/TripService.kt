@@ -23,6 +23,8 @@ import io.github.giova.metroceara.data.TripPlan
 import io.github.giova.metroceara.data.JourneyPlanner
 import io.github.giova.metroceara.data.RoutePoint
 import io.github.giova.metroceara.data.ScheduleRepository
+import io.github.giova.metroceara.data.StationWifi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -48,6 +50,10 @@ class TripService : Service() {
     private var lastTrip: ActiveTrip? = null
     /** Movimento do celular para estudo (só opção de desenvolvedor). */
     private var motion: MotionRecorder? = null
+    /** Torres de celular e Wi-Fi para estudo (só opção de desenvolvedor); também reconhece a estação. */
+    private var radio: RadioRecorder? = null
+    /** Estações reconhecidas pelo Wi-Fi do Metrofor, para o estimador. */
+    private val wifiStations = MutableSharedFlow<String>(extraBufferCapacity = 8)
     /** A viagem com movimento gravado entrou ou saiu do túnel (para a contagem). */
     private var motionTunnel = false
     private var motionSimulated = false
@@ -89,7 +95,10 @@ class TripService : Service() {
                 this,
                 TripNotifications.ONGOING_ID,
                 TripNotifications.ongoing(this, trip),
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0,
+                when {
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                    else -> 0
+                },
             )
         }
         if (started.isFailure) {
@@ -100,6 +109,12 @@ class TripService : Service() {
         TripTracker.publish(trip)
         stopMotion()
         motion = if (DevLog.motionEnabled) MotionRecorder(this).also { it.start() } else null
+        // O Wi-Fi do Metrofor diz a estação mesmo com a opção de gravar desligada.
+        val stationWifi = if (plan.simulated) null else StationWifi.load(this)
+        radio = if (DevLog.radioEnabled || stationWifi != null) {
+            RadioRecorder(this, record = DevLog.radioEnabled, stations = stationWifi) { wifiStations.tryEmit(it) }
+                .also { it.start() }
+        } else null
         motionTunnel = false
         motionSimulated = plan.simulated
 
@@ -230,6 +245,12 @@ class TripService : Service() {
             }
 
             launch {
+                wifiStations.collect { station ->
+                    estimator.onWifiStation(station, nowMinutes())
+                    update()
+                }
+            }
+            launch {
                 LocationSource(this@TripService).updates(GPS_INTERVAL_MILLIS, 0f).collect { location ->
                     // Idade da posição: o Android às vezes entrega uma guardada.
                     val ageSeconds = (android.os.SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos) / 1e9
@@ -335,6 +356,8 @@ class TripService : Service() {
      * era simulação); ao chegar à meta de viagens pelo túnel, avisa uma vez.
      */
     private fun stopMotion() {
+        radio?.stop()
+        radio = null
         val recorder = motion ?: return
         motion = null
         recorder.stop()

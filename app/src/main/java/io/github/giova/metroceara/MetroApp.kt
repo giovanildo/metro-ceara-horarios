@@ -14,6 +14,8 @@ class MetroApp : Application() {
         TripLog.init(this)
         Regras.init(this)
         DevLog.log("app_start", *DevLog.deviceInfo(this))
+        // Os sensores do aparelho, uma vez por dia e por versão (testes de campo).
+        runCatching { DevLog.logSensors(this) }
         // Operação especial (ENEM, eleição) notificada mesmo com o app fechado.
         runCatching { OperationWorker.schedule(this) }
         val previous = Thread.getDefaultUncaughtExceptionHandler()

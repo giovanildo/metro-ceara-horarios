@@ -54,6 +54,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.giova.metroceara.R
+import java.util.UUID
+import io.github.giova.metroceara.trip.ArrivalAlarmService
+import io.github.giova.metroceara.trip.ArrivalAlarmReceiver
+import io.github.giova.metroceara.data.dateOf
+import io.github.giova.metroceara.data.millisAt
+import io.github.giova.metroceara.data.ArrivalAlarmStore
+import io.github.giova.metroceara.data.ArrivalAlarmMath
+import io.github.giova.metroceara.data.ArrivalAlarm
 import io.github.giova.metroceara.data.Direction
 import io.github.giova.metroceara.data.Stop
 import io.github.giova.metroceara.data.TripPlan
@@ -65,6 +73,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -417,6 +428,9 @@ fun AppRoot() {
     var tripChoice by remember { mutableStateOf<Pair<TripPlan, TripPlan>?>(null) }
 
     val activeTrip by TripTracker.active.collectAsState()
+    // A viagem segue, mas a pessoa foi usar outra parte do app (faixa no topo).
+    var tripMinimized by remember { mutableStateOf(false) }
+    LaunchedEffect(activeTrip != null) { tripMinimized = false }
     val tripArrival by TripTracker.arrival.collectAsState()
     val tripSound by TripTracker.soundEnabled(context).collectAsState()
     val tripStationAlerts by TripTracker.stationAlerts(context).collectAsState()
@@ -434,6 +448,27 @@ fun AppRoot() {
             routeId = null
         } else if (plan != null) {
             tripMessage = context.getString(R.string.trip_needs_location)
+        }
+    }
+
+    // "Alarmes e lembretes": a rotina e o modo alarme pedem, para o aviso vir no minuto certo.
+    var askExactForRoutine by remember { mutableStateOf(false) }
+    val arrivalAlarm by ArrivalAlarmStore.flow(context).collectAsState()
+    var pendingAlarm by remember { mutableStateOf<ArrivalAlarm?>(null) }
+    // Ficou "medindo" sem o serviço (app fechado à força, celular reiniciado): retoma.
+    // Se o tempo de medir já passou, o serviço marca o aviso pela tabela.
+    LaunchedEffect(arrivalAlarm?.id) {
+        arrivalAlarm?.takeIf { it.measuring }?.let { runCatching { ArrivalAlarmService.start(context, it) } }
+    }
+    // Sem localização o alarme ainda vale: fica pela tabela.
+    val alarmPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        val alarm = pendingAlarm
+        pendingAlarm = null
+        if (alarm != null) {
+            ArrivalAlarmReceiver.cancel(context)
+            ArrivalAlarmService.start(context, alarm)
         }
     }
 
@@ -506,6 +541,43 @@ fun AppRoot() {
             )
         }
         if (seated == null) confirmAndLaunch(direct) else tripChoice = direct to seated
+    }
+
+    // Modo alarme (03/12/2026): avisar antes de descer, sem acompanhar a viagem.
+    // Mede a partida com os sensores e marca o aviso; um trecho por vez.
+    fun startArrivalAlarm(origin: Station, view: RouteView) {
+        val first = view.itinerary.legs.first()
+        val route = repo.route(first.routeId) ?: return
+        val stops = leg(first.routeId, first.directionId, first.fromStop, first.toStop, repo.tripTimes(first.tripId, first.routeId))
+            ?.takeIf { it.size >= 2 }
+            ?.map { it.copy(name = JourneyPlanner.plainName(it.name)) }
+        if (stops == null) {
+            tripMessage = context.getString(R.string.trip_no_trip_today)
+            return
+        }
+        val now = System.currentTimeMillis()
+        val day = dateOf()
+        pendingAlarm = ArrivalAlarm(
+            id = UUID.randomUUID().toString(),
+            date = day,
+            routeId = first.routeId,
+            routeName = route.name,
+            headsign = repo.directions(first.routeId).firstOrNull { it.id == first.directionId }?.headsign.orEmpty(),
+            stops = stops,
+            transfer = view.itinerary.legs.size > 1,
+            alertIndex = ArrivalAlarmMath.alertIndex(stops, settings.alarmMarginStations, settings.alarmMarginMinutes),
+            pressedAt = now,
+            measureUntil = maxOf(now, millisAt(day, stops.first().scheduled)) + settings.alarmMeasureMinutes * 60_000L,
+        )
+        DevLog.log("alarm_press", "from" to origin.stopName, "to" to stops.last().name, "dep" to formatTime(stops.first().scheduled))
+        // Sem "Alarmes e lembretes" o Android pode atrasar o aviso em vários minutos.
+        if (!LeaveScheduler.canExact(context)) askExactForRoutine = true
+        alarmPermissionLauncher.launch(
+            buildList {
+                addAll(LocationSource.PERMISSIONS)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+            }.toTypedArray(),
+        )
     }
 
     // A estação mais perto fica guardada para o widget (quando não há estação
@@ -589,7 +661,6 @@ fun AppRoot() {
         }
     }
 
-    var askExactForRoutine by remember { mutableStateOf(false) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { LeaveScheduler.rescheduleAll(context) } }
 
@@ -1322,404 +1393,418 @@ fun AppRoot() {
             },
         )
     }
-    when {
-        // Chegou: o resumo, antes de voltar ao app.
-        arrived != null -> TripArrivalScreen(
-            arrival = arrived,
-            lineColorHex = repo.route(arrived.routeId)?.colorHex.orEmpty(),
-            onDone = { TripTracker.dismissArrival() },
-        )
-
-        // Em viagem, a tela é só o trilho; o resto do app volta quando ela termina.
-        trip != null && !trip.arrived -> TripRailScreen(
-            trip = trip,
-            lineColorHex = repo.route(trip.plan.routeId)?.colorHex.orEmpty(),
-            soundEnabled = tripSound ?: true,
-            onToggleSound = { TripTracker.setSoundEnabled(context, it) },
-            stationAlerts = tripStationAlerts ?: false,
-            onToggleStationAlerts = { TripTracker.setStationAlerts(context, it) },
-            onNina = ninaOpener(trip.plan.routeName),
-            onStop = { TripTracker.stop(context) },
-        )
-
-        firstTour -> TourScreen(
-            page = tourPage,
-            onPage = { tourPage = it },
-            actions = TourActions(onCommute = {}, onJourney = {}, onRoutines = {}),
-            onBack = {},
-            firstRun = true,
-            onCustomize = {
-                profileStart = 1
-                firstTour = false
-            },
-            onSkipAll = {
-                HomeLayoutStore.markProfileSeen(context)
-                profileQuestions = false
-                firstTour = false
-            },
-        )
-
-        profileQuestions -> ProfileQuestionsScreen(
-            layout = homeLayout,
-            startStep = profileStart,
-            // Começou pelo tour: o voltar na primeira pergunta volta à última tela dele.
-            onBackAtStart = if (profileStart == 1) {
-                {
-                    tourPage = Int.MAX_VALUE
-                    firstTour = true
-                }
-            } else null,
-            homeName = places?.get(Place.HOME)?.let(::placeName),
-            workName = places?.get(Place.WORK)?.let(::placeName),
-            onChange = { HomeLayoutStore.save(context, it) },
-            onPickPlace = { placeEditing = it },
-            onSkip = {
-                HomeLayoutStore.markProfileSeen(context)
-                profileQuestions = false
-            },
-            onFinish = {
-                HomeLayoutStore.markProfileSeen(context)
-                profileQuestions = false
-                profileJustFinished = true
-                profileOpen = true
-            },
-        )
-
-        orderOpen -> {
-            BackHandler { orderOpen = false }
-            HomeOrderScreen(
-                layout = homeLayout,
-                onChange = { HomeLayoutStore.save(context, it) },
-                onBack = { orderOpen = false },
-                preview = { layout -> HomePreviewContent(layout) },
+    // Em viagem, a pessoa pode usar o resto do app: a faixa no topo leva de volta ao trilho.
+    val bannerTrip = trip?.takeIf { !it.arrived && tripMinimized && arrived == null }
+    Column(Modifier.fillMaxSize()) {
+        bannerTrip?.let { TripBanner(it, lineColorHex = repo.route(it.plan.routeId)?.colorHex.orEmpty(), onOpen = { tripMinimized = false }) }
+        Box(Modifier.weight(1f).then(if (bannerTrip != null) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
+        when {
+            // Chegou: o resumo, antes de voltar ao app.
+            arrived != null -> TripArrivalScreen(
+                arrival = arrived,
+                lineColorHex = repo.route(arrived.routeId)?.colorHex.orEmpty(),
+                onDone = { TripTracker.dismissArrival() },
             )
-        }
 
-        styleOpen -> {
-            BackHandler { styleOpen = false }
-            HomeStyleScreen(
-                layout = homeLayout,
-                onChange = { HomeLayoutStore.save(context, it) },
-                onBack = { styleOpen = false },
+            // Em viagem, o trilho; "Usar o app" deixa a viagem seguindo e mostra o resto.
+            trip != null && !trip.arrived && !tripMinimized -> TripRailScreen(
+                trip = trip,
+                lineColorHex = repo.route(trip.plan.routeId)?.colorHex.orEmpty(),
+                soundEnabled = tripSound ?: true,
+                onToggleSound = { TripTracker.setSoundEnabled(context, it) },
+                stationAlerts = tripStationAlerts ?: false,
+                onToggleStationAlerts = { TripTracker.setStationAlerts(context, it) },
+                onNina = ninaOpener(trip.plan.routeName),
+                onStop = { TripTracker.stop(context) },
+                onUseApp = { tripMinimized = true },
             )
-        }
 
-        profileOpen -> {
-            fun close() {
-                profileOpen = false
-                profileJustFinished = false
-            }
-            BackHandler { close() }
-            ProfileScreen(
+            firstTour -> TourScreen(
+                page = tourPage,
+                onPage = { tourPage = it },
+                actions = TourActions(onCommute = {}, onJourney = {}, onRoutines = {}),
+                onBack = {},
+                firstRun = true,
+                onCustomize = {
+                    profileStart = 1
+                    firstTour = false
+                },
+                onSkipAll = {
+                    HomeLayoutStore.markProfileSeen(context)
+                    profileQuestions = false
+                    firstTour = false
+                },
+            )
+
+            profileQuestions -> ProfileQuestionsScreen(
                 layout = homeLayout,
+                startStep = profileStart,
+                // Começou pelo tour: o voltar na primeira pergunta volta à última tela dele.
+                onBackAtStart = if (profileStart == 1) {
+                    {
+                        tourPage = Int.MAX_VALUE
+                        firstTour = true
+                    }
+                } else null,
                 homeName = places?.get(Place.HOME)?.let(::placeName),
                 workName = places?.get(Place.WORK)?.let(::placeName),
-                justFinished = profileJustFinished,
                 onChange = { HomeLayoutStore.save(context, it) },
                 onPickPlace = { placeEditing = it },
-                onOpenStyle = { styleOpen = true },
-                onOpenOrder = { orderOpen = true },
-                onBack = ::close,
-            )
-        }
-
-        fineSettingsOpen -> {
-            BackHandler { fineSettingsOpen = false }
-            FineSettingsScreen(
-                settings = settings,
-                onChange = { SettingsStore.save(context, it) },
-                onReset = { SettingsStore.reset(context) },
-                onBack = { fineSettingsOpen = false },
-            )
-        }
-
-        showSettings -> {
-            BackHandler { showSettings = false }
-            SettingsScreen(
-                settings = settings,
-                onChange = { SettingsStore.save(context, it) },
-                onBack = { showSettings = false },
-                recentCount = recentTrips.orEmpty().size,
-                onClearRecent = { RecentTrips.clear(context) },
-                onOpenFine = { fineSettingsOpen = true },
-            )
-        }
-
-        passatemposOpen -> {
-            // O voltar é do WebView (página anterior, depois sai); ver PassatemposScreen.
-            PassatemposScreen(onBack = { passatemposOpen = false })
-        }
-
-        sourcesOpen -> {
-            BackHandler { sourcesOpen = false }
-            SourcesScreen(schedule = repo.source, onBack = { sourcesOpen = false })
-        }
-
-        showAbout -> {
-            BackHandler { showAbout = false }
-            AboutScreen(onBack = { showAbout = false }, onOpenSources = { sourcesOpen = true })
-        }
-
-        fareGuideOpen && Regras.current.fareGuide != null -> {
-            BackHandler { fareGuideOpen = false }
-            FareGuideScreen(
-                guide = Regras.current.fareGuide!!,
-                fares = Regras.current.fareLines,
-                onBack = { fareGuideOpen = false },
-            )
-        }
-
-        accessOpen && route != null && stop != null -> {
-            BackHandler { accessOpen = false }
-            AccessScreen(
-                stationName = JourneyPlanner.plainName(stop.name),
-                lineName = route.name,
-                access = Regras.current.station(stop.id, stop.name)?.access,
-                onBack = { accessOpen = false },
-            )
-        }
-
-        routineEditing != null -> {
-            val (routine, isNew) = routineEditing!!
-            BackHandler { routineEditing = null }
-            RoutineEditScreen(
-                initial = routine,
-                isNew = isNew,
-                stations = remember(repo) { repo.stations() },
-                onSave = {
-                    saveRoutine(it)
-                    routineEditing = null
-                    journeyOpen = false
-                    routinesOpen = true
+                onSkip = {
+                    HomeLayoutStore.markProfileSeen(context)
+                    profileQuestions = false
                 },
-                onDelete = {
-                    LeaveScheduler.cancelRoutine(context, routine)
-                    LeaveStore.removeRoutine(context, routine.id)
-                    routineEditing = null
+                onFinish = {
+                    HomeLayoutStore.markProfileSeen(context)
+                    profileQuestions = false
+                    profileJustFinished = true
+                    profileOpen = true
                 },
-                onBack = { routineEditing = null },
             )
-        }
 
-        commuteOpen -> {
-            BackHandler { commuteOpen = false }
-            CommuteScreen(
-                schedule = commute ?: CommuteSchedule(),
-                homeName = places?.get(Place.HOME)?.let(::placeName),
-                workName = places?.get(Place.WORK)?.let(::placeName),
-                onChange = { CommuteStore.save(context, it) },
-                onPickStation = { placeEditing = it },
-                onBack = { commuteOpen = false },
-            )
-        }
-
-        routinesOpen -> {
-            BackHandler { routinesOpen = false }
-            RoutinesScreen(
-                routines = routinesList.orEmpty(),
-                alerts = leaveAlerts.orEmpty(),
-                onToggle = { r, on ->
-                    if (on) saveRoutine(r.copy(enabled = true)) else {
-                        LeaveScheduler.cancelRoutine(context, r)
-                        LeaveStore.putRoutine(context, r.copy(enabled = false))
-                    }
-                },
-                onEdit = { routineEditing = it to false },
-                onNew = {
-                    routineEditing = Routine(
-                        id = Routine.newId(), name = "",
-                        originStopId = homeState.station?.stopId.orEmpty(), originRouteId = homeState.station?.routeId.orEmpty(),
-                        originName = homeState.station?.let { JourneyPlanner.plainName(it.stopName) }.orEmpty(),
-                        destStopId = "", destRouteId = "", destName = "",
-                        days = Routine.WEEKDAYS, arriveBy = true, minutes = 8 * 60, before = settings.leaveBeforeMinutes,
-                    ) to true
-                },
-                onBack = { routinesOpen = false },
-            )
-        }
-
-        journeyOpen -> {
-            BackHandler {
-                journeyOpen = false
-                journeyDest = null
+            orderOpen -> {
+                BackHandler { orderOpen = false }
+                HomeOrderScreen(
+                    layout = homeLayout,
+                    onChange = { HomeLayoutStore.save(context, it) },
+                    onBack = { orderOpen = false },
+                    preview = { layout -> HomePreviewContent(layout) },
+                )
             }
-            key(journeyFrom, journeyDest, journeyLandmark) {
-                JourneyScreen(
-                    initialOrigin = journeyFrom,
+
+            styleOpen -> {
+                BackHandler { styleOpen = false }
+                HomeStyleScreen(
+                    layout = homeLayout,
+                    onChange = { HomeLayoutStore.save(context, it) },
+                    onBack = { styleOpen = false },
+                )
+            }
+
+            profileOpen -> {
+                fun close() {
+                    profileOpen = false
+                    profileJustFinished = false
+                }
+                BackHandler { close() }
+                ProfileScreen(
+                    layout = homeLayout,
+                    homeName = places?.get(Place.HOME)?.let(::placeName),
+                    workName = places?.get(Place.WORK)?.let(::placeName),
+                    justFinished = profileJustFinished,
+                    onChange = { HomeLayoutStore.save(context, it) },
+                    onPickPlace = { placeEditing = it },
+                    onOpenStyle = { styleOpen = true },
+                    onOpenOrder = { orderOpen = true },
+                    onBack = ::close,
+                )
+            }
+
+            fineSettingsOpen -> {
+                BackHandler { fineSettingsOpen = false }
+                FineSettingsScreen(
+                    settings = settings,
+                    onChange = { SettingsStore.save(context, it) },
+                    onReset = { SettingsStore.reset(context) },
+                    onBack = { fineSettingsOpen = false },
+                )
+            }
+
+            showSettings -> {
+                BackHandler { showSettings = false }
+                SettingsScreen(
+                    settings = settings,
+                    onChange = { SettingsStore.save(context, it) },
+                    onBack = { showSettings = false },
+                    recentCount = recentTrips.orEmpty().size,
+                    onClearRecent = { RecentTrips.clear(context) },
+                    onOpenFine = { fineSettingsOpen = true },
+                )
+            }
+
+            passatemposOpen -> {
+                // O voltar é do WebView (página anterior, depois sai); ver PassatemposScreen.
+                PassatemposScreen(onBack = { passatemposOpen = false })
+            }
+
+            sourcesOpen -> {
+                BackHandler { sourcesOpen = false }
+                SourcesScreen(schedule = repo.source, onBack = { sourcesOpen = false })
+            }
+
+            showAbout -> {
+                BackHandler { showAbout = false }
+                AboutScreen(onBack = { showAbout = false }, onOpenSources = { sourcesOpen = true })
+            }
+
+            fareGuideOpen && Regras.current.fareGuide != null -> {
+                BackHandler { fareGuideOpen = false }
+                FareGuideScreen(
+                    guide = Regras.current.fareGuide!!,
+                    fares = Regras.current.fareLines,
+                    onBack = { fareGuideOpen = false },
+                )
+            }
+
+            accessOpen && route != null && stop != null -> {
+                BackHandler { accessOpen = false }
+                AccessScreen(
+                    stationName = JourneyPlanner.plainName(stop.name),
+                    lineName = route.name,
+                    access = Regras.current.station(stop.id, stop.name)?.access,
+                    onBack = { accessOpen = false },
+                )
+            }
+
+            routineEditing != null -> {
+                val (routine, isNew) = routineEditing!!
+                BackHandler { routineEditing = null }
+                RoutineEditScreen(
+                    initial = routine,
+                    isNew = isNew,
                     stations = remember(repo) { repo.stations() },
-                    linesFor = ::journeyLines,
-                    arrivalsFor = ::journeyArrivals,
-                    plan = { o, t, f, tm -> planJourney(o, t, f, tm, withDelayed = true) },
-                    tomorrowBlocked = { tomorrowStatusNow() != TomorrowStatus.FORECAST },
-                    // Modo viagem só com metrô hoje e perto o bastante da estação.
-                    canStartTrip = { !sundayOff && tripAllowedFrom(it.lat, it.lon) },
-                    onStartTrip = ::startJourney,
-                    onRepeat = { origin, line, dest, view ->
-                        // O trajeto vira rotina: chegar até a hora deste roteiro, de segunda a sexta.
+                    onSave = {
+                        saveRoutine(it)
+                        routineEditing = null
+                        journeyOpen = false
+                        routinesOpen = true
+                    },
+                    onDelete = {
+                        LeaveScheduler.cancelRoutine(context, routine)
+                        LeaveStore.removeRoutine(context, routine.id)
+                        routineEditing = null
+                    },
+                    onBack = { routineEditing = null },
+                )
+            }
+
+            commuteOpen -> {
+                BackHandler { commuteOpen = false }
+                CommuteScreen(
+                    schedule = commute ?: CommuteSchedule(),
+                    homeName = places?.get(Place.HOME)?.let(::placeName),
+                    workName = places?.get(Place.WORK)?.let(::placeName),
+                    onChange = { CommuteStore.save(context, it) },
+                    onPickStation = { placeEditing = it },
+                    onBack = { commuteOpen = false },
+                )
+            }
+
+            routinesOpen -> {
+                BackHandler { routinesOpen = false }
+                RoutinesScreen(
+                    routines = routinesList.orEmpty(),
+                    alerts = leaveAlerts.orEmpty(),
+                    onToggle = { r, on ->
+                        if (on) saveRoutine(r.copy(enabled = true)) else {
+                            LeaveScheduler.cancelRoutine(context, r)
+                            LeaveStore.putRoutine(context, r.copy(enabled = false))
+                        }
+                    },
+                    onEdit = { routineEditing = it to false },
+                    onNew = {
                         routineEditing = Routine(
                             id = Routine.newId(), name = "",
-                            originStopId = origin.stopId, originRouteId = origin.routeId,
-                            originName = JourneyPlanner.plainName(origin.stopName),
-                            destStopId = dest.id, destRouteId = line.routeId, destName = JourneyPlanner.plainName(dest.name),
-                            days = Routine.WEEKDAYS, arriveBy = true,
-                            minutes = view?.itinerary?.arrival?.let { (it + 4) / 5 * 5 } ?: (8 * 60),
-                            before = settings.leaveBeforeMinutes,
+                            originStopId = homeState.station?.stopId.orEmpty(), originRouteId = homeState.station?.routeId.orEmpty(),
+                            originName = homeState.station?.let { JourneyPlanner.plainName(it.stopName) }.orEmpty(),
+                            destStopId = "", destRouteId = "", destName = "",
+                            days = Routine.WEEKDAYS, arriveBy = true, minutes = 8 * 60, before = settings.leaveBeforeMinutes,
                         ) to true
                     },
-                    onBack = {
-                        journeyOpen = false
-                        journeyDest = null
+                    onBack = { routinesOpen = false },
+                )
+            }
+
+            journeyOpen -> {
+                BackHandler {
+                    journeyOpen = false
+                    journeyDest = null
+                }
+                key(journeyFrom, journeyDest, journeyLandmark) {
+                    JourneyScreen(
+                        initialOrigin = journeyFrom,
+                        stations = remember(repo) { repo.stations() },
+                        linesFor = ::journeyLines,
+                        arrivalsFor = ::journeyArrivals,
+                        plan = { o, t, f, tm -> planJourney(o, t, f, tm, withDelayed = true) },
+                        tomorrowBlocked = { tomorrowStatusNow() != TomorrowStatus.FORECAST },
+                        // Modo viagem só com metrô hoje e perto o bastante da estação.
+                        canStartTrip = { !sundayOff && tripAllowedFrom(it.lat, it.lon) },
+                        onStartTrip = ::startJourney,
+                        alarm = AlarmOffer(
+                            minMinutes = settings.alarmMinTripMinutes,
+                            active = arrivalAlarm,
+                            onStart = ::startArrivalAlarm,
+                            onCancel = { ArrivalAlarmReceiver.cancel(context) },
+                        ),
+                        onRepeat = { origin, line, dest, view ->
+                            // O trajeto vira rotina: chegar até a hora deste roteiro, de segunda a sexta.
+                            routineEditing = Routine(
+                                id = Routine.newId(), name = "",
+                                originStopId = origin.stopId, originRouteId = origin.routeId,
+                                originName = JourneyPlanner.plainName(origin.stopName),
+                                destStopId = dest.id, destRouteId = line.routeId, destName = JourneyPlanner.plainName(dest.name),
+                                days = Routine.WEEKDAYS, arriveBy = true,
+                                minutes = view?.itinerary?.arrival?.let { (it + 4) / 5 * 5 } ?: (8 * 60),
+                                before = settings.leaveBeforeMinutes,
+                            ) to true
+                        },
+                        onBack = {
+                            journeyOpen = false
+                            journeyDest = null
+                        },
+                        initialDestination = journeyDest,
+                        places = Place.entries.mapNotNull { place -> places?.get(place)?.let { place to it } },
+                        landmarks = Regras.current.landmarks,
+                        walkMinutes = ::landmarkWalkMinutes,
+                        initialLandmark = journeyLandmark,
+                        recents = recentTrips.orEmpty(),
+                        onResult = { origin, line, dest, place ->
+                            RecentTrips.add(context, RecentTrip(origin.stopId, origin.routeId, dest.id, line.routeId, place?.name))
+                        },
+                    )
+                }
+            }
+
+            tourOpen -> {
+                BackHandler { tourOpen = false }
+                TourScreen(
+                    page = tourPage,
+                    onPage = { tourPage = it },
+                    actions = TourActions(
+                        onCommute = { commuteOpen = true },
+                        onJourney = {
+                            journeyFrom = homeState.station
+                            journeyDest = null
+                            journeyLandmark = null
+                            journeyOpen = true
+                        },
+                        onRoutines = { routinesOpen = true },
+                    ),
+                    onBack = { tourOpen = false },
+                )
+            }
+
+            route != null && stop != null -> {
+                // Sem estação fixada, o widget mostra a última aberta.
+                LaunchedEffect(stop.id, route.id) {
+                    pinned.setLastOpened(stop.id, route.id)
+                    StationWidget.update(context)
+                }
+                // No terminal, o sentido que acaba nele só tem chegadas: a aba some.
+                val directions = remember(route.id, stop.id) { repo.boardingDirections(stop.id, route.id) }
+                val isPinned = pinned.get() == (stop.id to route.id)
+                // O Stop da navegação não carrega coordenadas; o Station sim.
+                val bike = remember(stop.id, route.id, bikeStations, settings) {
+                    repo.station(stop.id, route.id)
+                        ?.let { bikeStations.nearestBikeTo(it.lat, it.lon, settings.bikeNearStationMeters.toDouble()) }
+                        ?.let { (station, distance) -> NearbyBike(station, distance) }
+                }
+                BackHandler { stopId = null }
+                DeparturesScreen(
+                    route = route,
+                    stop = stop,
+                    directions = directions,
+                    departuresFor = { direction ->
+                        repo.departures(stop.id, route.id, direction.id)
                     },
-                    initialDestination = journeyDest,
-                    places = Place.entries.mapNotNull { place -> places?.get(place)?.let { place to it } },
-                    landmarks = Regras.current.landmarks,
+                    tomorrowFor = { direction ->
+                        repo.departuresTomorrow(stop.id, route.id, direction.id)
+                    },
+                    dayEndFor = { direction -> repo.dayEnd(stop.id, route.id, direction.id) },
+                    mondayReturn = { repo.mondayReturn(stop.id, route.id) },
+                    viaFor = { direction -> repo.via(stop.id, route.id, direction) },
+                    onPlanJourney = {
+                        journeyFrom = repo.station(stop.id, route.id)
+                        journeyOpen = true
+                    },
+                    transfers = remember(stop.id) { repo.transfersFrom(stop.id) },
+                    transferDepartures = { target, fromMinutes ->
+                        nextDepartures(
+                            repo.departures(target.stopId, target.routeId, target.direction.id),
+                            fromMinutes,
+                            count = 1,
+                            tomorrow = repo.departuresTomorrow(target.stopId, target.routeId, target.direction.id),
+                        ).firstOrNull()
+                    },
+                    onOpenTransfer = { target ->
+                        openDirectionId = target.direction.id
+                        routeId = target.routeId
+                        stopId = target.stopId
+                    },
+                    // Pedido por uma integração; senão, o primeiro sentido.
+                    initialDirectionId = openDirectionId,
+                    schedule = repo.source,
+                    bike = bike,
+                    nearby = remember(stop.id, route.id) {
+                        repo.station(stop.id, route.id)?.let { Regras.current.landmarks.near(stop.name, it.lat, it.lon) }.orEmpty()
+                    },
                     walkMinutes = ::landmarkWalkMinutes,
-                    initialLandmark = journeyLandmark,
-                    recents = recentTrips.orEmpty(),
-                    onResult = { origin, line, dest, place ->
-                        RecentTrips.add(context, RecentTrip(origin.stopId, origin.routeId, dest.id, line.routeId, place?.name))
+                    isPinned = isPinned,
+                    onTogglePin = {
+                        if (isPinned) pinned.clear() else pinned.set(stop.id, route.id)
+                        StationWidget.update(context)
+                        refreshHome()
+                    },
+                    onOpenFareGuide = { fareGuideOpen = true },
+                    onOpenAccess = { accessOpen = true },
+                    onBack = { stopId = null },
+                )
+            }
+
+            route != null -> {
+                // O sentido 0 define a ordem em que a lista de estações é mostrada.
+                val stops = remember(route.id) { repo.stops(route.id, directionId = 0) }
+                BackHandler { routeId = null }
+                StopsScreen(
+                    route = route,
+                    stops = stops,
+                    onBack = { routeId = null },
+                    onStopClick = {
+                        openDirectionId = null
+                        stopId = it.id
                     },
                 )
             }
-        }
 
-        tourOpen -> {
-            BackHandler { tourOpen = false }
-            TourScreen(
-                page = tourPage,
-                onPage = { tourPage = it },
-                actions = TourActions(
-                    onCommute = { commuteOpen = true },
-                    onJourney = {
-                        journeyFrom = homeState.station
-                        journeyDest = null
-                        journeyLandmark = null
-                        journeyOpen = true
-                    },
+            else -> RoutesScreen(
+                routes = routes,
+                stationCount = { repo.stationCount(it.id) },
+                onRouteClick = { routeId = it.id },
+                tab = homeTab,
+                onTab = { homeTab = it },
+                routeBlocks = routeBlocks(homeLayout),
+                routeBlock = { HomeBlockContent(it, homeLayout, inRoutes = true) },
+                routesExtra = {
+                    RecentTripsBlock(recentRows, recentTimes, onOpen = ::openRecent, onRemove = { RecentTrips.remove(context, it) })
+                },
+                menu = HomeMenuActions(
+                    onPassatempos = { passatemposOpen = true },
+                    onFareGuide = Regras.current.fareGuide?.let { { fareGuideOpen = true } },
+
+                    onNina = ninaOpener(homeState.station?.routeName),
                     onRoutines = { routinesOpen = true },
+                    onCommute = { commuteOpen = true },
+                    onProfile = { profileOpen = true },
+                    onSettings = { showSettings = true },
+                    onSources = { sourcesOpen = true },
+                    onAbout = { showAbout = true },
+                    onShare = { passAppOpen = true },
+                    onTour = {
+                        tourPage = 0
+                        tourOpen = true
+                    },
+                    onSite = {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ShareArrival.SITE + "passeio/?de=app")))
+                        }
+                    },
                 ),
-                onBack = { tourOpen = false },
+                blocks = homeBlocks(homeLayout),
+                block = { HomeBlockContent(it, homeLayout) },
+                header = homeHeader,
             )
         }
-
-        route != null && stop != null -> {
-            // Sem estação fixada, o widget mostra a última aberta.
-            LaunchedEffect(stop.id, route.id) {
-                pinned.setLastOpened(stop.id, route.id)
-                StationWidget.update(context)
-            }
-            // No terminal, o sentido que acaba nele só tem chegadas: a aba some.
-            val directions = remember(route.id, stop.id) { repo.boardingDirections(stop.id, route.id) }
-            val isPinned = pinned.get() == (stop.id to route.id)
-            // O Stop da navegação não carrega coordenadas; o Station sim.
-            val bike = remember(stop.id, route.id, bikeStations, settings) {
-                repo.station(stop.id, route.id)
-                    ?.let { bikeStations.nearestBikeTo(it.lat, it.lon, settings.bikeNearStationMeters.toDouble()) }
-                    ?.let { (station, distance) -> NearbyBike(station, distance) }
-            }
-            BackHandler { stopId = null }
-            DeparturesScreen(
-                route = route,
-                stop = stop,
-                directions = directions,
-                departuresFor = { direction ->
-                    repo.departures(stop.id, route.id, direction.id)
-                },
-                tomorrowFor = { direction ->
-                    repo.departuresTomorrow(stop.id, route.id, direction.id)
-                },
-                dayEndFor = { direction -> repo.dayEnd(stop.id, route.id, direction.id) },
-                mondayReturn = { repo.mondayReturn(stop.id, route.id) },
-                viaFor = { direction -> repo.via(stop.id, route.id, direction) },
-                onPlanJourney = {
-                    journeyFrom = repo.station(stop.id, route.id)
-                    journeyOpen = true
-                },
-                transfers = remember(stop.id) { repo.transfersFrom(stop.id) },
-                transferDepartures = { target, fromMinutes ->
-                    nextDepartures(
-                        repo.departures(target.stopId, target.routeId, target.direction.id),
-                        fromMinutes,
-                        count = 1,
-                        tomorrow = repo.departuresTomorrow(target.stopId, target.routeId, target.direction.id),
-                    ).firstOrNull()
-                },
-                onOpenTransfer = { target ->
-                    openDirectionId = target.direction.id
-                    routeId = target.routeId
-                    stopId = target.stopId
-                },
-                // Pedido por uma integração; senão, o primeiro sentido.
-                initialDirectionId = openDirectionId,
-                schedule = repo.source,
-                bike = bike,
-                nearby = remember(stop.id, route.id) {
-                    repo.station(stop.id, route.id)?.let { Regras.current.landmarks.near(stop.name, it.lat, it.lon) }.orEmpty()
-                },
-                walkMinutes = ::landmarkWalkMinutes,
-                isPinned = isPinned,
-                onTogglePin = {
-                    if (isPinned) pinned.clear() else pinned.set(stop.id, route.id)
-                    StationWidget.update(context)
-                    refreshHome()
-                },
-                onOpenFareGuide = { fareGuideOpen = true },
-                onOpenAccess = { accessOpen = true },
-                onBack = { stopId = null },
-            )
         }
-
-        route != null -> {
-            // O sentido 0 define a ordem em que a lista de estações é mostrada.
-            val stops = remember(route.id) { repo.stops(route.id, directionId = 0) }
-            BackHandler { routeId = null }
-            StopsScreen(
-                route = route,
-                stops = stops,
-                onBack = { routeId = null },
-                onStopClick = {
-                    openDirectionId = null
-                    stopId = it.id
-                },
-            )
-        }
-
-        else -> RoutesScreen(
-            routes = routes,
-            stationCount = { repo.stationCount(it.id) },
-            onRouteClick = { routeId = it.id },
-            tab = homeTab,
-            onTab = { homeTab = it },
-            routeBlocks = routeBlocks(homeLayout),
-            routeBlock = { HomeBlockContent(it, homeLayout, inRoutes = true) },
-            routesExtra = {
-                RecentTripsBlock(recentRows, recentTimes, onOpen = ::openRecent, onRemove = { RecentTrips.remove(context, it) })
-            },
-            menu = HomeMenuActions(
-                onPassatempos = { passatemposOpen = true },
-                onFareGuide = Regras.current.fareGuide?.let { { fareGuideOpen = true } },
-
-                onNina = ninaOpener(homeState.station?.routeName),
-                onRoutines = { routinesOpen = true },
-                onCommute = { commuteOpen = true },
-                onProfile = { profileOpen = true },
-                onSettings = { showSettings = true },
-                onSources = { sourcesOpen = true },
-                onAbout = { showAbout = true },
-                onShare = { passAppOpen = true },
-                onTour = {
-                    tourPage = 0
-                    tourOpen = true
-                },
-                onSite = {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ShareArrival.SITE + "passeio/?de=app")))
-                    }
-                },
-            ),
-            blocks = homeBlocks(homeLayout),
-            block = { HomeBlockContent(it, homeLayout) },
-            header = homeHeader,
-        )
     }
 }

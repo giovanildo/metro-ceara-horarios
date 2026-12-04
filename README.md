@@ -641,7 +641,10 @@ estações · chegada ~H".
   não cabe.
 - **Sem posição confirmada**, a linha à frente e o trem ficam tracejados.
 - **Antes de embarcar**, ou andando na integração, o trilho fica parado e um
-  quadro diz "Metrô às 13:40, em 6 min · sentido X".
+  quadro diz "Metrô às 13:40, em 6 min · sentido X". O quadro fica até o metrô
+  sair (horário + atraso + 30 s), mesmo com o GPS já pondo a pessoa na plataforma
+  (`TripProgress.waiting`): em 02/12/2026, na integração em Parangaba, ele sumia
+  6 min antes do metrô das 19:04.
 - **Lugar buscado:** se o destino veio de "Buscar lugares", a estação final diz
   "desce aqui · para Mercado Central". Lugares nas outras estações não: a tela
   serve para bater o olho, e entre duas estações o app não sabe onde o metrô está.
@@ -649,6 +652,11 @@ estações · chegada ~H".
   o menu ⋮ com "Avisar cada estação", a Nina (rostinho e nome, só onde ela
   atende; o toque não é registrado) e "Encerrar viagem", com confirmação. O
   voltar do celular só tira o app da frente; a viagem continua.
+- **Usar o app** (03/12/2026): no rodapé, entre a Nina e
+  "Encerrar", deixa a viagem seguindo e mostra o resto do app, com uma faixa na
+  cor da linha no topo ("Em viagem até X · Próxima: Y · chega ~HH:MM", ou o metrô
+  a pegar na plataforma) e "Voltar ›" para o trilho (`TripBanner`). A chegada
+  aparece por cima de tudo.
 - **Ao chegar**, uma tela curta com o horário, o tempo de viagem e as estações
   (`TripArrival`). A saída é a do metrô que a pessoa pegou de fato (o horário
   da grade corrigido pelo atraso medido na primeira estação depois da origem),
@@ -662,7 +670,8 @@ Por trás da tela, o serviço segue a viagem assim:
   até 300 m de uma estação do caminho. Cada estação confirmada mede o atraso
   em relação à grade. Quando o sinal some (dentro do trem, no trecho
   subterrâneo), a posição passa a sair **da tabela de horários**, corrigida
-  por esse atraso. A tela diz qual das duas fontes está valendo.
+  por esse atraso. A tela diz qual das duas fontes está valendo. Na versão de
+  teste há uma terceira, **o Wi-Fi da estação** (abaixo, em "Versão de teste").
   Posições da **rede de celular/Wi-Fi** só contam quando não há posição de
   satélite nos últimos 15 s: elas erram até ~150 m e chegaram a pôr a pessoa
   na estação errada. **No começo da viagem**, até o GPS achar a pessoa numa
@@ -855,6 +864,64 @@ hoje), que vale antes da da linha. Mudou o regulamento ou alguma estação tem
 regra própria: é só editar o arquivo e gerar uma versão nova. Ficam fora das
 Configurações de propósito — são regra do Metrofor, não preferência de quem usa
 o app.
+
+### Modo alarme: avisar antes de descer (03/12/2026)
+
+Dois propósitos diferentes, por decisão de quem faz o app: o **modo viagem** é
+de **acessibilidade**, para quem precisa acompanhar estação por estação, e por
+isso busca a maior precisão possível; o **modo alarme** é do **dia a dia**, para
+quem vai, por exemplo, de Maracanaú a José de Alencar e não quer ficar agoniado,
+sair apressado ou esquecer alguma coisa. Ele não acompanha a viagem.
+
+- **Onde:** em "Planeje sua viagem", saindo agora, debaixo de "Iniciar modo
+  viagem": **Avisar antes de descer em X**. X é onde a pessoa desce primeiro:
+  numa viagem com integração, a estação de troca (descer em Parangaba, por
+  exemplo); depois da troca, ela aperta de novo no trecho seguinte. Só aparece
+  em trecho de pelo menos 20 min (Configurações → "Modo alarme a partir de").
+- **O esforço fica no começo.** Ao apertar, os sensores ligam só até perceber
+  a partida do metrô (`ArrivalAlarmService`, com uma notificação "Percebendo a
+  partida…"):
+  - **GPS:** depois de visto na estação, mais de 200 m dela, em cima da linha e
+    mais rápido que a pé (velocidade do GPS ou calculada entre duas posições, a
+    maior: o GPS às vezes manda zero);
+  - **acelerômetro:** 20 s seguidos balançando como metrô andando (desvio da
+    força ≥ 0,3; nas viagens de campo, parado 0,03–0,15 e andando 0,4–0,9);
+  - **Wi-Fi do Metrofor**: a rede da estação some.
+
+  Dois deles juntos = partiu, na hora do primeiro sinal; andar a pé na
+  plataforma ou desistir e sair da estação não basta. Sozinhos e certos: o
+  Wi-Fi de outra estação do caminho, ou o GPS já longe (≥ 500 m), rápido e em
+  cima da linha (a pessoa apertou dentro do metrô: a posição vira o minuto da
+  tabela entre as duas estações). O microfone não entra.
+- **Depois, só a tabela ajustada.** Não importa qual metrô da tabela a pessoa
+  pegou: vale a **hora real da partida + o tempo de percurso da tabela** (isso
+  tira a confusão do "metrô anterior"). O aviso fica marcado no relógio do
+  sistema e os sensores desligam; a notificação diz "Aviso marcado para ~10:56 ·
+  metrô 4 min atrasado · chega ~11:00". Sem perceber a partida até 15 min depois
+  do horário (Configurações), o aviso fica pela tabela, e a notificação diz isso.
+- **Margem:** 4 min antes da estação de descer **ou** 2 estações antes, o que
+  vier primeiro (Configurações). Em minutos porque as estações não têm o mesmo
+  espaçamento: no túnel são coladas, e uma via expressa ou veículos mais rápidos
+  mudariam tudo.
+- **O aviso:** com o som de alarme e vibração, "Prepare-se para descer em
+  Carlito Benevides · Faltam 2 estações · chega ~11:00. Não esqueça seus
+  pertences." (o lembrete de pertences segue a configuração do modo viagem).
+  **Ainda não cheguei** toca de novo em 2 min (Configurações) quantas vezes
+  precisar, até 30 min depois da chegada prevista; **Ok** encerra.
+- **Para o aviso vir no minuto certo** o Android pede "Alarmes e lembretes";
+  sem isso ele adiou o aviso em até 25 min no emulador. O app pede ao marcar o
+  alarme, com a mesma explicação do aviso da hora de sair.
+- Um alarme por vez; "Cancelar aviso" na notificação ou em "Planeje sua
+  viagem". Se o app for fechado à força medindo, ao abrir ele retoma (ou, passado
+  o tempo, marca pela tabela). Reinício do celular remarca o aviso.
+- No registro de testes: `alarm_press`, `alarm_measure`, `alarm_departed`
+  (como percebeu, atraso medido, hora do aviso), `alarm_fire`, `alarm_snooze`,
+  `alarm_done`, `alarm_cancel`.
+- Código: [`data/ArrivalAlarm.kt`](app/src/main/java/io/github/giova/metroceara/data/ArrivalAlarm.kt)
+  (margem, conta da hora, detector de partida; testes em `ArrivalAlarmTest`) e
+  [`trip/ArrivalAlarmService.kt`](app/src/main/java/io/github/giova/metroceara/trip/ArrivalAlarmService.kt)
+  (sensores, aviso, notificações). Testado no emulador (Chico da Silva →
+  Carlito Benevides, partida pelo GPS, aviso, soneca e Ok); falta no metrô.
 
 ### Compras e volumes grandes: o horário na tela da estação (1.121)
 
@@ -1878,7 +1945,8 @@ versão para liberar as **Opções de desenvolvedor**. Lá dá para ligar o
 e apagar. Desligado por padrão; quando desligado não grava nada.
 
 Ligado, grava um evento por linha (JSON) em `files/devlog/AAAA-MM-DD.jsonl`,
-no fuso de Fortaleza, guardando no máximo 7 dias e 5 MB (sai o mais antigo).
+no fuso de Fortaleza, guardando no máximo 7 dias e 20 MB (sai o mais antigo;
+5 MB até 26/11/2026, antes dos sinais de rádio e do magnetômetro).
 O botão de salvar junta tudo em `Download/metro-ceara-log-AAAA-MM-DD.log`
 (no Android 9 ou anterior, na pasta do app em `Android/data/…/files/Download`).
 Sem pasta escolhida, nada sai do aparelho sozinho: o arquivo é copiado pelo
@@ -1913,23 +1981,33 @@ ou da tabela, atraso, GPS sem sinal), `trip_alert`, `trip_station`,
 ou desligado durante a viagem), `trip_review` (desde a 1.56: problemas da
 viagem, erro da chegada, maior tempo sem GPS), `trip_end` (motivo),
 `widget_locate` (desde a 1.56: o ↻ do widget, estação achada ou `no_fix`),
-`crash` (erro que derrubou o app) e `log_on`/`log_off` (o `log_on` leva os
-mesmos dados do `app_start`).
+`crash` (erro que derrubou o app), `log_on`/`log_off` (o `log_on` leva os
+mesmos dados do `app_start`) e, desde 02/12/2026, `sensors`: **todos os sensores
+que o Android oferece aos apps** no aparelho (tipo, nome e "wakeup"), uma vez por
+dia e por versão e ao ligar o registro, para comparar os celulares de teste (o
+S20 FE não tem barômetro; o sensor de pegada e o Hall da Samsung não devem
+aparecer para apps).
 
 **Movimento nas viagens** (desde a 1.107, `trip/MotionRecorder.kt`): uma segunda
 opção, **Gravar movimento nas viagens**, desligada por padrão e só com o registro
 ligado (`DevLog.motionEnabled`). Serve para estudar se as paradas do metrô no
 túnel, onde não há GPS, aparecem no acelerômetro (análise de 19/11/2026); não muda
-nada na viagem. Durante o modo viagem, o acelerômetro e o giroscópio são lidos ~50 vezes por segundo
+nada na viagem. Durante o modo viagem, o acelerômetro, o giroscópio e o magnetômetro são lidos ~50 vezes por segundo
 (com a tela apagada, o sensor junta as medições e entrega a cada 5 s) e o registro
 leva **um resumo por segundo**, ~150 KB a cada 15 min. Eventos: `motion_start`
-(os sensores do aparelho: fabricante, nome, wakeup, fila; `gyro` desde a 1.120), `motion` (`at` = a hora
+(os sensores do aparelho: fabricante, nome, wakeup, fila; `gyro` desde a 1.120, `magnet` desde 27/11/2026, `light` desde 02/12/2026), `motion` (`at` = a hora
 da medição, não da gravação; `n` medições no segundo; médias de `x`, `y`, `z` em
 m/s², com a gravidade — a inclinação mostra freada e arrancada; `mag`, a
 intensidade média; `sd`, o quanto ela variou — a vibração, quase zero parado;
 `rng`; `rot` e `rot_max`, a rotação média e a maior do giroscópio em rad/s,
 desde a 1.120 — o metrô freando quase não gira o celular, a mão mexendo sim, então
-separa "celular na mão" de "metrô andando"; `hpa`, a pressão do barômetro, se o
+separa "celular na mão" de "metrô andando"; `mf`, `mf_sd` e `mf_rng`, a
+intensidade média do campo magnético em µT, o quanto variou e a maior menos a menor,
+desde 27/11/2026 — o motor elétrico puxando ou freando mexe no campo e, parado, ele
+fica estável; a intensidade não muda quando o celular gira, então vale também com o
+celular na mão, quando o acelerômetro não serve; `lux`, a última leitura do sensor
+de luz, desde 02/12/2026 — só muda com a tela acesa e o celular fora do bolso, e
+pode marcar a entrada no túnel; `hpa`, a pressão do barômetro, se o
 celular tiver), `motion_stop`,
 `motion_option` (opção trocada) e `motion_count`. Nenhum começa com `trip_`, então
 não vão para o registro da viagem que a pessoa pode mandar (`TripLog`).
@@ -1941,6 +2019,71 @@ simulação) com 5 min ou mais gravados. Na 10ª pelo túnel (`DevLog.MOTION_GOA
 uma notificação avisa uma vez que já dá para mandar os registros; o botão Zerar
 recomeça a contagem. Como o aparelho guarda só 7 dias, a cópia na nuvem precisa
 ficar ligada até lá.
+
+**Torres e redes nas viagens** (desde 27/11/2026, `trip/RadioRecorder.kt`): a
+terceira opção, **Gravar torres e redes nas viagens**, também desligada por padrão
+e só com o registro ligado (`DevLog.radioEnabled`). A ideia é ver se cada estação
+subterrânea tem uma "assinatura" de rádio que diga onde o metrô está quando o GPS
+some (análise de 27/11/2026: na viagem desse dia, a rede do celular já tinha
+corrigido Benfica). Não muda nada na viagem. Eventos: `radio_start` (permissões,
+Wi-Fi ligado, operadora), `cell` a cada 5 s (cada torre que o celular vê, em `c`:
+o tipo — `lte`, `nr`, `wcdma`, `gsm` —, se é a que está em uso (`reg`), `ci`,
+`pci`, `tac`/`lac`, o sinal em `dbm` e a idade da medição em `age`), `radio_stop`
+e `radio_option`. As torres usam a permissão de localização que o app já tem; o
+Wi-Fi vem abaixo.
+
+### Wi-Fi, modo alarme e o que foi testado em campo
+
+De 27/11 a 04/12/2026 houve um APK de teste à parte (build `campo`, "Metrô Ceará
+teste", pacote `io.github.giova.metroceara.teste`), com as permissões que o app da
+Play não tinha. Em 04/12/2026 ele foi juntado ao app: voltou a haver **um APK só**,
+e o que deu certo (Wi-Fi do Metrofor e modo alarme) vai para todo mundo. As
+permissões de Wi-Fi (`ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE`) são "normais": o
+Android dá sem perguntar nada à pessoa, e o app só lê as redes, não conecta a
+nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
+
+- **Wi-Fi** (dentro de "Torres e redes"): uma busca a cada 30 s — o Android deixa
+  um app fazer 4 a cada 2 min; a busca recusada vira `wifi_scan` — e `wifi` a cada
+  resultado novo, com as redes em `w`: o endereço resumido em 8 letras (`h`, os
+  primeiros caracteres do SHA-256: o mesmo em toda viagem, sem guardar o endereço),
+  o sinal (`l`), a frequência (`f`) e a idade (`age`). O nome da rede (`s`) só vai
+  se parecer do metrô, do governo ou pública; redes de casas e lojas ficam só no
+  código. Não conecta a nenhuma rede. **Achado da 1ª viagem (27/11/2026, Padre
+  Cícero → Carlito):** cada estação tem as suas redes **"METROFOR"** ou
+  **"METROFOR-WIFI"** (2,4 e 5 GHz, endereços próprios), vistas só com o metrô nela
+  ou chegando (até ~100 m) — nas 13 estações com gabarito do GPS; Benfica, que é
+  subterrânea, também tem (visto por quem testou). É o sinal mais promissor para
+  saber a estação no túnel, sem GPS.
+- **Estação pelo Wi-Fi** (desde 03/12/2026): nas viagens de 02/12, com dois
+  celulares e o GPS de um deles como gabarito, as redes METROFOR acertaram 18 de
+  20 paradas, sem nenhuma leitura errada, inclusive no túnel (Benfica, São
+  Benedito, José de Alencar, Chico da Silva). Uma volta inteira sem GPS saiu só
+  pelo Wi-Fi e mostrou o metrô 3 a 7 min adiantado. Não têm rede: Juscelino
+  Kubitscheck, Padre Cícero e as estações do VLT Nordeste. A tabela
+  `app/src/main/assets/estacoes-wifi.json` liga cada
+  código de rede a uma estação; no túnel entram só as redes estáveis com o metrô
+  parado na plataforma (as do caminho dariam a chegada até 1 min antes).
+  [`data/StationWifi.kt`](app/src/main/java/io/github/giova/metroceara/data/StationWifi.kt)
+  escolhe a rede mais forte da tabela (≥ −90 dBm); o `RadioRecorder` reconhece a
+  cada busca (evento `wifi_station`), também com "Torres e redes" desligado; e
+  `TripEstimator.onWifiStation` trata a estação como o GPS numa estação: só para a
+  frente, até 3 adiante, atraso pela chegada − 15 s (a rede aparece logo depois de
+  o metrô parar), "pelo Wi-Fi da estação" por 1 min, e sem o adiantamento de 1,5
+  min do túnel quando o Wi-Fi foi visto há pouco. Nas viagens de 04/12 as mesmas
+  redes voltaram nas mesmas estações, inclusive no túnel.
+- **Modo alarme** (03/12/2026): o aviso antes de descer, sem acompanhar a viagem
+  (ver "Modo alarme" acima). Ele também usa o Wi-Fi do Metrofor para perceber a
+  partida.
+- **Bluetooth:** testado em 27/11/2026 (busca BLE, evento `ble`) e retirado: em
+  Benfica e na volta para Carlito não apareceu nenhum aparelho característico das
+  estações, só celulares de passageiros, e a busca parava com a tela apagada.
+- **Som:** gravado pelo app de 27/11 a 04/12/2026 (`TripAudioRecorder`, eventos
+  `audio_start`/`audio_stop`) e retirado em 04/12/2026: quem testa passa a gravar
+  com um gravador de som à parte. Nas viagens de 27/11 e 04/12 os graves (abaixo de
+  150 Hz) marcaram as paradas, inclusive Juscelino Kubitscheck e Padre Cícero, que
+  não têm Wi-Fi. O som pega as conversas de quem estiver perto: fica só com quem
+  testa, não vai para o git nem para pasta compartilhada, e é apagado depois de
+  processado. O app não usa o microfone.
 
 ## Versão lite (web)
 

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -128,6 +129,8 @@ fun TripRailScreen(
     onToggleStationAlerts: (Boolean) -> Unit,
     onNina: (() -> Unit)?,
     onStop: () -> Unit,
+    /** Deixa a viagem seguindo e mostra o resto do app, com a faixa "Em viagem" no topo. */
+    onUseApp: () -> Unit,
 ) {
     val plan = trip.plan
     val progress = trip.progress
@@ -135,7 +138,7 @@ fun TripRailScreen(
     val rail = remember(plan, progress.index, progress.delayMinutes.roundToInt(), lineColorHex) {
         TripRail.build(plan, progress, lineColorHex)
     }
-    val waiting = progress.index < 0
+    val waiting = progress.waiting(plan, nowMinutes().toDouble())
     val estimated = !waiting && (progress.presumed || progress.gpsSilentMinutes != null)
     val finalName = journey?.finalName ?: JourneyPlanner.plainName(plan.destination.name)
     val arrival = if (plan.transfer == null) progress.arrivalMinutes.roundToInt() else journey?.arrival ?: progress.arrivalMinutes.roundToInt()
@@ -178,6 +181,7 @@ fun TripRailScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 if (onNina != null) NinaButton(onNina) else Spacer(Modifier.size(0.dp))
+                TextButton(onClick = onUseApp) { Text(stringResource(R.string.trip_use_app)) }
                 OutlinedButton(onClick = { confirmStop = true }) { Text(stringResource(R.string.trip_stop)) }
             }
         }
@@ -743,4 +747,52 @@ private fun shareTripText(trip: ActiveTrip): String {
             leg.stations.map { ShareArrival.Stop(it.name, it.scheduled) })
     }
     return ShareArrival.text(listOf(current) + next, onBoard = onBoard, placeName = plan.placeName, delayMinutes = delay)
+}
+
+/**
+ * No topo das outras telas enquanto a viagem segue: para onde vai, a próxima estação
+ * (ou o metrô a pegar, ainda na plataforma) e a chegada. Tocar volta ao trilho.
+ */
+@Composable
+fun TripBanner(trip: ActiveTrip, lineColorHex: String, onOpen: () -> Unit) {
+    val plan = trip.plan
+    val progress = trip.progress
+    val journey = plan.journey
+    val finalName = journey?.finalName ?: JourneyPlanner.plainName(plan.destination.name)
+    val arrival = if (plan.transfer == null) progress.arrivalMinutes.roundToInt() else journey?.arrival ?: progress.arrivalMinutes.roundToInt()
+    val detail = if (progress.waiting(plan, nowMinutes().toDouble())) {
+        stringResource(
+            R.string.trip_rail_board_title,
+            vehicleName(plan.routeName).replaceFirstChar { it.uppercase() },
+            formatTime((plan.origin.scheduled + progress.delayMinutes).roundToInt()),
+        )
+    } else {
+        val next = progress.nextStop(plan)?.name?.let(JourneyPlanner::plainName)
+        listOfNotNull(
+            next?.let { stringResource(R.string.trip_banner_next, it) },
+            stringResource(R.string.trip_rail_arrives, formatTime(arrival)),
+        ).joinToString(" · ")
+    }
+    Surface(
+        color = routeColor(lineColorHex),
+        contentColor = Color.White,
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+        ) {
+            Icon(Icons.Filled.Train, contentDescription = null, modifier = Modifier.size(22.dp))
+            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(stringResource(R.string.trip_banner_title, finalName), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(detail, style = MaterialTheme.typography.bodySmall)
+            }
+            Text(
+                text = stringResource(R.string.trip_banner_back),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+    }
 }

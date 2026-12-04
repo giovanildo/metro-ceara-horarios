@@ -117,6 +117,33 @@ fun SettingsScreen(
                 description = R.string.settings_belongings_desc,
                 checked = settings.remindBelongings,
             ) { onChange(settings.copy(remindBelongings = it)) }
+            // Modo alarme (03/12/2026): o aviso do dia a dia, sem acompanhar a viagem.
+            SettingSlider(
+                title = R.string.settings_alarm_min_trip,
+                description = R.string.settings_alarm_min_trip_desc,
+                value = settings.alarmMinTripMinutes, range = 5..40, step = 5, format = { "$it min" },
+            ) { onChange(settings.copy(alarmMinTripMinutes = it)) }
+            SettingSlider(
+                title = R.string.settings_alarm_margin,
+                description = R.string.settings_alarm_margin_desc,
+                value = settings.alarmMarginMinutes, range = 1..10, step = 1, format = { "$it min" },
+            ) { onChange(settings.copy(alarmMarginMinutes = it)) }
+            SettingSlider(
+                title = R.string.settings_alarm_stations,
+                description = R.string.settings_alarm_stations_desc,
+                value = settings.alarmMarginStations, range = 1..5, step = 1,
+                format = { if (it == 1) "1 estação" else "$it estações" },
+            ) { onChange(settings.copy(alarmMarginStations = it)) }
+            SettingSlider(
+                title = R.string.settings_alarm_measure,
+                description = R.string.settings_alarm_measure_desc,
+                value = settings.alarmMeasureMinutes, range = 5..30, step = 5, format = { "$it min" },
+            ) { onChange(settings.copy(alarmMeasureMinutes = it)) }
+            SettingSlider(
+                title = R.string.settings_alarm_snooze,
+                description = R.string.settings_alarm_snooze_desc,
+                value = settings.alarmSnoozeMinutes, range = 1..5, step = 1, format = { "$it min" },
+            ) { onChange(settings.copy(alarmSnoozeMinutes = it)) }
             // Notícias do Metrofor: o padrão é só a que muda o horário; a outra opção traz as demais.
             Text(
                 text = stringResource(R.string.settings_news),
