@@ -14,19 +14,24 @@ object ShareArrival {
     const val LITE = "https://giovanildo.github.io/metro-ceara-horarios/app/"
     const val SITE = "https://giovanildo.github.io/metro-ceara-horarios/"
 
+    /** A página que escolhe pelo celular: Android → Play Store, iPhone → lite, computador → loja na web. */
+    const val PASS = "https://giovanildo.github.io/metro-ceara-horarios/play/"
+
     /**
-     * O fim da mensagem: o app na loja (Android), a lite (iPhone, no navegador)
-     * e o site. Quem manda não sabe o celular de quem recebe, então vão os três.
-     * [origin]: que texto levou a pessoa à loja (avisar, estacao, aviso, bike,
-     * nome). Vai no referrer como utm_source "app-<origin>", e o Play Console
-     * mostra quantas instalações vieram de cada tipo de mensagem.
+     * O fim da mensagem: um link só, a página /play/, que manda o Android para a
+     * loja e o iPhone para a lite (quem manda não sabe o celular de quem recebe;
+     * até a 1.125 iam três links). [origin]: que texto levou a pessoa à loja
+     * (avisar, estacao, aviso, bike, nome). Vai como ?de=app-<origin>, que a
+     * /play/ põe no referrer como utm_source: o Play Console mostra quantas
+     * instalações vieram de cada tipo de mensagem.
      */
     fun footer(origin: String) = listOf(
-        "Metrô Ceará, horários do metrô e do VLT:",
-        "Android: ${playStore("app-$origin")}",
-        "iPhone: $LITE",
-        "Site: $SITE",
+        "Metrô Ceará, horários do metrô e do VLT (Android e iPhone):",
+        pass("app-$origin"),
     ).joinToString("\n")
+
+    /** O link da /play/ com a origem. */
+    fun pass(source: String) = "$PASS?de=$source"
 
     /** O link da loja com a origem no referrer ("utm_source=<source>", codificado). */
     fun playStore(source: String) = "$PLAY_STORE&referrer=utm_source%3D$source"

@@ -52,6 +52,7 @@ import io.github.giova.metroceara.R
 import java.io.File
 import io.github.giova.metroceara.data.DevLog
 import io.github.giova.metroceara.data.DevLogCloud
+import io.github.giova.metroceara.data.ShareArrival
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.HorizontalDivider
@@ -208,7 +209,7 @@ fun AboutScreen(onBack: () -> Unit, onOpenSources: () -> Unit = {}) {
                 )
                 // Compartilha o link da página do app (com prévia no WhatsApp),
                 // não o do .apk, que parece spam para quem não conhece.
-                val shareMessage = stringResource(R.string.about_share_message, SITE_URL)
+                val shareMessage = stringResource(R.string.about_share_message, ShareArrival.pass("app-passar"))
                 val shareChooser = stringResource(R.string.about_share_button)
                 Button(
                     onClick = { share(context, shareMessage, shareChooser) },
@@ -412,10 +413,10 @@ private fun copy(context: Context, label: String, text: String, toast: Int) {
     Toast.makeText(context, toast, Toast.LENGTH_SHORT).show()
 }
 
-/** Divulga o app pelo link da versão lite (botão do Sobre e item do menu). */
+/** Divulga o app pela /play/: Play Store no Android, lite no iPhone (botão do Sobre e item do menu). */
 internal fun shareApp(context: Context) = share(
     context,
-    context.getString(R.string.about_share_message, SITE_URL),
+    context.getString(R.string.about_share_message, ShareArrival.pass("app-passar")),
     context.getString(R.string.about_share_button),
 )
 

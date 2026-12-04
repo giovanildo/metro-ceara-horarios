@@ -10,24 +10,23 @@ import { aoLado, buscarLugares, caminhada, emojiLugar, longe, metrosAPe, minutos
 const AQUI_METROS = 1000; // até aqui, o trilho diz "Você está aqui" (padrão do app)
 const PERTO_A_PE = 3000; // "Sua ida e volta": até aqui, a pessoa está na estação de casa ou do trabalho (padrão do app)
 const PERTO_METROS = 3000; // a segunda estação mais perto aparece até esta distância (padrão do app)
-const LINK = "https://giovanildo.github.io/metro-ceara-horarios/app/";
 /** O texto de "Compartilhar o app": o link vem logo depois (o mesmo texto do app). */
-const TEXTO_DIVULGAR = "🚇 Quando passa o próximo metrô?\n\nO Metrô Ceará responde na hora: abra o link e veja os próximos metrôs e VLTs da estação mais perto de você, em Fortaleza, no Cariri e em Sobral.\n\n📍 Diga para onde vai, até o nome de um lugar, como Mercado Central, e veja o roteiro com as integrações\n⚠️ Fique sabendo das operações especiais do Metrofor, como no ENEM\n🏠 Guarde Casa e Trabalho e confira o horário com um toque\n\nFunciona no navegador, sem instalar nada. Grátis, sem anúncios e sem cadastro. App não oficial.\n\n📲 Tem Android? Baixe o app completo na Play Store, que avisa a hora de descer até com a tela desligada. O link está na página.\n\n👉";
+const TEXTO_DIVULGAR = "🚇 Quando passa o próximo metrô? O Metrô Ceará mostra os horários do metrô e do VLT de Fortaleza, do Cariri e de Sobral. Grátis, sem anúncios e sem cadastro. App não oficial.\n\nO link abre a Play Store no Android e o app no navegador no iPhone:";
+/** O link que vai com TEXTO_DIVULGAR: a /play/ escolhe pelo celular de quem recebe. */
+const LINK_DIVULGAR = "https://giovanildo.github.io/metro-ceara-horarios/play/?de=lite-passar";
 // O app completo está na Play Store desde 11/11/2026. Os convites passam pela página /play/
 // (23/11): aberta dentro do Instagram, a lite não consegue abrir play.google.com no Android;
 // a /play/ chama a loja por intent://. Endereço completo: o link também vai em mensagens.
 const PLAY_STORE = "https://giovanildo.github.io/metro-ceara-horarios/play/?de=lite";
 /**
- * O fim dos textos de compartilhar, o mesmo do app (ShareArrival.footer): quem manda não
- * sabe o celular de quem recebe, então vão a loja (Android), a lite e o site. A [origem]
- * (avisar, estacao, aviso, bike, nome) vai no link da loja como utm_source "lite-<origem>":
- * o Play Console mostra quantas instalações vieram de cada tipo de mensagem.
+ * O fim dos textos de compartilhar, o mesmo do app (ShareArrival.footer): um link só, a /play/,
+ * que manda o Android para a loja e o iPhone para a lite (quem manda não sabe o celular de quem
+ * recebe; até 03/12 iam três links). A [origem] (avisar, estacao, aviso, bike, nome) vai como
+ * ?de=lite-<origem>, que a /play/ põe no utm_source: o Play Console mostra de que mensagem veio.
  */
 const rodapeLinks = (origem) => [
-  "Metrô Ceará, horários do metrô e do VLT:",
-  `Android: https://play.google.com/store/apps/details?id=io.github.giova.metroceara&referrer=utm_source%3Dlite-${origem}`,
-  "iPhone: https://giovanildo.github.io/metro-ceara-horarios/app/",
-  "Site: https://giovanildo.github.io/metro-ceara-horarios/",
+  "Metrô Ceará, horários do metrô e do VLT (Android e iPhone):",
+  `https://giovanildo.github.io/metro-ceara-horarios/play/?de=lite-${origem}`,
 ].join("\n");
 const PIX = "giovanildos@gmail.com";
 const ANDROID = /Android/i.test(navigator.userAgent);
@@ -2107,9 +2106,9 @@ function blocoIntegracao(stopId, t) {
 /** Manda o convite com o link da lite: o compartilhar do celular ou, sem ele, a área de transferência. */
 async function divulgarLink(avisar = () => {}) {
   if (navigator.share) {
-    try { await navigator.share({ title: "Metrô Ceará", text: TEXTO_DIVULGAR, url: LINK }); } catch { /* cancelou */ }
+    try { await navigator.share({ title: "Metrô Ceará", text: TEXTO_DIVULGAR, url: LINK_DIVULGAR }); } catch { /* cancelou */ }
   } else {
-    navigator.clipboard?.writeText(`${TEXTO_DIVULGAR} ${LINK}`).then(() => avisar("Link copiado")).catch(() => avisar(LINK));
+    navigator.clipboard?.writeText(`${TEXTO_DIVULGAR} ${LINK_DIVULGAR}`).then(() => avisar("Link copiado")).catch(() => avisar(LINK_DIVULGAR));
   }
 }
 

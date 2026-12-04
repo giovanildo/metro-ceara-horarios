@@ -444,7 +444,7 @@
     <string name="about_lite_open">Abrir a versão lite</string>
     <string name="about_share_qr">QR code que abre o Metrô Ceará na Play Store ou, no iPhone, a versão lite</string>
     <string name="about_share_button">Divulgar o app</string>
-    <string name="about_share_message">🚇 Quando passa o próximo metrô?\n\nO Metrô Ceará responde na hora: abra o link e veja os próximos metrôs e VLTs da estação mais perto de você, em Fortaleza, no Cariri e em Sobral.\n\n📍 Diga para onde vai, até o nome de um lugar, como Mercado Central, e veja o roteiro com as integrações\n⚠️ Fique sabendo das operações especiais do Metrofor, como no ENEM\n🏠 Guarde Casa e Trabalho e confira o horário com um toque\n\nFunciona no navegador, sem instalar nada. Grátis, sem anúncios e sem cadastro. App não oficial.\n\n📲 Tem Android? Baixe o app completo na Play Store, que avisa a hora de descer até com a tela desligada. O link está na página.\n\n👉 %1$s</string>
+    <string name="about_share_message">🚇 Quando passa o próximo metrô? O Metrô Ceará mostra os horários do metrô e do VLT de Fortaleza, do Cariri e de Sobral. Grátis, sem anúncios e sem cadastro. App não oficial.\n\nO link abre a Play Store no Android e o app no navegador no iPhone:\n%1$s</string>
     <string name="dev_unlocked">Opções de desenvolvedor ativadas</string>
     <string name="dev_title">Opções de desenvolvedor</string>
     <string name="dev_log">Registro de testes</string>

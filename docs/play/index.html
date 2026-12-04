@@ -55,7 +55,11 @@
     loja.href = "../app/";
     location.replace("../app/");
   } else {
+    // Computador (WhatsApp Web, por exemplo): a loja na web e, para quem tem iPhone, a lite.
     loja.href = web;
+    const iphone = document.getElementById("iphone");
+    iphone.hidden = false;
+    iphone.firstChild.textContent = "Tem iPhone? Use a ";
   }
 </script>
 </body>

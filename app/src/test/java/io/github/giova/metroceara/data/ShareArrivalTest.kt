@@ -102,13 +102,11 @@ class ShareArrivalTest {
     }
 
     @Test
-    fun `os três links no fim`() {
+    fun `um link só no fim`() {
         val leg = ShareArrival.Leg("Linha Sul", "Carlito Benevides", "Benfica", "Parangaba", 9 * 60, 9 * 60 + 10)
         assertTrue(ShareArrival.text(listOf(leg), onBoard = false).endsWith(
-            "Metrô Ceará, horários do metrô e do VLT:\n" +
-                "Android: https://play.google.com/store/apps/details?id=io.github.giova.metroceara&referrer=utm_source%3Dapp-avisar\n" +
-                "iPhone: https://giovanildo.github.io/metro-ceara-horarios/app/\n" +
-                "Site: https://giovanildo.github.io/metro-ceara-horarios/",
+            "Metrô Ceará, horários do metrô e do VLT (Android e iPhone):\n" +
+                "https://giovanildo.github.io/metro-ceara-horarios/play/?de=app-avisar",
         ))
     }
 

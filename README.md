@@ -448,8 +448,8 @@ mesma tela saindo dali.
   fora. Com integração, cada trecho conta separado, com a linha "🔄 Integração
   para…" entre eles; com um lugar buscado, "🚶 De lá, a pé até Y (uns N min)."
   no fim; na aba Amanhã, "Amanhã vou pegar…". Emoji só onde ajuda a ler (🚇 🔄
-  ⏱️ 🚶). O fim leva três links, porque quem manda não sabe o celular de quem
-  recebe: a Play Store (Android), a lite (iPhone) e o site. O texto sai de
+  ⏱️ 🚶). O fim leva um link só, a página `/play/`, porque quem manda não sabe o
+  celular de quem recebe: ela abre a Play Store no Android e a lite no iPhone. O texto sai de
   `data/ShareArrival.kt` (testes em `ShareArrivalTest`); a lite tem o mesmo em
   `textoAvisar()` e `estacoesDoAviso()` — mudar os dois juntos. As estações de
   cada opção vêm da viagem escolhida (`LegView.stations`; na aba Amanhã, da
@@ -1165,7 +1165,7 @@ gravada pelo nome; o app confere também a posição, porque há nomes repetidos
 
 Além do Avisar alguém, quatro textos prontos para mandar pelo WhatsApp ou outro
 app. Todos dizem a que dia se referem (mensagem encaminhada vive dias) e terminam
-com os mesmos três links (Android, iPhone e site). Textos em `data/ShareTexts.kt`
+com o mesmo link da `/play/` (Play Store no Android, lite no iPhone). Textos em `data/ShareTexts.kt`
 (testes em `ShareTextsTest`); na lite, `textoEstacao()`, `textoOperacao()`,
 `textoBike()` e `compartilharCartao()` em `app.js`, com um tratador de clique só
 para os botões `data-compartilhar`/`data-cartao`. Prévias em
