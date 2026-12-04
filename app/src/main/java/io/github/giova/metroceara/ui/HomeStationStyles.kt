@@ -124,19 +124,15 @@ private data class StyleView(
 
 @Composable
 private fun OtherLink(hasTrips: Boolean, onClick: () -> Unit) {
-    if (hasTrips) {
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
-            OtherDestinationLinks(onClick, Modifier.padding(vertical = 2.dp), PaddingValues(end = 20.dp, top = 8.dp, bottom = 8.dp))
-        }
-        return
+    // "Outro destino" (ou "Para onde você vai?") com o "Avisar alguém" embaixo.
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
+        OtherDestinationLinks(
+            onClick,
+            Modifier.padding(vertical = 2.dp),
+            PaddingValues(end = 20.dp, top = 8.dp, bottom = 8.dp),
+            firstLabel = if (hasTrips) R.string.station_trip_other else R.string.station_where_to_link,
+        )
     }
-    Text(
-        text = stringResource(if (hasTrips) R.string.station_trip_other else R.string.station_where_to_link),
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp),
-    )
 }
 
 @Composable

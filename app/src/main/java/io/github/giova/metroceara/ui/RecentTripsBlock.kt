@@ -104,11 +104,17 @@ fun StationTrips(trips: List<StationTrip>, onOpen: (RecentTrip) -> Unit, onOther
  * símbolo de compartilhar). Regra dele (21/11): onde houver "Outro destino", há o
  * "Avisar alguém", com a mesma ação; o segundo só lembra que dá para avisar. Os dois
  * abrem a busca; o aviso sai da tela Sua viagem. [itemPadding]: a área de toque de cada um.
+ * [firstLabel]: sem viagem nem Casa/Trabalho, o primeiro é "Para onde você vai? ›".
  */
 @Composable
-internal fun OtherDestinationLinks(onOther: () -> Unit, modifier: Modifier = Modifier, itemPadding: PaddingValues = PaddingValues(vertical = 8.dp)) {
+internal fun OtherDestinationLinks(
+    onOther: () -> Unit,
+    modifier: Modifier = Modifier,
+    itemPadding: PaddingValues = PaddingValues(vertical = 8.dp),
+    firstLabel: Int = R.string.station_trip_other,
+) {
     Column(modifier = modifier.fillMaxWidth()) {
-        listOf(R.string.station_trip_other to false, R.string.station_share_link to true).forEach { (label, share) ->
+        listOf(firstLabel to false, R.string.station_share_link to true).forEach { (label, share) ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.clickable(onClick = onOther).padding(itemPadding),
