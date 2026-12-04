@@ -658,9 +658,9 @@ function faixaDe(viagens, comEstacao) {
   return `<div class="faixa-viagem">${linhas}${linksOutro(viagens[0].r.origem, "")}</div>`;
 }
 
-/** "Outro destino ›" e "Avisar alguém sobre essa viagem ›", com a mesma ação: o segundo só lembra que dá para avisar (como no app). */
-function linksOutro(origem, classe) {
-  return `<div class="links-outro">${["Outro destino ›", `${ICONE_COMPARTILHAR} Avisar alguém sobre essa viagem ›`].map((t) =>
+/** "Outro destino ›" (ou [primeiro]) e "Avisar alguém sobre essa viagem ›", com a mesma ação: o segundo só lembra que dá para avisar (como no app). */
+function linksOutro(origem, classe, primeiro = "Outro destino ›") {
+  return `<div class="links-outro">${[primeiro, `${ICONE_COMPARTILHAR} Avisar alguém sobre essa viagem ›`].map((t) =>
     `<button class="faixa-outro ${classe}" data-origem="${origem}">${t}</button>`).join("")}</div>`;
 }
 
@@ -775,9 +775,8 @@ function corpoEstilo(estilo, c) {
   const miolo = !c.filas.length ? "" : { trilho: estiloTrilho, lados: estiloLados, pergunta: estiloPergunta, frases: estiloFrases }[estilo](c, naLinha);
   const rodape = resto.length ? faixaDe(resto, true)
     : estilo === "pergunta" && c.filas.length ? ""
-    // Com a última viagem ou com Casa/Trabalho guardados (atalhos no topo), é "Outro destino", com o Avisar embaixo.
-    : c.viagens.length || Object.values(lerLugares()).some(Boolean) ? linksOutro(c.estacao, "link-outro")
-    : `<button class="faixa-outro link-outro" data-origem="${c.estacao}">Para onde você vai? ›</button>`;
+    // Com a última viagem ou com Casa/Trabalho guardados (atalhos no topo), é "Outro destino"; sem eles, "Para onde você vai?". O Avisar vem embaixo nos dois.
+    : linksOutro(c.estacao, "link-outro", c.viagens.length || Object.values(lerLugares()).some(Boolean) ? "Outro destino ›" : "Para onde você vai? ›");
   // Com a última viagem recolhida, fica só a linha "Mostrar", como no app.
   return miolo + (c.alternar ?? "") + (c.recolhida ? "" : rodape);
 }
