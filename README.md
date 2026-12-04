@@ -864,6 +864,64 @@ regra própria: é só editar o arquivo e gerar uma versão nova. Ficam fora das
 Configurações de propósito — são regra do Metrofor, não preferência de quem usa
 o app.
 
+### Modo alarme: avisar antes de descer (versão de teste, 03/12/2026)
+
+Dois propósitos diferentes, por decisão de quem faz o app: o **modo viagem** é
+de **acessibilidade**, para quem precisa acompanhar estação por estação, e por
+isso busca a maior precisão possível; o **modo alarme** é do **dia a dia**, para
+quem vai, por exemplo, de Maracanaú a José de Alencar e não quer ficar agoniado,
+sair apressado ou esquecer alguma coisa. Ele não acompanha a viagem.
+
+- **Onde:** em "Planeje sua viagem", saindo agora, debaixo de "Iniciar modo
+  viagem": **Avisar antes de descer em X**. X é onde a pessoa desce primeiro:
+  numa viagem com integração, a estação de troca (descer em Parangaba, por
+  exemplo); depois da troca, ela aperta de novo no trecho seguinte. Só aparece
+  em trecho de pelo menos 20 min (Configurações → "Modo alarme a partir de").
+- **O esforço fica no começo.** Ao apertar, os sensores ligam só até perceber
+  a partida do metrô (`ArrivalAlarmService`, com uma notificação "Percebendo a
+  partida…"):
+  - **GPS:** depois de visto na estação, mais de 200 m dela, em cima da linha e
+    mais rápido que a pé (velocidade do GPS ou calculada entre duas posições, a
+    maior: o GPS às vezes manda zero);
+  - **acelerômetro:** 20 s seguidos balançando como metrô andando (desvio da
+    força ≥ 0,3; nas viagens de campo, parado 0,03–0,15 e andando 0,4–0,9);
+  - **Wi-Fi do Metrofor** (só na versão de teste): a rede da estação some.
+
+  Dois deles juntos = partiu, na hora do primeiro sinal; andar a pé na
+  plataforma ou desistir e sair da estação não basta. Sozinhos e certos: o
+  Wi-Fi de outra estação do caminho, ou o GPS já longe (≥ 500 m), rápido e em
+  cima da linha (a pessoa apertou dentro do metrô: a posição vira o minuto da
+  tabela entre as duas estações). O microfone não entra.
+- **Depois, só a tabela ajustada.** Não importa qual metrô da tabela a pessoa
+  pegou: vale a **hora real da partida + o tempo de percurso da tabela** (isso
+  tira a confusão do "metrô anterior"). O aviso fica marcado no relógio do
+  sistema e os sensores desligam; a notificação diz "Aviso marcado para ~10:56 ·
+  metrô 4 min atrasado · chega ~11:00". Sem perceber a partida até 15 min depois
+  do horário (Configurações), o aviso fica pela tabela, e a notificação diz isso.
+- **Margem:** 4 min antes da estação de descer **ou** 2 estações antes, o que
+  vier primeiro (Configurações). Em minutos porque as estações não têm o mesmo
+  espaçamento: no túnel são coladas, e uma via expressa ou veículos mais rápidos
+  mudariam tudo.
+- **O aviso:** com o som de alarme e vibração, "Prepare-se para descer em
+  Carlito Benevides · Faltam 2 estações · chega ~11:00. Não esqueça seus
+  pertences." (o lembrete de pertences segue a configuração do modo viagem).
+  **Ainda não cheguei** toca de novo em 2 min (Configurações) quantas vezes
+  precisar, até 30 min depois da chegada prevista; **Ok** encerra.
+- **Para o aviso vir no minuto certo** o Android pede "Alarmes e lembretes";
+  sem isso ele adiou o aviso em até 25 min no emulador. O app pede ao marcar o
+  alarme, com a mesma explicação do aviso da hora de sair.
+- Um alarme por vez; "Cancelar aviso" na notificação ou em "Planeje sua
+  viagem". Se o app for fechado à força medindo, ao abrir ele retoma (ou, passado
+  o tempo, marca pela tabela). Reinício do celular remarca o aviso.
+- No registro de testes: `alarm_press`, `alarm_measure`, `alarm_departed`
+  (como percebeu, atraso medido, hora do aviso), `alarm_fire`, `alarm_snooze`,
+  `alarm_done`, `alarm_cancel`.
+- Código: [`data/ArrivalAlarm.kt`](app/src/main/java/io/github/giova/metroceara/data/ArrivalAlarm.kt)
+  (margem, conta da hora, detector de partida; testes em `ArrivalAlarmTest`) e
+  [`trip/ArrivalAlarmService.kt`](app/src/main/java/io/github/giova/metroceara/trip/ArrivalAlarmService.kt)
+  (sensores, aviso, notificações). Testado no emulador (Chico da Silva →
+  Carlito Benevides, partida pelo GPS, aviso, soneca e Ok); falta no metrô.
+
 ### Compras e volumes grandes: o horário na tela da estação (1.121)
 
 A notícia do Metrofor de 26/11/2026 (Black Friday) trouxe pela primeira vez o
@@ -2018,6 +2076,9 @@ teste, ficam os sinais que ajudarem a previsão, com a privacidade avaliada de n
   tem a tabela nem a permissão de Wi-Fi. As permissões de Wi-Fi são "normais" (não
   perguntam nada à pessoa), então a ideia pode ir para a Play depois de mais
   viagens.
+- **Modo alarme** (03/12/2026): o aviso antes de descer, sem acompanhar a viagem,
+  só nesta versão por enquanto (ver "Modo alarme" acima). Aqui ele também usa o
+  Wi-Fi do Metrofor para perceber a partida.
 - **Bluetooth:** testado em 27/11/2026 (busca BLE, evento `ble`) e retirado: em
   Benfica e na volta para Carlito não apareceu nenhum aparelho característico das
   estações, só celulares de passageiros, e a busca parava com a tela apagada.
