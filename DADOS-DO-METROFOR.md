@@ -30,7 +30,7 @@ verificação.
 
 | Linha | Veículo | Extensão | Estações | Funcionamento | Passagem (2025–26) |
 |---|---|---|---|---|---|
-| Sul (Linha 1, vermelha) | trem elétrico (TUE), 2 unidades = 1.780 lugares | 24,1 km, via dupla | 20 (4 subterrâneas) | seg–sáb, 5h30–23h | R$ 3,60 (meia R$ 1,80) |
+| Sul (Linha 1, vermelha) | Trem Unidade Elétrica (TUE), 2 unidades = 1.780 lugares | 24,1 km, via dupla | 20 (4 subterrâneas) | seg–sáb, 5h30–23h | R$ 3,60 (meia R$ 1,80) |
 | Oeste (Linha 2, verde) | VLT diesel, 4 carros = 756 lugares | 19,5 km, via singela | 10 | seg–sáb, 5h30–19h55 | R$ 1,00 |
 | Nordeste / Parangaba–Mucuripe (Linha 3, azul) | VLT diesel | 13,3 km, via dupla | 11 | seg–sáb, 5h30–23h09 | gratuita (implantação) |
 | Ramal Aeroporto (Linha 5, laranja) | VLT | 2,4–2,5 km | 2 | desde fev/2026 | — |

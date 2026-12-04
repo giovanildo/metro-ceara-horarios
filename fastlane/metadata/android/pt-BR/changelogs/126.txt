@@ -1,0 +1,1 @@
+• Em "Como os horários aparecem", o exemplo agora mostra só a estação com os sentidos, igual à tela inicial. O jeito "Minha viagem primeiro" saiu porque ficou quase igual ao Clássico: quem usava volta ao Trilho, e dá para escolher outro jeito no Mais.

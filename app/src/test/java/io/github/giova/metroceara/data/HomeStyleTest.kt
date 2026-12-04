@@ -13,6 +13,11 @@ class HomeStyleTest {
     }
 
     @Test
+    fun `quem tinha Minha viagem primeiro (saiu na 1_125) volta ao trilho`() {
+        assertEquals(HomeStyle.RAIL, HomeStyle.of("viagem"))
+    }
+
+    @Test
     fun `o via é a próxima estação do sentido`() {
         assertEquals("Padre Cícero", viaStation(listOf("Padre Cícero", "Porangabussu", "Carlito Benevides")))
     }

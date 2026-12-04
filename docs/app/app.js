@@ -371,9 +371,9 @@ function telaInicio() {
   // Trabalho de novo) e as linhas em Linhas, na barra de baixo. Domingo fica no topo.
   // Os avisos do Metrofor ficam juntos, no topo, antes de tudo.
   let html = avisosMetrofor() + noticiasMetrofor() + convite() + avisoDomingo(t);
-  // Com a ida e volta pronta, o bloco dela; sem Casa nem Trabalho, a viagem mais
-  // recente vai para o cartão da estação aberta, no lugar dos atalhos.
-  const ultima = ultimaViagemGuardada();
+  // Com a ida e volta pronta, o bloco dela; senão, os atalhos de Casa e Trabalho.
+  // A última viagem saiu da tela inicial (03/12): as recentes ficam em Planeje sua viagem.
+  const ultima = null;
   // Quem está conhecendo a cidade não precisa dos atalhos de Casa e Trabalho.
   const visitante = lerSobreVoce().frequencia === "conhecendo";
   const lugares = blocoIdaVolta(t) ?? (ultima || visitante ? "" : atalhosLugares(t));
@@ -675,13 +675,14 @@ function faixaViagem(t, ultima, estacao) {
 
 // ---------- o jeito de mostrar os horários (no Conte sobre você; como no app)
 
+// "Minha viagem primeiro" ("viagem") saiu na 1.125: sem a última viagem na tela
+// inicial (1.124), virou a lista dos sentidos; quem tinha volta ao trilho (estiloInicio).
 const ESTILOS = [
-  ["trilho", "Trilho (padrão)", "A linha desenhada, com os dois sentidos e o seu destino nela"],
-  ["viagem", "Minha viagem primeiro", "O tempo da sua viagem bem grande"],
+  ["trilho", "Trilho (padrão)", "A linha desenhada, com os dois sentidos"],
   ["lados", "Dois lados", "Um quadro para cada sentido, lado a lado"],
   ["pergunta", "Para onde vou", "Começa perguntando o destino"],
-  ["frases", "Frases", "Quando sai, para que lado vai e onde descer"],
-  ["classico", "Clássico", "Os sentidos em lista e a viagem embaixo"],
+  ["frases", "Frases", "Quando sai e para que lado vai, em frases"],
+  ["classico", "Clássico", "Os sentidos em lista"],
 ];
 
 function estiloInicio() {
@@ -742,18 +743,6 @@ function estiloTrilho(c, naLinha) {
     ${[...de(baixo)].sort(ate).map(pino).join("")}${fim(baixo, de(baixo))}</div>`;
 }
 
-function estiloViagem(c, naLinha) {
-  const usados = new Set(naLinha.map((v) => v.o.pernas[0].sentido.id));
-  const outros = c.filas.filter((f) => !usados.has(f.s.id));
-  const falto = (v) => saiEm(v.o.sai - c.minutos);
-  const unica = naLinha.length === 1 ? naLinha[0] : null;
-  const destaque = unica
-    ? `<button class="toque-viagem destaque" ${dadosViagem(unica)}><strong>Para ${unica.destino}</strong><b class="gigante">${falto(unica)}</b><span>${blocoSaiChega(unica, c)}</span>${unica.notas ? `<span>${primeiraMaiuscula(unica.notas)}</span>` : ""}</button>`
-    : naLinha.map((v) => `<button class="toque-viagem par" ${dadosViagem(v)}><span><strong>Para ${v.destino}</strong><span>${blocoSaiChega(v, c)}</span>${v.notas ? `<span>${primeiraMaiuscula(v.notas)}</span>` : ""}</span><b>${falto(v)}</b></button>`).join("");
-  return `${naLinha.length ? `<div class="bloco-viagem">${destaque}</div>` : ""}
-    ${naLinha.length && outros.length ? `<p class="grupo">O outro lado</p>` : ""}${outros.map((f) => linhaSentido(f, c, true)).join("")}`;
-}
-
 function estiloLados(c, naLinha) {
   const filas = [...c.filas].sort((a, b) => a.s.id - b.s.id);
   return `<div class="lados">${filas.map((f) => {
@@ -784,7 +773,7 @@ function estiloFrases(c, naLinha) {
 function corpoEstilo(estilo, c) {
   const naLinha = c.viagens.filter((v) => v.o && v.o.pernas[0]?.linha === c.linha.id && c.filas.some((f) => f.p && f.s.id === v.o.pernas[0].sentido.id));
   const resto = c.viagens.filter((v) => !naLinha.includes(v));
-  const miolo = !c.filas.length ? "" : { trilho: estiloTrilho, viagem: estiloViagem, lados: estiloLados, pergunta: estiloPergunta, frases: estiloFrases }[estilo](c, naLinha);
+  const miolo = !c.filas.length ? "" : { trilho: estiloTrilho, lados: estiloLados, pergunta: estiloPergunta, frases: estiloFrases }[estilo](c, naLinha);
   const rodape = resto.length ? faixaDe(resto, true)
     : estilo === "pergunta" && c.filas.length ? ""
     // Com a última viagem ou com Casa/Trabalho guardados (atalhos no topo), é "Outro destino", com o Avisar embaixo.
@@ -805,10 +794,11 @@ function telaPersonalizar() {
   const c = {
     linha, estacao: "", minutos: m, aqui: "Você está aqui",
     filas: [{ s: sul, p: { m: m + 5 }, fim: "", via: "Padre Cícero" }, { s: s(1, "Chico da Silva"), p: { m: m + 4 }, fim: "", via: "São Benedito" }],
-    viagens: [{ r: { origem: "", destino: "", lugar: "" }, o: { sai: m + 5, chega: m + 13, pernas: [{ linha: linha.id, sentido: sul }] }, destino: "Parangaba", origemNome: "Benfica", chegada: m + 13, notas: "", direta: true }],
+    // Sem viagem de exemplo: desde a 1.124 a tela inicial não mostra a última viagem.
+    viagens: [],
   };
   const exemplo = atual === "classico"
-    ? `${c.filas.map((f) => `<div class="partida">${sentidoNoCartao(f.s, linha)}${partidaGrande(f.p, m, f.s)}</div>`).join("")}${faixaDe(c.viagens, true)}`
+    ? c.filas.map((f) => `<div class="partida">${sentidoNoCartao(f.s, linha)}${partidaGrande(f.p, m, f.s)}</div>`).join("")
     : corpoEstilo(atual, c);
   tela.innerHTML = `<h2 class="titulo-aba">Como os horários aparecem</h2>
     <p class="dica">Escolha o jeito que fica mais fácil para você. Dá para trocar quando quiser.</p>

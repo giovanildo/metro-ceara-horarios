@@ -110,7 +110,6 @@ import io.github.giova.metroceara.data.CommuteSchedule
 import io.github.giova.metroceara.data.CommuteStore
 import io.github.giova.metroceara.data.commuteDestination
 import io.github.giova.metroceara.data.pickCommute
-import io.github.giova.metroceara.data.suggestionsFrom
 import io.github.giova.metroceara.data.viaStation
 import io.github.giova.metroceara.data.vehicleName
 import io.github.giova.metroceara.data.HomeBlock
@@ -940,36 +939,6 @@ fun AppRoot() {
         }
     }
 
-    // A última viagem no cartão da estação aberta, para quem não guardou Casa nem
-    // Trabalho: dali até as estações dela, com o metrô a pegar e a chegada.
-    val openStationNow = expandedStation?.let { key -> otherLines.firstOrNull { it.first.stopId + it.first.routeId == key }?.first }
-        ?: homeState.station
-    val stationTrips by produceState<List<StationTrip>?>(null, recentTrips, places, openStationNow, now, sundayOff, stoppedRoutes) {
-        value = withContext(Dispatchers.IO) {
-            val last = recentTrips.orEmpty().firstOrNull()?.takeIf { places.isNullOrEmpty() } ?: return@withContext null
-            if (repo.station(last.originStop, last.originRoute) == null || repo.station(last.destStop, last.destRoute) == null) return@withContext null
-            val links = repo.transferLinks()
-            last.suggestionsFrom(openStationNow?.stopId, openStationNow?.routeId, links) { id -> repo.stop(id)?.name?.let(JourneyPlanner::plainName) }
-                .mapNotNull { trip ->
-                    recentRow(trip)?.let { row ->
-                        val plan = recentPlanOf(trip, onlyAhead = true)
-                        StationTrip(
-                            row = row,
-                            times = recentTimesOf(trip, plan),
-                            fromStation = openStationNow != null,
-                            directionId = plan?.legs?.firstOrNull()?.takeIf { it.routeId == trip.originRoute }?.directionId,
-                            transferAt = plan?.let { itinerary ->
-                                val first = itinerary.legs.first()
-                                val stop = if (first.routeId != trip.originRoute) trip.originStop else first.toStop.takeIf { itinerary.legs.size > 1 }
-                                stop?.let { id -> repo.stop(id)?.name?.let(JourneyPlanner::plainName) }
-                            },
-                            transferHere = plan != null && plan.legs.first().routeId != trip.originRoute,
-                        )
-                    }
-                }
-                .takeIf { it.isNotEmpty() }
-        }
-    }
     fun openRecent(trip: RecentTrip) {
         journeyFrom = repo.station(trip.originStop, trip.originRoute) ?: return
         journeyDest = trip.destRoute to trip.destStop
@@ -1149,13 +1118,10 @@ fun AppRoot() {
     val trip = activeTrip
     // Terminada a viagem, volta-se ao Início, seja de onde ela tenha começado.
     LaunchedEffect(trip != null) { if (trip != null) homeTab = HomeTab.HOME }
-    // A última viagem entra no cartão da estação no lugar dos atalhos de Casa e Trabalho.
-    fun tripInStation(layout: HomeLayout) =
-        layout.shows(HomeBlock.PLACES) && layout.shows(HomeBlock.STATIONS) && !stationTrips.isNullOrEmpty()
-
+    // A última viagem saiu da tela inicial (03/12): as recentes ficam em Planeje sua viagem.
     fun homeBlocks(layout: HomeLayout): List<HomeBlock> = layout.homeOrder.filter { b ->
         layout.shows(b) && when (b) {
-            HomeBlock.PLACES -> !tripInStation(layout)
+            HomeBlock.PLACES -> true
             HomeBlock.STATIONS, HomeBlock.SEARCH -> true
             HomeBlock.ROUTINES -> !routinesList.isNullOrEmpty()
             HomeBlock.NOTICES -> notices.isNotEmpty() || shownNews.isNotEmpty()
@@ -1230,29 +1196,9 @@ fun AppRoot() {
                 // Como os cartões da viagem: uma estação aberta (no começo, a mais perto)
                 // e as outras compactas; tocar numa compacta abre ela.
                 val expandedKey = expandedStation?.takeIf { key -> otherLines.any { it.first.stopId + it.first.routeId == key } }
-                val trips = stationTrips?.takeIf { tripInStation(layout) }
-                val tripFooter: (@Composable () -> Unit)? = trips?.let { list ->
-                    {
-                        StationTrips(
-                            trips = list,
-                            onOpen = ::openRecent,
-                            onOther = {
-                                val first = list.first().row.trip
-                                journeyFrom = repo.station(first.originStop, first.originRoute)
-                                journeyDest = null
-                                journeyLandmark = null
-                                journeyOpen = true
-                            },
-                        )
-                    }
-                }
                 val styled = StationStyle(
                     style = layout.style,
-                    trips = trips.orEmpty(),
-                    tripsCollapsed = layout.tripsCollapsed,
                     hasPlaces = !places.isNullOrEmpty(),
-                    onToggleTrips = { HomeLayoutStore.save(context, layout.copy(tripsCollapsed = !layout.tripsCollapsed)) },
-                    onOpen = ::openRecent,
                     onOther = { station ->
                         journeyFrom = station
                         journeyDest = null
@@ -1267,7 +1213,6 @@ fun AppRoot() {
                     now = now,
                     compact = expandedKey != null,
                     onExpand = { expandedStation = null },
-                    footer = tripFooter.takeIf { homeState.station == null },
                     onUseLocation = {
                         if (locationSource.hasPermission()) {
                             scope.launch { locate("tap") }
