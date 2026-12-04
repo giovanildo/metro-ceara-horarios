@@ -299,6 +299,31 @@
         <item quantity="other">%1$d estações</item>
     </plurals>
     <string name="trip_stop">Encerrar viagem</string>
+    <!-- Modo alarme (03/12/2026): sem acompanhar a viagem, avisa antes de descer. -->
+    <string name="alarm_channel">Aviso de descida (modo alarme)</string>
+    <string name="alarm_status_channel">Modo alarme: aviso marcado</string>
+    <string name="alarm_measuring_title">Avisar antes de %1$s</string>
+    <string name="alarm_measuring_text">Percebendo a partida do metrô. Depois o app desliga os sensores e só avisa na hora.</string>
+    <string name="alarm_set_title">Aviso marcado para ~%1$s</string>
+    <string name="alarm_set_text">Antes de %1$s · metrô %2$s · chega ~%3$s</string>
+    <string name="alarm_set_text_table">Não percebi a partida: aviso pela tabela, antes de %1$s · chega ~%2$s</string>
+    <string name="alarm_on_time">no horário</string>
+    <plurals name="alarm_late">
+        <item quantity="one">%1$d min atrasado</item>
+        <item quantity="other">%1$d min atrasado</item>
+    </plurals>
+    <plurals name="alarm_early">
+        <item quantity="one">%1$d min adiantado</item>
+        <item quantity="other">%1$d min adiantado</item>
+    </plurals>
+    <string name="alarm_fire_title">Prepare-se para descer em %1$s</string>
+    <string name="alarm_fire_title_transfer">Prepare-se para descer em %1$s (integração)</string>
+    <string name="alarm_arrives">chega ~%1$s.</string>
+    <string name="alarm_fire_again">Já deve estar chegando a %1$s.</string>
+    <string name="alarm_belongings">Não esqueça seus pertences.</string>
+    <string name="alarm_not_yet">Ainda não cheguei</string>
+    <string name="alarm_ok">Ok</string>
+    <string name="alarm_cancel">Cancelar aviso</string>
     <!-- Usar o resto do app com a viagem seguindo; a faixa no topo volta ao trilho. -->
     <string name="trip_use_app">Usar o app</string>
     <string name="trip_banner_title">Em viagem até %1$s</string>

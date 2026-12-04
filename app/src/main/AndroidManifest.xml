@@ -68,6 +68,17 @@
             </intent-filter>
         </receiver>
 
+        <!-- Modo alarme: o aviso antes de descer, "Ainda não cheguei", cancelar, reinício e horário exato liberado. -->
+        <receiver
+            android:name=".trip.ArrivalAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Widgets da tela inicial: a estação fixada (ou a última aberta) e os próximos horários. -->
         <receiver
             android:name=".widget.StationWidgetWide"
@@ -106,6 +117,12 @@
         <!-- O ↻ do widget: uma localização, por poucos segundos. -->
         <service
             android:name=".widget.WidgetLocateService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
+        <!-- Modo alarme: os sensores só até perceber a partida do metrô. -->
+        <service
+            android:name=".trip.ArrivalAlarmService"
             android:exported="false"
             android:foregroundServiceType="location" />
 
