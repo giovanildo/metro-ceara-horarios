@@ -1,0 +1,1 @@
+• Nova seção "Sensores da viagem" nas Configurações: escolha se o modo viagem e o modo alarme usam o Wi-Fi das estações e o movimento do celular. A localização continua sempre ligada. Desligar serve para economizar bateria.
