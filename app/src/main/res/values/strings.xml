@@ -300,6 +300,10 @@
     </plurals>
     <string name="trip_stop">Encerrar viagem</string>
     <!-- Modo alarme (03/12/2026): sem acompanhar a viagem, avisa antes de descer. -->
+    <string name="journey_alarm">Avisar antes de descer em %1$s</string>
+    <string name="journey_alarm_hint">Sem acompanhar a viagem: o app percebe a partida do metrô, desliga os sensores e avisa antes de você descer.</string>
+    <string name="journey_alarm_set">Aviso marcado: antes de %1$s</string>
+    <string name="journey_alarm_measuring">Percebendo a partida para avisar antes de %1$s</string>
     <string name="alarm_channel">Aviso de descida (modo alarme)</string>
     <string name="alarm_status_channel">Modo alarme: aviso marcado</string>
     <string name="alarm_measuring_title">Avisar antes de %1$s</string>
@@ -407,6 +411,16 @@
     <string name="settings_gps_lost_desc">Sem sinal de GPS por esse tempo, o app avisa que a posição está sendo calculada pela tabela de horários.</string>
     <string name="settings_late_boarding">Contar o metrô ou VLT que saiu há até</string>
     <string name="settings_late_boarding_desc">Se você começar a viagem já embarcado, o app ainda considera o metrô ou VLT que saiu da estação até esse tempo atrás.</string>
+    <string name="settings_alarm_min_trip">Modo alarme a partir de</string>
+    <string name="settings_alarm_min_trip_desc">Em "Planeje sua viagem", o botão "Avisar antes de descer" só aparece em trechos com pelo menos esse tempo de metrô.</string>
+    <string name="settings_alarm_margin">Modo alarme: avisar antes</string>
+    <string name="settings_alarm_margin_desc">O aviso toca esse tempo antes da estação de descer, pela tabela ajustada ao atraso medido na partida.</string>
+    <string name="settings_alarm_stations">Modo alarme: ou estações antes</string>
+    <string name="settings_alarm_stations_desc">Ou essa quantidade de estações antes, o que vier primeiro.</string>
+    <string name="settings_alarm_measure">Modo alarme: procurar a partida por até</string>
+    <string name="settings_alarm_measure_desc">Depois do horário da partida, os sensores procuram o metrô saindo por esse tempo. Sem perceber, o aviso fica pela tabela.</string>
+    <string name="settings_alarm_snooze">Modo alarme: "Ainda não cheguei" avisa de novo em</string>
+    <string name="settings_alarm_snooze_desc">Se o metrô atrasou no caminho, o aviso toca de novo depois desse tempo.</string>
     <string name="settings_delayed_train">Mostrar o metrô ou VLT atrasado de até</string>
     <string name="settings_delayed_train_desc">Na estação de partida, "Planeje sua viagem" mostra também o que já deveria ter saído há até esse tempo, marcado "pode estar atrasado". Se ele ainda estiver na estação, dá para começar o modo viagem nele.</string>
     <string name="settings_delayed_train_off">não mostrar</string>

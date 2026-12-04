@@ -54,6 +54,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.giova.metroceara.R
+import java.util.UUID
+import io.github.giova.metroceara.trip.ArrivalAlarmService
+import io.github.giova.metroceara.trip.ArrivalAlarmReceiver
+import io.github.giova.metroceara.data.dateOf
+import io.github.giova.metroceara.data.millisAt
+import io.github.giova.metroceara.data.ArrivalAlarmStore
+import io.github.giova.metroceara.data.ArrivalAlarmMath
+import io.github.giova.metroceara.data.ArrivalAlarm
 import io.github.giova.metroceara.data.Direction
 import io.github.giova.metroceara.data.Stop
 import io.github.giova.metroceara.data.TripPlan
@@ -443,6 +451,27 @@ fun AppRoot() {
         }
     }
 
+    // "Alarmes e lembretes": a rotina e o modo alarme pedem, para o aviso vir no minuto certo.
+    var askExactForRoutine by remember { mutableStateOf(false) }
+    val arrivalAlarm by ArrivalAlarmStore.flow(context).collectAsState()
+    var pendingAlarm by remember { mutableStateOf<ArrivalAlarm?>(null) }
+    // Ficou "medindo" sem o serviço (app fechado à força, celular reiniciado): retoma.
+    // Se o tempo de medir já passou, o serviço marca o aviso pela tabela.
+    LaunchedEffect(arrivalAlarm?.id) {
+        arrivalAlarm?.takeIf { it.measuring }?.let { runCatching { ArrivalAlarmService.start(context, it) } }
+    }
+    // Sem localização o alarme ainda vale: fica pela tabela.
+    val alarmPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        val alarm = pendingAlarm
+        pendingAlarm = null
+        if (alarm != null) {
+            ArrivalAlarmReceiver.cancel(context)
+            ArrivalAlarmService.start(context, alarm)
+        }
+    }
+
     fun launchTrip(plan: TripPlan) {
         val needed = buildList {
             addAll(LocationSource.PERMISSIONS)
@@ -512,6 +541,43 @@ fun AppRoot() {
             )
         }
         if (seated == null) confirmAndLaunch(direct) else tripChoice = direct to seated
+    }
+
+    // Modo alarme (03/12/2026): avisar antes de descer, sem acompanhar a viagem.
+    // Mede a partida com os sensores e marca o aviso; um trecho por vez.
+    fun startArrivalAlarm(origin: Station, view: RouteView) {
+        val first = view.itinerary.legs.first()
+        val route = repo.route(first.routeId) ?: return
+        val stops = leg(first.routeId, first.directionId, first.fromStop, first.toStop, repo.tripTimes(first.tripId, first.routeId))
+            ?.takeIf { it.size >= 2 }
+            ?.map { it.copy(name = JourneyPlanner.plainName(it.name)) }
+        if (stops == null) {
+            tripMessage = context.getString(R.string.trip_no_trip_today)
+            return
+        }
+        val now = System.currentTimeMillis()
+        val day = dateOf()
+        pendingAlarm = ArrivalAlarm(
+            id = UUID.randomUUID().toString(),
+            date = day,
+            routeId = first.routeId,
+            routeName = route.name,
+            headsign = repo.directions(first.routeId).firstOrNull { it.id == first.directionId }?.headsign.orEmpty(),
+            stops = stops,
+            transfer = view.itinerary.legs.size > 1,
+            alertIndex = ArrivalAlarmMath.alertIndex(stops, settings.alarmMarginStations, settings.alarmMarginMinutes),
+            pressedAt = now,
+            measureUntil = maxOf(now, millisAt(day, stops.first().scheduled)) + settings.alarmMeasureMinutes * 60_000L,
+        )
+        DevLog.log("alarm_press", "from" to origin.stopName, "to" to stops.last().name, "dep" to formatTime(stops.first().scheduled))
+        // Sem "Alarmes e lembretes" o Android pode atrasar o aviso em vários minutos.
+        if (!LeaveScheduler.canExact(context)) askExactForRoutine = true
+        alarmPermissionLauncher.launch(
+            buildList {
+                addAll(LocationSource.PERMISSIONS)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+            }.toTypedArray(),
+        )
     }
 
     // A estação mais perto fica guardada para o widget (quando não há estação
@@ -595,7 +661,6 @@ fun AppRoot() {
         }
     }
 
-    var askExactForRoutine by remember { mutableStateOf(false) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { LeaveScheduler.rescheduleAll(context) } }
 
@@ -1566,6 +1631,12 @@ fun AppRoot() {
                         // Modo viagem só com metrô hoje e perto o bastante da estação.
                         canStartTrip = { !sundayOff && tripAllowedFrom(it.lat, it.lon) },
                         onStartTrip = ::startJourney,
+                        alarm = AlarmOffer(
+                            minMinutes = settings.alarmMinTripMinutes,
+                            active = arrivalAlarm,
+                            onStart = ::startArrivalAlarm,
+                            onCancel = { ArrivalAlarmReceiver.cancel(context) },
+                        ),
                         onRepeat = { origin, line, dest, view ->
                             // O trajeto vira rotina: chegar até a hora deste roteiro, de segunda a sexta.
                             routineEditing = Routine(

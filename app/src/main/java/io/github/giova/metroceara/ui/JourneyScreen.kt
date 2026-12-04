@@ -72,6 +72,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.giova.metroceara.R
+import io.github.giova.metroceara.data.ArrivalAlarm
 import io.github.giova.metroceara.data.Departure
 import io.github.giova.metroceara.data.JourneyPlanner.plainName
 import io.github.giova.metroceara.data.Landmark
@@ -137,6 +138,8 @@ fun JourneyScreen(
     onStartTrip: (Station, RouteView, String?) -> Unit,
     onRepeat: (Station, JourneyLine, Stop, RouteView?) -> Unit,
     onBack: () -> Unit,
+    /** Modo alarme: avisar antes de descer, sem acompanhar a viagem. */
+    alarm: AlarmOffer? = null,
     /** Destino já escolhido (linha, estação): vindo do aviso da hora de sair, abre o roteiro direto. */
     initialDestination: Pair<String, String>? = null,
     /** Casa e Trabalho, no topo da lista de destinos. */
@@ -339,6 +342,8 @@ fun JourneyScreen(
                     tomorrowBlocked = tomorrowBlocked,
                     canStartTrip = canStartTrip(from),
                     onStartTrip = { onStartTrip(from, it, landmark?.name) },
+                    alarm = alarm,
+                    onAlarm = { alarm?.onStart?.invoke(from, it) },
                     destination = line to stop,
                     onRepeat = { view -> onRepeat(from, line, stop, view) },
                     onSwap = if (landmark != null) null else ({
@@ -653,6 +658,8 @@ private fun JourneyResultSheet(
     tomorrowBlocked: () -> Boolean,
     canStartTrip: Boolean,
     onStartTrip: (RouteView) -> Unit,
+    alarm: AlarmOffer?,
+    onAlarm: (RouteView) -> Unit,
     destination: Pair<JourneyLine, Stop>,
     onRepeat: (RouteView?) -> Unit,
     onSwap: (() -> Unit)? = null,
@@ -773,6 +780,7 @@ private fun JourneyResultSheet(
                         }
                         Text(stringResource(R.string.journey_trip_hint), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        alarm?.let { AlarmButton(it, option) { onAlarm(option) } }
                     } else if (tomorrow || first.departure >= nowMinutes()) {
                         val leg = option.itinerary.legs.first()
                         val leave = LeaveReminder(
@@ -909,3 +917,45 @@ fun JourneySearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
 /** "José de Alencar" e "jose de alencar" viram o mesmo texto, para a busca. */
 private fun plainText(text: String): String =
     java.text.Normalizer.normalize(text.trim(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()
+
+/** O modo alarme na tela Sua viagem: o mínimo do trecho, o alarme marcado e as ações. */
+class AlarmOffer(
+    val minMinutes: Int,
+    val active: ArrivalAlarm?,
+    val onStart: (Station, RouteView) -> Unit,
+    val onCancel: () -> Unit,
+)
+
+/**
+ * "Avisar antes de descer em X": X é onde a pessoa desce primeiro (a estação de
+ * integração, num roteiro com troca). Só em trecho longo; com o alarme já marcado
+ * para este trecho, diz isso e deixa cancelar.
+ */
+@Composable
+private fun AlarmButton(offer: AlarmOffer, option: RouteView, onStart: () -> Unit) {
+    val leg = option.itinerary.legs.first()
+    val target = option.legs.first().toName
+    val active = offer.active?.takeIf {
+        it.routeId == leg.routeId && it.stops.first().stopId == leg.fromStop && it.target.stopId == leg.toStop &&
+            (it.measuring || (it.fireAt ?: 0L) > System.currentTimeMillis())
+    }
+    if (active != null) {
+        Text(
+            text = stringResource(if (active.measuring) R.string.journey_alarm_measuring else R.string.journey_alarm_set, target),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        TextButton(onClick = offer.onCancel) { Text(stringResource(R.string.alarm_cancel)) }
+        return
+    }
+    if (leg.arrival - leg.departure < offer.minMinutes) return
+    OutlinedButton(onClick = onStart, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Icon(Icons.Filled.Alarm, contentDescription = null)
+        Text(stringResource(R.string.journey_alarm, target), modifier = Modifier.padding(start = 8.dp))
+    }
+    Text(
+        stringResource(R.string.journey_alarm_hint), style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
