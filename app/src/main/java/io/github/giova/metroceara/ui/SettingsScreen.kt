@@ -173,6 +173,24 @@ fun SettingsScreen(
                 }
             }
 
+            // Sensores (04/12/2026): o que o modo viagem e o modo alarme usam além do GPS.
+            SectionTitle(R.string.settings_section_sensors)
+            Text(
+                text = stringResource(R.string.settings_sensors_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            SettingSwitch(
+                title = R.string.settings_station_wifi,
+                description = R.string.settings_station_wifi_desc,
+                checked = settings.useStationWifi,
+            ) { onChange(settings.copy(useStationWifi = it)) }
+            SettingSwitch(
+                title = R.string.settings_motion,
+                description = R.string.settings_motion_desc,
+                checked = settings.useMotion,
+            ) { onChange(settings.copy(useMotion = it)) }
+
             SectionTitle(R.string.settings_mobility)
             Text(
                 text = stringResource(R.string.settings_mobility_desc),

@@ -380,6 +380,12 @@
     <string name="settings_fine">Ajustes finos</string>
     <string name="settings_fine_sub">distâncias, modo viagem e GPS</string>
     <string name="settings_section_trip">Modo viagem</string>
+    <string name="settings_section_sensors">Sensores da viagem</string>
+    <string name="settings_sensors_desc">O modo viagem e o modo alarme sempre usam a localização. Estes ajudam onde ela falha; desligue para comparar ou economizar bateria. Vale a partir da próxima viagem.</string>
+    <string name="settings_station_wifi">Wi-Fi das estações</string>
+    <string name="settings_station_wifi_desc">Reconhece a estação pelas redes Wi-Fi do Metrofor, inclusive no túnel do Centro, onde o GPS não pega. Só procura as redes; não se conecta a nenhuma.</string>
+    <string name="settings_motion">Movimento do celular</string>
+    <string name="settings_motion_desc">No modo alarme, percebe pelo balanço do celular a hora em que o metrô saiu.</string>
     <string name="settings_section_gps">Localização</string>
     <string name="settings_mobility">Como você se desloca</string>
     <string name="settings_mobility_desc">Usado para calcular se dá tempo de trocar de linha. No horário de pico, o app soma 1 minuto a cada integração (2 minutos das 17h às 18h).</string>

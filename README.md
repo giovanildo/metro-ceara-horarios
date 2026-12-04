@@ -892,7 +892,9 @@ sair apressado ou esquecer alguma coisa. Ele não acompanha a viagem.
   plataforma ou desistir e sair da estação não basta. Sozinhos e certos: o
   Wi-Fi de outra estação do caminho, ou o GPS já longe (≥ 500 m), rápido e em
   cima da linha (a pessoa apertou dentro do metrô: a posição vira o minuto da
-  tabela entre as duas estações). O microfone não entra.
+  tabela entre as duas estações). O microfone não entra. O acelerômetro e o
+  Wi-Fi podem ser desligados em **Configurações → Sensores da viagem** (abaixo);
+  sem eles sobram o GPS (longe e rápido) e a tabela.
 - **Depois, só a tabela ajustada.** Não importa qual metrô da tabela a pessoa
   pegou: vale a **hora real da partida + o tempo de percurso da tabela** (isso
   tira a confusão do "metrô anterior"). O aviso fica marcado no relógio do
@@ -1328,12 +1330,21 @@ rodada: em minutos ou horas os celulares recebem. Um arquivo com erro no
 espelho é ignorado: o app segue com a última cópia boa e, sem nenhuma, com a do
 APK. Com tudo ilegível, segue sem avisos de bike e de passagem, em vez de fechar.
 
-**Mais → Configurações** abre o que muda o dia a dia em quatro seções (Aparência,
-Avisos, Como você se desloca, Seus dados); o que quase ninguém mexe (distâncias,
+**Mais → Configurações** abre o que muda o dia a dia em cinco seções (Aparência,
+Avisos, Sensores da viagem, Como você se desloca, Seus dados); o que quase ninguém mexe (distâncias,
 modo viagem e GPS) fica em **Ajustes finos**, no fim dela (`FineSettingsScreen`), com
 Restaurar padrões. São as distâncias
 e os tempos que antes eram fixos no código (`data/Settings.kt`; padrões entre
 parênteses):
+
+Na seção **Sensores da viagem** (04/12/2026), duas chaves ligadas por padrão, para
+comparar em campo ou economizar bateria; o GPS fica sempre, porque sem ele não há
+viagem: **Wi-Fi das estações** (`useStationWifi`: o modo viagem e o modo alarme
+reconhecem a estação pelas redes do Metrofor; desligado, a viagem não as usa, mas o
+registro de testes, se ligado, ainda grava as redes, para comparar o que o Wi-Fi
+teria dito) e **Movimento do celular** (`useMotion`: o acelerômetro do modo alarme).
+`trip_start` e `alarm_measure` registram `use_wifi` (e `use_motion`) no registro de
+testes.
 
 Na seção **Aparência**: **Tema** — "Como o celular" (padrão), "Claro" ou
 "Escuro"; os ícones da barra de status acompanham o tema do app — e **Cores do

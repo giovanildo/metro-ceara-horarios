@@ -86,7 +86,7 @@ class TripService : Service() {
             "via_terminal" to plan.terminal?.takeIf { plan.viaTerminal }?.name,
             "alert_at" to plan.stops[plan.alertIndex].name,
             "sound" to TripTracker.isSoundEnabled(this), "station_alerts" to TripTracker.isStationAlertsEnabled(this),
-            "simulated" to plan.simulated,
+            "simulated" to plan.simulated, "use_wifi" to SettingsStore.get(this).useStationWifi,
         )
         var lastLogged: Triple<Int, TripFix, Boolean>? = null
         var trip = ActiveTrip(plan, estimator.progress(nowMinutes()), alerted = false, arrived = false)
@@ -110,7 +110,7 @@ class TripService : Service() {
         stopMotion()
         motion = if (DevLog.motionEnabled) MotionRecorder(this).also { it.start() } else null
         // O Wi-Fi do Metrofor diz a estação mesmo com a opção de gravar desligada.
-        val stationWifi = if (plan.simulated) null else StationWifi.load(this)
+        val stationWifi = if (plan.simulated || !SettingsStore.get(this).useStationWifi) null else StationWifi.load(this)
         radio = if (DevLog.radioEnabled || stationWifi != null) {
             RadioRecorder(this, record = DevLog.radioEnabled, stations = stationWifi) { wifiStations.tryEmit(it) }
                 .also { it.start() }

@@ -94,9 +94,11 @@ class ArrivalAlarmService : Service() {
         if (detector != null) return
         val found = DepartureDetector(alarm.stops)
         detector = found
+        val settings = SettingsStore.get(this)
         DevLog.log(
             "alarm_measure", "from" to alarm.stops.first().name, "to" to alarm.target.name,
             "line" to alarm.routeName, "alert_at" to alarm.stops[alarm.alertIndex].name,
+            "use_wifi" to settings.useStationWifi, "use_motion" to settings.useMotion,
         )
         // GPS (e rede), uma posição por segundo.
         val source = LocationSource(this)
@@ -106,10 +108,10 @@ class ArrivalAlarmService : Service() {
                 anchor?.let { settle(alarm, it) }
             }
         }
-        // Acelerômetro: o celular balançando como metrô andando.
+        // Acelerômetro: o celular balançando como metrô andando (Configurações › Sensores).
         val sm = getSystemService(SensorManager::class.java)
         sensorManager = sm
-        sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensor ->
+        sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.takeIf { settings.useMotion }?.let { sensor ->
             val window = MotionWindow { moving ->
                 scope.launch { found.motion(moving, System.currentTimeMillis())?.let { settle(alarm, it) } }
             }
@@ -117,7 +119,7 @@ class ArrivalAlarmService : Service() {
             sm.registerListener(window, sensor, SensorManager.SENSOR_DELAY_GAME)
         }
         // Wi-Fi do Metrofor: a rede da estação de partida some quando o metrô sai.
-        StationWifi.load(this)?.let { table ->
+        StationWifi.load(this)?.takeIf { settings.useStationWifi }?.let { table ->
             radio = RadioRecorder(this, record = false, stations = table) { station ->
                 scope.launch { found.wifi(station, System.currentTimeMillis())?.let { settle(alarm, it) } }
             }.also { it.start() }
