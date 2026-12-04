@@ -2082,19 +2082,13 @@ teste, ficam os sinais que ajudarem a previsão, com a privacidade avaliada de n
 - **Bluetooth:** testado em 27/11/2026 (busca BLE, evento `ble`) e retirado: em
   Benfica e na volta para Carlito não apareceu nenhum aparelho característico das
   estações, só celulares de passageiros, e a busca parava com a tela apagada.
-- **Som** (`trip/TripAudioRecorder.kt`, opção **Gravar o som nas viagens**, pede o
-  microfone): o som inteiro do modo viagem, um arquivo por viagem em
-  `Download/MetroCearaTeste/viagem-AAAA-MM-DD-HHMMSS.m4a` (AAC mono, 32 kHz,
-  48 kbit/s: ~17 MB a cada 40 min), para estudar os avisos sonoros do metrô, as
-  portas e o motor. O serviço da viagem passa a ser também do tipo microfone.
-  `audio_start` (arquivo, fonte `unprocessed` ou `mic`) e `audio_stop` (duração)
-  vão para o registro, para alinhar o som com os sensores. O som pega as conversas
-  de quem estiver perto: fica só no aparelho de quem testa, não vai para o git nem
-  para pasta compartilhada, e é apagado depois de processado. **Nunca vai para o
-  app da Play** (decisão de 03/12/2026: o microfone pediria permissão e acenderia o
-  aviso de microfone a viagem toda). Serve de gabarito: quem testa narra as
-  estações ("parou em Benfica"), e só essa narração conta como verdade; falas de
-  outros passageiros não (muitas vezes são perguntas).
+- **Som:** gravado pelo app de 27/11 a 04/12/2026 (`TripAudioRecorder`, eventos
+  `audio_start`/`audio_stop`) e retirado em 04/12/2026: quem testa passa a gravar
+  com um gravador de som à parte. Nas viagens de 27/11 e 04/12 os graves (abaixo de
+  150 Hz) marcaram as paradas, inclusive Juscelino Kubitscheck e Padre Cícero, que
+  não têm Wi-Fi. O som pega as conversas de quem estiver perto: fica só com quem
+  testa, não vai para o git nem para pasta compartilhada, e é apagado depois de
+  processado. O microfone nunca vai para o app da Play.
 
 ## Versão lite (web)
 

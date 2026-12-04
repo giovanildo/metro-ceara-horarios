@@ -55,7 +55,6 @@ class TripService : Service() {
     /** Estações reconhecidas pelo Wi-Fi do Metrofor (só versão de teste), para o estimador. */
     private val wifiStations = MutableSharedFlow<String>(extraBufferCapacity = 8)
     /** Som da viagem para estudo (só versão de teste e opção de desenvolvedor). */
-    private var audio: TripAudioRecorder? = null
     /** A viagem com movimento gravado entrou ou saiu do túnel (para a contagem). */
     private var motionTunnel = false
     private var motionSimulated = false
@@ -92,16 +91,12 @@ class TripService : Service() {
         )
         var lastLogged: Triple<Int, TripFix, Boolean>? = null
         var trip = ActiveTrip(plan, estimator.progress(nowMinutes()), alerted = false, arrived = false)
-        // Gravar o som (versão de teste) pede o serviço também do tipo microfone.
-        val withAudio = DevLog.audioEnabled && TripAudioRecorder.canRecord(this) &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
         val started = runCatching {
             ServiceCompat.startForeground(
                 this,
                 TripNotifications.ONGOING_ID,
                 TripNotifications.ongoing(this, trip),
                 when {
-                    withAudio -> ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
                     else -> 0
                 },
@@ -121,8 +116,6 @@ class TripService : Service() {
             RadioRecorder(this, record = DevLog.radioEnabled, stations = stationWifi) { wifiStations.tryEmit(it) }
                 .also { it.start() }
         } else null
-        audio = if (withAudio) TripAudioRecorder(this).also { it.start() } else null
-        if (DevLog.audioEnabled && !withAudio) DevLog.log("audio_start", "error" to "sem permissão de microfone")
         motionTunnel = false
         motionSimulated = plan.simulated
 
@@ -366,8 +359,6 @@ class TripService : Service() {
     private fun stopMotion() {
         radio?.stop()
         radio = null
-        audio?.stop()
-        audio = null
         val recorder = motion ?: return
         motion = null
         recorder.stop()
