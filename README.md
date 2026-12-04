@@ -1205,17 +1205,20 @@ python3 tools/nomes.py   # reescreve só o bloco "nomes"; muda sem versão nova
 
 Quatro coisas para o app crescer pelo uso, sem anúncio:
 
-- **Origem nos links da Play:** em todo texto de compartilhar (Avisar alguém,
-  horários da estação, aviso especial, bike, cartão do nome), o link "Android:"
-  leva `&referrer=utm_source%3D<de onde>-<qual texto>`: `app-avisar`,
-  `app-estacao`, `app-aviso`, `app-bike`, `app-nome` e os mesmos com `lite-`. O
-  Play Console (Aquisição de usuários › origem) mostra quantas instalações
-  vieram de cada mensagem. No app, `ShareArrival.footer(origin)`; na lite,
+- **Origem nos links:** todo texto de compartilhar (Avisar alguém, horários da
+  estação, aviso especial, bike, cartão do nome) termina com um link só (desde a
+  1.126; antes eram três: Android, iPhone e site), a página `/play/?de=<de onde>-<qual
+  texto>`: `app-avisar`, `app-estacao`, `app-aviso`, `app-bike`, `app-nome` e os
+  mesmos com `lite-`. A `/play/` abre a Play Store no Android (o `de` vira
+  `utm_source` no referrer) e a lite no iPhone. O Play Console (Aquisição de
+  usuários › origem) mostra quantas instalações vieram de cada mensagem. No app,
+  `ShareArrival.footer(origin)` e `ShareArrival.pass()`; na lite,
   `rodapeLinks(origem)` em `app.js` — mudar os dois juntos.
 - **Passar o app para alguém** (último item do Mais, no lugar de "Compartilhar
   o app"): abre o QR code grande, para a outra pessoa apontar a câmera ali
-  mesmo, e embaixo "Mandar o link por mensagem" (o convite de antes, com o link
-  da lite). No app (`ui/PassAppDialog.kt`) a tela ocupa tudo e fica no brilho
+  mesmo, e embaixo "Mandar o link por mensagem": desde a 1.126, duas frases e o
+  link da `/play/?de=app-passar` (lite: `lite-passar`), que serve ao Android e ao
+  iPhone (antes, ~10 linhas e o link da lite para todo mundo). No app (`ui/PassAppDialog.kt`) a tela ocupa tudo e fica no brilho
   máximo; na lite é uma janela (`passarApp()`). O QR leva a
   `/play/?de=qr-app` (app) ou `?de=qr-lite` (lite): no Android abre a Play
   Store, no iPhone vai direto para a lite. O Sobre (app e lite) mostra o mesmo
@@ -2095,7 +2098,8 @@ Google já conhece, em pastas próprias — a lite em `docs/app/` não é tocada
   loja). Use `giovanildo.github.io/metro-ceara-horarios/play/?de=instagram`:
   no Android a página chama a loja por `intent://` (com a loja na web como
   reserva) e mostra o botão "Abrir na Play Store"; no iPhone vai direto à lite; no
-  computador, à loja na web. `?de=` vira `utm_source` no referrer da loja.
+  computador, à loja na web, com "Tem iPhone? Use a versão lite" embaixo (desde
+  03/12, para quem abre a mensagem no WhatsApp Web). `?de=` vira `utm_source` no referrer da loja.
   Testado na bio em 23/11: abre a Play Store. Desde então os convites da lite
   (`PLAY_STORE` em `docs/app/app.js`, `?de=lite`, também na mensagem de
   compartilhar) e o botão `#baixar` da página principal (`?de=site`) passam
