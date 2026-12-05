@@ -144,6 +144,35 @@ fun SettingsScreen(
                 description = R.string.settings_alarm_snooze_desc,
                 value = settings.alarmSnoozeMinutes, range = 1..5, step = 1, format = { "$it min" },
             ) { onChange(settings.copy(alarmSnoozeMinutes = it)) }
+            // Som do aviso do modo alarme (05/12/2026): discreto por padrão.
+            Text(
+                text = stringResource(R.string.settings_alarm_sound),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+            listOf(
+                AppSettings.ALARM_SOUND_SOFT to (R.string.settings_alarm_sound_soft to R.string.settings_alarm_sound_soft_desc),
+                AppSettings.ALARM_SOUND_VIBRATE to (R.string.settings_alarm_sound_vibrate to R.string.settings_alarm_sound_vibrate_desc),
+                AppSettings.ALARM_SOUND_ALARM to (R.string.settings_alarm_sound_alarm to R.string.settings_alarm_sound_alarm_desc),
+            ).forEach { (sound, texts) ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onChange(settings.copy(alarmSound = sound)) }
+                        .padding(vertical = 4.dp),
+                ) {
+                    RadioButton(selected = settings.alarmSound == sound, onClick = { onChange(settings.copy(alarmSound = sound)) })
+                    Column {
+                        Text(stringResource(texts.first), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            text = stringResource(texts.second),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
             SettingSlider(
                 title = R.string.settings_alarm_check,
                 description = R.string.settings_alarm_check_desc,

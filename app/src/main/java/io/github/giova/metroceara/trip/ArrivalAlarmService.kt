@@ -24,6 +24,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import io.github.giova.metroceara.MainActivity
 import io.github.giova.metroceara.R
+import io.github.giova.metroceara.data.AppSettings
 import io.github.giova.metroceara.data.ArrivalAlarm
 import io.github.giova.metroceara.data.ArrivalAlarmMath
 import io.github.giova.metroceara.data.ArrivalAlarmStore
@@ -509,8 +510,19 @@ object ArrivalAlarmNotifications {
     const val STATUS_ID = 3101
     const val ALERT_ID = 3102
     private const val CHANNEL_STATUS = "arrival_alarm_status"
+    /** Com o toque de alarme: o canal de sempre, para quem já mexeu nele no Android. */
     private const val CHANNEL_ALERT = "arrival_alarm"
+    /** Som curto de notificação e vibração leve (05/12/2026, o padrão). */
+    private const val CHANNEL_ALERT_SOFT = "arrival_alarm_soft"
+    /** Só vibração, sem som. */
+    private const val CHANNEL_ALERT_VIBRATE = "arrival_alarm_vibrate"
     private val VIBRATION = longArrayOf(0, 600, 300, 600, 300, 900)
+    private val VIBRATION_SOFT = longArrayOf(0, 180, 120, 180)
+    /** Sem som, a vibração é o aviso todo: três toques médios, para não passar batido. */
+    private val VIBRATION_ONLY = longArrayOf(0, 400, 250, 400, 250, 400)
+
+    private fun alarmUri() = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: notificationUri()
+    private fun notificationUri() = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -520,10 +532,25 @@ object ArrivalAlarmNotifications {
         )
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ALERT, context.getString(R.string.alarm_channel), NotificationManager.IMPORTANCE_HIGH).apply {
-                val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-                setSound(uri, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                setSound(alarmUri(), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
                 enableVibration(true)
                 vibrationPattern = VIBRATION
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_ALERT_SOFT, context.getString(R.string.alarm_channel_soft), NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(notificationUri(), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                enableVibration(true)
+                vibrationPattern = VIBRATION_SOFT
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_ALERT_VIBRATE, context.getString(R.string.alarm_channel_vibrate), NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(null, null)
+                enableVibration(true)
+                vibrationPattern = VIBRATION_ONLY
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             },
         )
@@ -599,7 +626,13 @@ object ArrivalAlarmNotifications {
             context.getString(R.string.alarm_fire_again, name)
         }
         val text = first + if (SettingsStore.get(context).remindBelongings) " " + context.getString(R.string.alarm_belongings) else ""
-        return NotificationCompat.Builder(context, CHANNEL_ALERT)
+        // O canal decide o som no Android 8+; antes disso, vale o que vai na própria notificação.
+        val (channel, vibration) = when (SettingsStore.get(context).alarmSound) {
+            AppSettings.ALARM_SOUND_ALARM -> CHANNEL_ALERT to VIBRATION
+            AppSettings.ALARM_SOUND_VIBRATE -> CHANNEL_ALERT_VIBRATE to VIBRATION_ONLY
+            else -> CHANNEL_ALERT_SOFT to VIBRATION_SOFT
+        }
+        return NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
@@ -607,7 +640,13 @@ object ArrivalAlarmNotifications {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setVibrate(VIBRATION)
+            .setVibrate(vibration)
+            .apply {
+                when (channel) {
+                    CHANNEL_ALERT -> setSound(alarmUri(), android.media.AudioManager.STREAM_ALARM)
+                    CHANNEL_ALERT_SOFT -> setSound(notificationUri(), android.media.AudioManager.STREAM_NOTIFICATION)
+                }
+            }
             .setContentIntent(openApp(context))
             .setAutoCancel(true)
             .addAction(0, context.getString(R.string.alarm_not_yet), ArrivalAlarmReceiver.pending(context, ArrivalAlarmReceiver.ACTION_SNOOZE))

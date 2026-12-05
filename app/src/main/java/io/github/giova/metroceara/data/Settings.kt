@@ -80,6 +80,12 @@ data class AppSettings(
     /** "Ainda não cheguei": o alarme toca de novo depois deste tempo. */
     val alarmSnoozeMinutes: Int = 2,
     /**
+     * Som do aviso do modo alarme (05/12/2026): [ALARM_SOUND_SOFT] (som curto de
+     * notificação, o padrão), [ALARM_SOUND_VIBRATE] (só vibra) ou [ALARM_SOUND_ALARM]
+     * (o toque de alarme, que soa até no modo vibrar).
+     */
+    val alarmSound: Int = ALARM_SOUND_SOFT,
+    /**
      * Conferência (05/12/2026): este tempo antes do aviso, os sensores ligam de novo,
      * veem onde o metrô está e acertam o aviso. 0 desliga (vale só a medida da partida).
      */
@@ -99,6 +105,10 @@ data class AppSettings(
         const val THEME_AUTO = 0
         const val THEME_LIGHT = 1
         const val THEME_DARK = 2
+
+        const val ALARM_SOUND_SOFT = 0
+        const val ALARM_SOUND_VIBRATE = 1
+        const val ALARM_SOUND_ALARM = 2
 
         /** O padrão até a v1.86. */
         private const val OLD_TRIP_MAX_METERS = 3_000
@@ -155,6 +165,7 @@ object SettingsStore {
             putInt("alarm_margin_stations", settings.alarmMarginStations)
             putInt("alarm_measure_min", settings.alarmMeasureMinutes)
             putInt("alarm_snooze_min", settings.alarmSnoozeMinutes)
+            putInt("alarm_sound", settings.alarmSound)
             putInt("alarm_check_min", settings.alarmCheckMinutes)
             putInt("alarm_check_window_min", settings.alarmCheckWindowMinutes)
             putBoolean("use_station_wifi", settings.useStationWifi)
@@ -204,6 +215,7 @@ object SettingsStore {
             alarmMarginStations = p.getInt("alarm_margin_stations", d.alarmMarginStations),
             alarmMeasureMinutes = p.getInt("alarm_measure_min", d.alarmMeasureMinutes),
             alarmSnoozeMinutes = p.getInt("alarm_snooze_min", d.alarmSnoozeMinutes),
+            alarmSound = p.getInt("alarm_sound", d.alarmSound).coerceIn(AppSettings.ALARM_SOUND_SOFT, AppSettings.ALARM_SOUND_ALARM),
             alarmCheckMinutes = p.getInt("alarm_check_min", d.alarmCheckMinutes),
             alarmCheckWindowMinutes = p.getInt("alarm_check_window_min", d.alarmCheckWindowMinutes),
             useStationWifi = p.getBoolean("use_station_wifi", d.useStationWifi),

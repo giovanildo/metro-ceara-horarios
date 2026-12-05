@@ -953,7 +953,16 @@ sair apressado ou esquecer alguma coisa. Ele não acompanha a viagem.
   vier primeiro (Configurações). Em minutos porque as estações não têm o mesmo
   espaçamento: no túnel são coladas, e uma via expressa ou veículos mais rápidos
   mudariam tudo.
-- **O aviso:** com o som de alarme e vibração, "Prepare-se para descer em
+- **O som do aviso** (05/12/2026, Configurações → "Modo alarme: som do aviso"):
+  **Discreto** (padrão: som curto de notificação e dois toques leves; no modo
+  vibrar, só vibra), **Só vibrar** (sem som, três vibrações médias) ou
+  **Alarme** (o toque de alarme do celular, que soa mesmo no vibrar, para quem
+  cochila). Antes era sempre o alarme, que incomodava no metrô. O Android não
+  deixa trocar o som de um canal de notificação depois de criado, então são três
+  canais (`arrival_alarm_soft`, `arrival_alarm_vibrate` e o antigo `arrival_alarm`,
+  mantido para quem já tinha mexido nele) e o aviso escolhe pela configuração
+  (`alarmSound`); antes do Android 8 o som vai na própria notificação.
+- **O aviso:** com o som escolhido, "Prepare-se para descer em
   Carlito Benevides · Faltam 2 estações · chega ~11:00. Não esqueça seus
   pertences." (o lembrete de pertences segue a configuração do modo viagem).
   **Ainda não cheguei** toca de novo em 2 min (Configurações) quantas vezes

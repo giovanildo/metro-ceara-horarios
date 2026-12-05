@@ -307,6 +307,8 @@
     <string name="journey_alarm_set">Aviso marcado: antes de %1$s</string>
     <string name="journey_alarm_checking">Conferindo onde o metrô está para avisar antes de %1$s</string>
     <string name="journey_alarm_measuring">Percebendo a partida para avisar antes de %1$s</string>
+    <string name="alarm_channel_soft">Aviso de descida (modo alarme, discreto)</string>
+    <string name="alarm_channel_vibrate">Aviso de descida (modo alarme, só vibrar)</string>
     <string name="alarm_channel">Aviso de descida (modo alarme)</string>
     <string name="alarm_status_channel">Modo alarme: aviso marcado</string>
     <string name="alarm_measuring_title">Avisar antes de %1$s</string>
@@ -437,6 +439,13 @@
     <string name="settings_alarm_check_window">Modo alarme: conferir por até</string>
     <string name="settings_alarm_check_window_desc">Por quanto tempo os sensores procuram o metrô na conferência. Sem achar, o aviso fica como estava.</string>
     <string name="settings_alarm_snooze">Modo alarme: "Ainda não cheguei" avisa de novo em</string>
+    <string name="settings_alarm_sound">Modo alarme: som do aviso</string>
+    <string name="settings_alarm_sound_soft">Discreto</string>
+    <string name="settings_alarm_sound_soft_desc">Um som curto e uma vibração leve. Com o celular no vibrar, só vibra.</string>
+    <string name="settings_alarm_sound_vibrate">Só vibrar</string>
+    <string name="settings_alarm_sound_vibrate_desc">Sem som: três vibrações. Bom para o metrô cheio, mas é mais fácil não perceber.</string>
+    <string name="settings_alarm_sound_alarm">Alarme</string>
+    <string name="settings_alarm_sound_alarm_desc">O toque de alarme do celular, que toca mesmo no vibrar. Para quem costuma cochilar no caminho.</string>
     <string name="settings_alarm_snooze_desc">Se o metrô atrasou no caminho, o aviso toca de novo depois desse tempo.</string>
     <string name="settings_delayed_train">Mostrar o metrô ou VLT atrasado de até</string>
     <string name="settings_delayed_train_desc">Na estação de partida, "Planeje sua viagem" mostra também o que já deveria ter saído há até esse tempo, marcado "pode estar atrasado". Se ele ainda estiver na estação, dá para começar o modo viagem nele.</string>
