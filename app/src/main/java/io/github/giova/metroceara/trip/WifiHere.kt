@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.wifi.WifiManager
 import android.os.SystemClock
 import io.github.giova.metroceara.data.StationWifi
+import io.github.giova.metroceara.data.WifiLearning
 
 /**
  * Em que estação a pessoa está agora, pelas redes Wi-Fi do Metrofor que o celular
@@ -46,6 +47,22 @@ class WifiHere(context: Context) {
             .maxByOrNull { it.second }
             ?.first
     }
+
+    /**
+     * As redes METROFOR vistas há até [maxAgeSeconds] (código e sinal), conhecidas ou
+     * não: para perguntar em que estação a pessoa está quando nenhuma tabela as tem.
+     */
+    fun metrofor(maxAgeSeconds: Long = MAX_AGE_SECONDS): List<Pair<String, Int>> {
+        val results = runCatching { wifi?.scanResults.orEmpty() }.getOrDefault(emptyList())
+        val nowMicros = SystemClock.elapsedRealtimeNanos() / 1000L
+        return results
+            .filter { (nowMicros - it.timestamp) / 1_000_000L <= maxAgeSeconds && WifiLearning.isMetrofor(ssid(it)) }
+            .map { StationWifi.hash(it.BSSID.orEmpty()) to it.level }
+    }
+
+    private fun ssid(r: android.net.wifi.ScanResult): String? =
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) r.wifiSsid?.toString()?.trim('"')
+        else @Suppress("DEPRECATION") r.SSID
 
     /** Pede uma busca nova; recusada pelo limite do Android, nada acontece. */
     fun requestScan() {

@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +21,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -133,6 +136,77 @@ fun WifiShareInviteCard(arrivalMillis: Long, simulated: Boolean) {
     }
     if (dialog) WifiShareDialog(onDismiss = { dialog = false }, onSent = { show = false })
 }
+
+/**
+ * "Em que estação você está?" (05/12/2026): o celular vê uma rede METROFOR forte
+ * que nenhuma tabela conhece. A pessoa digita ("piram") e escolhe na lista
+ * ("Pirambu"); a resposta conta como uma visita da rede a essa estação
+ * ([WifiLearning]). [guess] vem escrito quando as redes já foram ligadas a uma estação.
+ */
+@Composable
+fun WifiStationAskDialog(
+    stations: List<String>,
+    guess: String?,
+    onAnswer: (String) -> Unit,
+    onNotStation: () -> Unit,
+    onNever: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var query by rememberSaveable { mutableStateOf(guess.orEmpty()) }
+    val chosen = stations.firstOrNull { plainText(it) == plainText(query) }
+    val matches = remember(query, stations) {
+        val q = plainText(query)
+        if (q.isEmpty() || chosen != null) emptyList()
+        else stations.filter { plainText(it).startsWith(q) } + stations.filter { !plainText(it).startsWith(q) && plainText(it).contains(q) }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.wifi_ask_title)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.wifi_ask_text), style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = { Text(stringResource(R.string.wifi_ask_field)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                )
+                if (matches.isNotEmpty()) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    ) {
+                        Column(modifier = Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState())) {
+                            matches.take(MAX_MATCHES).forEach { name ->
+                                Text(
+                                    text = name,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    modifier = Modifier.fillMaxWidth().clickable { query = name }.padding(horizontal = 16.dp, vertical = 12.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+                Row(modifier = Modifier.padding(top = 8.dp)) {
+                    TextButton(onClick = onNotStation) { Text(stringResource(R.string.wifi_ask_not_station)) }
+                    TextButton(onClick = onNever) { Text(stringResource(R.string.wifi_ask_never)) }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = chosen != null, onClick = { chosen?.let(onAnswer) }) { Text(stringResource(R.string.wifi_ask_confirm)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.wifi_ask_later)) } },
+    )
+}
+
+private const val MAX_MATCHES = 8
+
+/** "José de Alencar" e "jose de alencar" viram o mesmo texto, para a busca. */
+private fun plainText(text: String): String =
+    java.text.Normalizer.normalize(text.trim(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()
 
 /** Abre o e-mail com o texto; `false` se não há app de e-mail. */
 private fun sendWifiEmail(context: Context, text: String): Boolean {

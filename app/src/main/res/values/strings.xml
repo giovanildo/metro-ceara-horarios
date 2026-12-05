@@ -402,6 +402,14 @@
     <string name="wifi_share_cancel">Cancelar</string>
     <string name="wifi_share_subject">Metrô Ceará: redes Wi-Fi das estações</string>
     <string name="wifi_share_no_email">Não encontrei um app de e-mail neste celular.</string>
+    <string name="wifi_ask_title">Em que estação você está?</string>
+    <string name="wifi_ask_text">O celular achou uma rede Wi-Fi do Metrofor que o app ainda não conhece. Se disser em que estação você está, o app aprende a reconhecer essa estação, e depois você pode mandar para melhorar o app para todo mundo.</string>
+    <string name="wifi_ask_field">Estação</string>
+    <string name="wifi_ask_confirm">Confirmar</string>
+    <string name="wifi_ask_later">Agora não</string>
+    <string name="wifi_ask_not_station">Não estou numa estação</string>
+    <string name="wifi_ask_never">Não perguntar mais</string>
+    <string name="wifi_ask_thanks">Obrigado! O app vai aprender o Wi-Fi de %1$s.</string>
     <string name="wifi_invite_title">Ajude a reconhecer as estações</string>
     <plurals name="wifi_invite_text">
         <item quantity="one">Seu celular aprendeu %d rede Wi-Fi nova do Metrofor. Quer mandar para o app reconhecer melhor as estações para todo mundo? Você vê o texto antes.</item>

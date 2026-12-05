@@ -94,4 +94,28 @@ class WifiLearningTest {
         assertEquals("Carlito Benevides", all.stationOf(listOf("aaaa1111" to -60)))
         assertEquals("Alto Alegre", all.stationOf(listOf("1a3bc748" to -60)))
     }
+
+    @Test
+    fun `pergunta a estação no máximo a cada 6 horas`() {
+        val s = WifiLearning.State()
+        assertTrue(s.askNow(listOf("eeee5555"), start))
+        val asked = s.onAsked(start)
+        assertFalse(asked.askNow(listOf("eeee5555"), start + 5 * 60 * min))
+        assertTrue(asked.askNow(listOf("eeee5555"), start + 6 * 60 * min))
+    }
+
+    @Test
+    fun `não estou numa estação cala aquelas redes e não perguntar mais cala todas`() {
+        val s = WifiLearning.State().onNotStation(listOf("eeee5555"))
+        assertFalse(s.askNow(listOf("eeee5555"), start))
+        assertTrue(s.askNow(listOf("eeee5555", "ffff6666"), start))
+        assertFalse(s.onAskNever().askNow(listOf("ffff6666"), start))
+    }
+
+    @Test
+    fun `a resposta anterior vira o palpite da próxima pergunta`() {
+        val s = WifiLearning.State().visits("Pirambu", "eeee5555", 2)
+        assertEquals("Pirambu", s.guess(listOf("eeee5555", "ffff6666")))
+        assertEquals(null, WifiLearning.State().guess(listOf("eeee5555")))
+    }
 }

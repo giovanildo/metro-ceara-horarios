@@ -47,6 +47,12 @@ object WifiLearning {
     /** O convite para enviar, na tela de chegada: no máximo um por semana, e para depois de 2 "Agora não". */
     const val INVITE_EVERY_MILLIS = 7L * 24 * 60 * 60 * 1000
     const val MAX_IGNORED = 2
+    /** Pergunta "Em que estação você está?": rede METROFOR desconhecida com sinal assim forte... */
+    const val ASK_MIN_LEVEL_DBM = -70
+    /** ...no máximo uma vez neste intervalo. */
+    const val ASK_EVERY_MILLIS = 6L * 60 * 60 * 1000
+    /** Com o GPS bom mais longe que isto de qualquer estação, a rede não é de estação: não pergunta. */
+    const val ASK_MAX_GPS_METERS = 300.0
 
     /** O nome das redes do Metrofor ("METROFOR", "METROFOR-WIFI", "METROFOR-2.4G"…). */
     fun isMetrofor(ssid: String?): Boolean = ssid?.trim()?.uppercase()?.startsWith("METROFOR") == true
@@ -63,6 +69,12 @@ object WifiLearning {
         val ignored: Int = 0,
         /** "Não perguntar mais" ou 2 "Agora não": o convite não volta (a pessoa ainda manda pelas Configurações). */
         val inviteOff: Boolean = false,
+        /** A última vez que perguntou em que estação a pessoa está. */
+        val lastAsk: Long = 0L,
+        /** "Não perguntar mais": a pergunta não volta (o convite de enviar é outra coisa). */
+        val askOff: Boolean = false,
+        /** Redes de quem respondeu "Não estou numa estação": não perguntam de novo. */
+        val notStation: Set<String> = emptySet(),
     ) {
         /** As redes [hashes] vistas agora em [station]. */
         fun observe(station: String, hashes: Collection<String>, nowMillis: Long): State {
@@ -103,6 +115,20 @@ object WifiLearning {
         /** Mostra o convite na chegada? */
         fun inviteNow(nowMillis: Long): Boolean =
             !inviteOff && toSend().isNotEmpty() && nowMillis - lastInvite >= INVITE_EVERY_MILLIS
+
+        /** Pergunta agora, com as redes METROFOR fortes e desconhecidas [unknown]? */
+        fun askNow(unknown: Collection<String>, nowMillis: Long): Boolean =
+            !askOff && unknown.any { it !in notStation } && nowMillis - lastAsk >= ASK_EVERY_MILLIS
+
+        /** A estação em que estas redes já foram vistas mais vezes: o palpite já escrito na pergunta. */
+        fun guess(hashes: Collection<String>): String? =
+            hashes.flatMap { seen[it].orEmpty().entries }
+                .groupBy({ it.key }, { it.value.visits }).mapValues { it.value.sum() }
+                .maxByOrNull { it.value }?.key
+
+        fun onAsked(nowMillis: Long) = copy(lastAsk = nowMillis)
+        fun onNotStation(hashes: Collection<String>) = copy(notStation = notStation + hashes)
+        fun onAskNever() = copy(askOff = true)
 
         fun markSent(hashes: Collection<String>) = copy(sent = sent + hashes, ignored = 0)
         fun onInviteShown(nowMillis: Long) = copy(lastInvite = nowMillis)
@@ -172,8 +198,11 @@ object WifiLearning {
         return id
     }
 
-    /** Esquece tudo o que aprendeu (Configurações → Limpar). O código do aparelho fica. */
-    fun clear(context: Context) = save(context, State())
+    /** Esquece as redes aprendidas (Configurações → Esquecer). As escolhas de não perguntar e o código do aparelho ficam. */
+    fun clear(context: Context) {
+        val old = load(context)
+        save(context, State(inviteOff = old.inviteOff, askOff = old.askOff, notStation = old.notStation))
+    }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -189,6 +218,9 @@ object WifiLearning {
         put("lastInvite", state.lastInvite)
         put("ignored", state.ignored)
         put("inviteOff", state.inviteOff)
+        put("lastAsk", state.lastAsk)
+        put("askOff", state.askOff)
+        put("notStation", JSONArray(state.notStation.toList()))
     }.toString()
 
     fun parse(json: String?): State {
@@ -204,6 +236,10 @@ object WifiLearning {
             }
         }.orEmpty()
         val sent = o.optJSONArray("sent")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }.orEmpty()
-        return State(seen, sent, o.optLong("lastInvite"), o.optInt("ignored"), o.optBoolean("inviteOff"))
+        val notStation = o.optJSONArray("notStation")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }.orEmpty()
+        return State(
+            seen, sent, o.optLong("lastInvite"), o.optInt("ignored"), o.optBoolean("inviteOff"),
+            o.optLong("lastAsk"), o.optBoolean("askOff"), notStation,
+        )
     }
 }
