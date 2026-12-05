@@ -105,7 +105,7 @@ fun WifiShareInviteCard(arrivalMillis: Long, simulated: Boolean) {
     }
     var dialog by remember { mutableStateOf(false) }
     if (!show) return
-    val count = remember { WifiLearning.load(context).toSend().size }
+    val count = remember { WifiLearning.load(context).toSend().values.toSet().size }
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         shape = RoundedCornerShape(20.dp),
@@ -221,14 +221,13 @@ fun WifiShareInviteDialog(station: String, onDone: () -> Unit) {
         WifiShareDialog(onDismiss = onDone)
         return
     }
-    val count = remember { WifiLearning.load(context).toSend().count { it.value == station }.coerceAtLeast(1) }
     AlertDialog(
         onDismissRequest = onDone,
         title = { Text(stringResource(R.string.wifi_invite_title)) },
         text = {
             Column {
                 Text(
-                    pluralStringResource(R.plurals.wifi_invite_station_text, count, station, count),
+                    stringResource(R.string.wifi_invite_station_text, station),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 TextButton(

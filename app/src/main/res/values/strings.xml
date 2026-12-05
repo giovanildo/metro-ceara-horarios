@@ -394,7 +394,7 @@
     <string name="settings_sensors_desc">O modo viagem e o modo alarme sempre usam a localização. Estes ajudam onde ela falha; desligue para comparar ou economizar bateria. Vale a partir da próxima viagem.</string>
     <string name="settings_station_wifi">Wi-Fi das estações</string>
     <string name="settings_wifi_learned">Redes aprendidas neste celular</string>
-    <string name="settings_wifi_learned_desc">No modo viagem, com o GPS na estação, o app aprende as redes Wi-Fi do Metrofor que ainda não conhecia. Aprendidas: %1$d · para enviar: %2$d.</string>
+    <string name="settings_wifi_learned_desc">Com o GPS na estação, o app aprende a reconhecê-la também pelo Wi-Fi. Aprendidas: %1$d · para enviar: %2$d.</string>
     <string name="settings_wifi_learned_clear">Esquecer</string>
     <string name="wifi_share_title">Enviar redes das estações</string>
     <string name="wifi_share_intro">Este é o texto que vai no e-mail. Uma rede só passa a valer para todo mundo quando 5 celulares diferentes mandam a mesma estação.</string>
@@ -403,7 +403,7 @@
     <string name="wifi_share_subject">Metrô Ceará: redes Wi-Fi das estações</string>
     <string name="wifi_share_no_email">Não encontrei um app de e-mail neste celular.</string>
     <string name="wifi_ask_title">Em que estação você está?</string>
-    <string name="wifi_ask_text">O celular achou uma rede Wi-Fi do Metrofor que o app ainda não conhece. Se disser em que estação você está, o app aprende a reconhecer essa estação, e depois você pode mandar para melhorar o app para todo mundo.</string>
+    <string name="wifi_ask_text">O app ainda não reconhece esta estação pelo Wi-Fi. Se disser em que estação você está, ele aprende a reconhecê-la neste celular.</string>
     <string name="wifi_ask_field">Estação</string>
     <string name="wifi_ask_confirm">Confirmar</string>
     <string name="wifi_ask_later">Agora não</string>
@@ -412,17 +412,14 @@
     <string name="wifi_ask_thanks">Obrigado! O app vai aprender o Wi-Fi de %1$s.</string>
     <string name="wifi_invite_title">Ajude a reconhecer as estações</string>
     <plurals name="wifi_invite_text">
-        <item quantity="one">Seu celular aprendeu %d rede Wi-Fi nova do Metrofor. Quer mandar para o app reconhecer melhor as estações para todo mundo? Você vê o texto antes.</item>
-        <item quantity="other">Seu celular aprendeu %d redes Wi-Fi novas do Metrofor. Quer mandar para o app reconhecer melhor as estações para todo mundo? Você vê o texto antes.</item>
+        <item quantity="one">Seu celular aprendeu a reconhecer pelo Wi-Fi %d estação que o app ainda não conhecia. Quer mandar para o app reconhecer melhor as estações para todo mundo? Você vê o texto antes.</item>
+        <item quantity="other">Seu celular aprendeu a reconhecer pelo Wi-Fi %d estações que o app ainda não conhecia. Quer mandar para o app reconhecer melhor as estações para todo mundo? Você vê o texto antes.</item>
     </plurals>
-    <plurals name="wifi_invite_station_text">
-        <item quantity="one">Você está em %1$s, e o celular achou %2$d rede Wi-Fi do Metrofor que o app ainda não conhece. Quer mandar para o app reconhecer essa estação para todo mundo? Você vê o texto antes.</item>
-        <item quantity="other">Você está em %1$s, e o celular achou %2$d redes Wi-Fi do Metrofor que o app ainda não conhece. Quer mandar para o app reconhecer essa estação para todo mundo? Você vê o texto antes.</item>
-    </plurals>
+    <string name="wifi_invite_station_text">Você está em %1$s, e o celular aprendeu a reconhecer essa estação pelo Wi-Fi. Quer mandar para o app reconhecê-la para todo mundo? Você vê o texto antes.</string>
     <string name="wifi_invite_see">Ver e enviar</string>
     <string name="wifi_invite_later">Agora não</string>
     <string name="wifi_invite_never">Não perguntar mais</string>
-    <string name="settings_station_wifi_desc">Reconhece a estação pelas redes Wi-Fi do Metrofor: mostra na tela inicial e no widget a estação onde você está, libera o modo viagem quando você já está na estação e acompanha o caminho, inclusive no túnel do Centro, onde o GPS não pega. Só procura as redes; não se conecta a nenhuma.</string>
+    <string name="settings_station_wifi_desc">Reconhece pelo Wi-Fi a estação onde você está: mostra na tela inicial e no widget a estação onde você está, libera o modo viagem quando você já está na estação e acompanha o caminho, inclusive no túnel do Centro, onde o GPS não pega. Só procura as redes; não se conecta a nenhuma.</string>
     <string name="settings_motion">Movimento do celular</string>
     <string name="settings_motion_desc">No modo alarme, percebe pelo balanço do celular a hora em que o metrô saiu.</string>
     <string name="settings_section_gps">Localização</string>
