@@ -2107,11 +2107,29 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
   [`data/StationWifi.kt`](app/src/main/java/io/github/giova/metroceara/data/StationWifi.kt)
   escolhe a rede mais forte da tabela (≥ −90 dBm); o `RadioRecorder` reconhece a
   cada busca (evento `wifi_station`), também com "Torres e redes" desligado; e
-  `TripEstimator.onWifiStation` trata a estação como o GPS numa estação: só para a
-  frente, até 3 adiante, atraso pela chegada − 15 s (a rede aparece logo depois de
-  o metrô parar), "pelo Wi-Fi da estação" por 1 min, e sem o adiantamento de 1,5
-  min do túnel quando o Wi-Fi foi visto há pouco. Nas viagens de 04/12 as mesmas
-  redes voltaram nas mesmas estações, inclusive no túnel.
+  `TripEstimator.onWifiStation` trata a estação como o GPS numa estação: para a
+  frente até 3 adiante, atraso pela chegada − 15 s (a rede aparece uns 15 s depois
+  de o metrô entrar nos 300 m da estação), "pelo Wi-Fi da estação" por 1 min, e sem
+  o adiantamento de 1,5 min do túnel quando o Wi-Fi foi visto há pouco. Nas viagens
+  de 04/12 as mesmas redes voltaram nas mesmas estações, inclusive no túnel.
+- **Wi-Fi como padrão onde há rede** (05/12/2026): em 8 viagens (02/12, que fez a
+  tabela, e 27/11 e 04/12, que ela nunca viu), 651 leituras com estação e nenhuma
+  errada; em nenhuma o Wi-Fi voltou de estação ou trocou a ordem; todas as
+  estações do meio do caminho com rede foram reconhecidas; a rede aparece 11 a 18 s
+  antes de o metrô parar e some com a saída. Por isso, onde a estação tem rede, é o
+  Wi-Fi que diz onde o metrô está:
+  - com a rede aparecendo (até 15 s depois da última leitura), a **grade não passa**
+    da estação dele; parado além de 1,5 min com ela à vista, o atraso cresce;
+  - a **posição pela rede de celular** não muda a estação com o Wi-Fi visto há
+    menos de 1 min, e o GPS de satélite também não a faz voltar;
+  - se a grade passou à frente (metrô parado fora do horário, sem GPS), **duas
+    leituras seguidas** (até 30 s uma da outra) de uma estação para trás trazem a
+    viagem de volta para ela, com o atraso de quem ainda está lá;
+  - o **GPS de satélite continua andando para a frente**: ele vê a estação uns
+    15 s antes do Wi-Fi, e o aviso de descida tem de vir cedo.
+  Reproduzidas as 4 viagens com GPS ou Wi-Fi, a chegada ao destino ficou igual à
+  de antes, e as estações do meio passaram a aparecer quando o metrô deixa a
+  anterior (antes a grade as mostrava até 40 s antes, com o metrô ainda parado).
 - **Modo alarme** (03/12/2026): o aviso antes de descer, sem acompanhar a viagem
   (ver "Modo alarme" acima). Ele também usa o Wi-Fi do Metrofor para perceber a
   partida.

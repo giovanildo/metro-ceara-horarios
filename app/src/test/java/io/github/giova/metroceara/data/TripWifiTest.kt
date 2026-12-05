@@ -48,7 +48,7 @@ class TripWifiTest {
     }
 
     @Test
-    fun `Wi-Fi nunca volta estacao nem pula longe demais`() {
+    fun `uma leitura solta para tras nao volta, nem pula longe demais`() {
         val estimator = TripEstimator(plan)
         estimator.onWifiStation("Couto Fernandes", 1148.25)
         estimator.onWifiStation("Parangaba", 1148.5) // rede que ainda chega de trás
@@ -57,6 +57,69 @@ class TripWifiTest {
         far.onWifiStation("Parangaba", 1144.25)
         far.onWifiStation("Benfica", 1145.0) // 5 estações adiante: não confia
         assertEquals(0, far.progress(1145.0).index)
+    }
+
+    @Test
+    fun `grade passou a frente e duas leituras do Wi-Fi trazem a viagem de volta`() {
+        val estimator = TripEstimator(plan)
+        estimator.onWifiStation("Couto Fernandes", 1148.25) // no horário
+        // Sem GPS nem rede, a grade anda sozinha até Padre Cícero (19:11).
+        assertEquals(4, estimator.progress(1152.0).index)
+        // O metrô parou: às 19:12 a rede de Couto Fernandes ainda está lá.
+        estimator.onWifiStation("Couto Fernandes", 1152.0)
+        assertEquals("uma leitura só não volta", 4, estimator.progress(1152.0).index)
+        estimator.onWifiStation("Couto Fernandes", 1152.1)
+        val progress = estimator.progress(1152.1)
+        assertEquals(2, progress.index)
+        assertEquals(TripFix.WIFI, progress.fix)
+        // Ainda em Couto (19:08) às 19:12:06, menos 1,5 min de plataforma.
+        assertEquals(2.6, progress.delayMinutes, 0.01)
+        assertEquals(stops.last().scheduled + 2.6, progress.arrivalMinutes, 0.01)
+    }
+
+    @Test
+    fun `leituras para tras espacadas demais nao voltam`() {
+        val estimator = TripEstimator(plan)
+        estimator.onWifiStation("Couto Fernandes", 1148.25)
+        estimator.progress(1152.0)
+        estimator.onWifiStation("Couto Fernandes", 1152.0)
+        estimator.onWifiStation("Couto Fernandes", 1153.0)
+        assertEquals(4, estimator.progress(1153.0).index)
+    }
+
+    @Test
+    fun `com a rede da estacao aparecendo a grade nao passa dela`() {
+        val estimator = TripEstimator(plan)
+        // Metrô parado em Couto Fernandes de 19:08 a 19:11, rede a cada ~6 s.
+        var t = 1148.25
+        while (t <= 1151.0) {
+            estimator.onWifiStation("Couto Fernandes", t)
+            assertEquals(2, estimator.progress(t).index)
+            t += 0.1
+        }
+        // Parado ~3 min: o atraso acompanha a última leitura (menos 1,5 min de plataforma).
+        assertEquals(1.45, estimator.progress(1151.0).delayMinutes, 0.06)
+    }
+
+    @Test
+    fun `posicao pela rede de celular nao contradiz o Wi-Fi`() {
+        val estimator = TripEstimator(plan)
+        estimator.onWifiStation("Couto Fernandes", 1148.25)
+        val next = stops[3]
+        estimator.onLocation(next.lat, next.lon, 100f, 1148.4, fromNetwork = true)
+        assertEquals(2, estimator.progress(1148.4).index)
+    }
+
+    @Test
+    fun `satelite continua avisando a proxima estacao antes do Wi-Fi`() {
+        val estimator = TripEstimator(plan)
+        estimator.onWifiStation("Couto Fernandes", 1148.25)
+        val next = stops[3]
+        estimator.onLocation(next.lat, next.lon, 8f, 1149.8)
+        estimator.onLocation(next.lat, next.lon, 8f, 1149.9)
+        val progress = estimator.progress(1149.9)
+        assertEquals(3, progress.index)
+        assertEquals(TripFix.GPS, progress.fix)
     }
 
     @Test
