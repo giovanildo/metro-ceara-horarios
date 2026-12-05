@@ -2177,6 +2177,53 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
   Reproduzidas as 4 viagens com GPS ou Wi-Fi, a chegada ao destino ficou igual à
   de antes, e as estações do meio passaram a aparecer quando o metrô deixa a
   anterior (antes a grade as mostrava até 40 s antes, com o metrô ainda parado).
+- **Aprender as redes que faltam** (05/12/2026,
+  [`data/WifiLearning.kt`](app/src/main/java/io/github/giova/metroceara/data/WifiLearning.kt)):
+  nos dias de teste apareceram ~22 redes METROFOR fortes fora da tabela, e as pontas
+  (Carlito na origem, Couto, Chico da Silva) falhavam. Duas partes:
+  - **No celular, sem enviar nada.** No modo viagem, com o **GPS de satélite**
+    (provedor `gps`, ≤ 30 m, posição de até 10 s) a até 100 m de uma estação do
+    trajeto, as redes com nome **METROFOR…** e sinal ≥ −75 dBm vistas até 15 s
+    depois, que a tabela do APK e a do `regras.json` não têm, são anotadas como
+    dessa estação (`RadioRecorder.onMetrofor` → `TripService.learnWifi`). Uma rede
+    passa a valer neste celular com **2 visitas** à mesma estação (buscas a menos de
+    20 min uma da outra são a mesma visita) e nenhuma outra estação com metade
+    disso ou mais. `StationWifi.load` soma as aprendidas em tudo que usa a tabela
+    (modo viagem, modo alarme, tela inicial, widget). Até 300 redes guardadas;
+    segue a chave Wi-Fi das estações. Evento `wifi_learn` no registro de testes.
+  - **Para todo mundo, se a pessoa quiser.** Na **tela de chegada** do modo viagem,
+    com redes aprendidas ainda não enviadas, o convite "Ajude a reconhecer as
+    estações" (no máximo 1 por semana; para depois de 2 "Agora não" ou um "Não
+    perguntar mais"). **Ver e enviar** mostra o texto inteiro, como vai no e-mail;
+    o mesmo em Configurações → Sensores da viagem → **Redes aprendidas neste
+    celular** (com Esquecer). O texto:
+
+    ```
+    Redes Wi-Fi das estações que o meu celular aprendeu no Metrô Ceará, para melhorar o reconhecimento da estação.
+
+    • Carlito Benevides: 1 rede
+    • Couto Fernandes: 2 redes
+
+    Vai só o código de cada rede (um resumo que não revela o endereço dela) e a estação. Nada de localização, horário ou outras redes.
+
+    --- redes-wifi v1 ---
+    versao 1.137
+    aparelho 7f3a91c2
+    aaaa1111 | Carlito Benevides
+    bbbb2222 | Couto Fernandes
+    dddd4444 | Couto Fernandes
+    --- fim ---
+    ```
+
+    O "aparelho" é sorteado na instalação (4 bytes aleatórios), só para contar
+    aparelhos diferentes. Ao tocar em Enviar, as redes contam como enviadas.
+  - **Do lado do desenvolvedor:** salvar os e-mails (texto ou .eml) numa pasta e
+    rodar `python3 tools/wifi_aprendidas.py PASTA` (ou `-` e colar). Ele soma os
+    envios em `tools/wifi_envios.json` (aparelho → rede → estação) e põe no bloco
+    `wifi_estacoes` do `regras.json` só as redes que **5 aparelhos diferentes**
+    mandaram com a mesma estação, sem outra estação com metade disso ou mais. O
+    espelho publica o `regras.json` e os celulares recebem sem versão nova
+    (`Regras.wifiStations`).
 - **Modo alarme** (03/12/2026): o aviso antes de descer, sem acompanhar a viagem
   (ver "Modo alarme" acima). Ele também usa o Wi-Fi do Metrofor para perceber a
   partida.
