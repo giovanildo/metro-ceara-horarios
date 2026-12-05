@@ -1,0 +1,2 @@
+• O aviso de descida do modo viagem agora usa um som curto e uma vibração leve, no lugar do toque de alarme.
+• O modo viagem aparece como experimental: ele ainda está em teste e pode errar a estação de vez em quando.
