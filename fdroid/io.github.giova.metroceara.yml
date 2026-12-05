@@ -260,8 +260,14 @@ Builds:
     subdir: app
     gradle:
       - yes
+  - versionName: '1.137'
+    versionCode: 138
+    commit: v1.137
+    subdir: app
+    gradle:
+      - yes
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: '1.136'
-CurrentVersionCode: 137
+CurrentVersion: '1.137'
+CurrentVersionCode: 138

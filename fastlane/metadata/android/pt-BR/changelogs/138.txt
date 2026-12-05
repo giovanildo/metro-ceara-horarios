@@ -1,0 +1,2 @@
+• Wi-Fi das estações: no modo viagem, o app aprende as redes Wi-Fi do Metrofor que ainda não conhecia e passa a reconhecer melhor a estação onde você está. Isso fica no seu celular.
+• Se quiser, você pode mandar essas redes para o app melhorar para todo mundo. Você vê o texto antes de enviar, e uma rede só passa a valer para todos depois que 5 celulares diferentes mandam a mesma estação.
