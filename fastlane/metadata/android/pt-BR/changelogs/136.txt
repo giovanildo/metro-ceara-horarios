@@ -1,2 +1,1 @@
 • Modo alarme ("Avisar antes de descer"): agora você escolhe o som do aviso em Configurações. "Discreto", o novo padrão, faz um som curto e vibra de leve. "Só vibrar" não faz som. "Alarme" toca o alarme do celular, para quem costuma cochilar no caminho.
-• Modo viagem: o aviso para descer também ficou discreto, com um som curto no lugar do toque de alarme.
