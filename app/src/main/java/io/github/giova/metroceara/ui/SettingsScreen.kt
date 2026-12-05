@@ -25,11 +25,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -42,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import io.github.giova.metroceara.R
 import io.github.giova.metroceara.data.formatGap
 import io.github.giova.metroceara.data.AppSettings
+import io.github.giova.metroceara.data.WifiLearning
 import io.github.giova.metroceara.data.Mobility
 import io.github.giova.metroceara.data.TripLog
 import kotlin.math.roundToInt
@@ -225,6 +228,8 @@ fun SettingsScreen(
                 description = R.string.settings_station_wifi_desc,
                 checked = settings.useStationWifi,
             ) { onChange(settings.copy(useStationWifi = it)) }
+            // Redes aprendidas (05/12/2026): quantas, enviar (com o texto à vista) e esquecer.
+            LearnedWifiRow()
             SettingSwitch(
                 title = R.string.settings_motion,
                 description = R.string.settings_motion_desc,
@@ -559,3 +564,31 @@ private fun formatSeconds(seconds: Int): String = when {
     seconds % 60 == 0 -> "${seconds / 60} min"
     else -> "${seconds / 60} min ${seconds % 60} s"
 }
+
+/** "Redes aprendidas neste celular: 4 · 2 para enviar", com Ver e enviar e Esquecer ([WifiLearning]). */
+@Composable
+private fun LearnedWifiRow() {
+    val context = LocalContext.current
+    var version by remember { mutableIntStateOf(0) }
+    val state = remember(version) { WifiLearning.load(context) }
+    val learned = state.learned().size
+    val toSend = state.toSend().size
+    var dialog by remember { mutableStateOf(false) }
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(stringResource(R.string.settings_wifi_learned), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = stringResource(R.string.settings_wifi_learned_desc, learned, toSend),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+            TextButton(enabled = toSend > 0, onClick = { dialog = true }) { Text(stringResource(R.string.wifi_invite_see)) }
+            TextButton(enabled = state.seen.isNotEmpty(), onClick = {
+                WifiLearning.clear(context)
+                version++
+            }) { Text(stringResource(R.string.settings_wifi_learned_clear)) }
+        }
+    }
+    if (dialog) WifiShareDialog(onDismiss = { dialog = false; version++ })
+}
+

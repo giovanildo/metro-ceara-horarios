@@ -667,6 +667,7 @@ fun TripArrivalScreen(arrival: TripArrival, lineColorHex: String, onDone: () -> 
             ArrivalLine(stringResource(R.string.trip_arrival_duration), stringResource(R.string.trip_arrival_minutes, arrival.durationMinutes))
             ArrivalLine(stringResource(R.string.trip_arrival_stations), arrival.stations.toString())
             ReviewInviteCard(arrival)
+            WifiShareInviteCard(arrival.atMillis, arrival.simulated)
             Spacer(Modifier.height(32.dp))
             Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.trip_arrival_done)) }
             Spacer(Modifier.height(24.dp))

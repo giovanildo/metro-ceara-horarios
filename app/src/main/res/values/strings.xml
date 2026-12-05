@@ -393,6 +393,23 @@
     <string name="settings_section_sensors">Sensores da viagem</string>
     <string name="settings_sensors_desc">O modo viagem e o modo alarme sempre usam a localização. Estes ajudam onde ela falha; desligue para comparar ou economizar bateria. Vale a partir da próxima viagem.</string>
     <string name="settings_station_wifi">Wi-Fi das estações</string>
+    <string name="settings_wifi_learned">Redes aprendidas neste celular</string>
+    <string name="settings_wifi_learned_desc">No modo viagem, com o GPS na estação, o app aprende as redes Wi-Fi do Metrofor que ainda não conhecia. Aprendidas: %1$d · para enviar: %2$d.</string>
+    <string name="settings_wifi_learned_clear">Esquecer</string>
+    <string name="wifi_share_title">Enviar redes das estações</string>
+    <string name="wifi_share_intro">Este é o texto que vai no e-mail. Uma rede só passa a valer para todo mundo quando 5 celulares diferentes mandam a mesma estação.</string>
+    <string name="wifi_share_send">Enviar por e-mail</string>
+    <string name="wifi_share_cancel">Cancelar</string>
+    <string name="wifi_share_subject">Metrô Ceará: redes Wi-Fi das estações</string>
+    <string name="wifi_share_no_email">Não encontrei um app de e-mail neste celular.</string>
+    <string name="wifi_invite_title">Ajude a reconhecer as estações</string>
+    <plurals name="wifi_invite_text">
+        <item quantity="one">Seu celular aprendeu %d rede Wi-Fi nova do Metrofor. Quer mandar para o app reconhecer melhor as estações para todo mundo? Você vê o texto antes.</item>
+        <item quantity="other">Seu celular aprendeu %d redes Wi-Fi novas do Metrofor. Quer mandar para o app reconhecer melhor as estações para todo mundo? Você vê o texto antes.</item>
+    </plurals>
+    <string name="wifi_invite_see">Ver e enviar</string>
+    <string name="wifi_invite_later">Agora não</string>
+    <string name="wifi_invite_never">Não perguntar mais</string>
     <string name="settings_station_wifi_desc">Reconhece a estação pelas redes Wi-Fi do Metrofor: mostra na tela inicial e no widget a estação onde você está, libera o modo viagem quando você já está na estação e acompanha o caminho, inclusive no túnel do Centro, onde o GPS não pega. Só procura as redes; não se conecta a nenhuma.</string>
     <string name="settings_motion">Movimento do celular</string>
     <string name="settings_motion_desc">No modo alarme, percebe pelo balanço do celular a hora em que o metrô saiu.</string>
