@@ -1,0 +1,31 @@
+name: Lembrete de sábado
+
+# Todo sábado às 9h de Fortaleza (12:00 UTC): abre uma issue lembrando de
+# ver as estatísticas do Play Console e de lançar a versão nova do app.
+on:
+  schedule:
+    - cron: "0 12 * * 6"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  lembrete:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Abrir a issue do sábado
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          DATA=$(TZ=America/Fortaleza date +%d/%m/%Y)
+          gh issue create \
+            --title "Sábado $DATA: estatísticas e versão nova" \
+            --assignee "${{ github.repository_owner }}" \
+            --body "Lembrete semanal:
+
+          - [ ] Ver as estatísticas no Play Console (aquisições, ativos, ativos ÷ instalados). Se passou de **500 usuários**, retomar a ideia dos avisos entre passageiros.
+          - [ ] Lançar a versão nova do app (no máximo 1 envio por semana na Play; enviar só a mais nova).
+
+          Feche esta issue quando terminar."
