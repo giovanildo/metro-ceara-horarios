@@ -225,7 +225,8 @@ private fun RailHeader(
             val lines = (plan.journey?.legs?.map { it.routeName }?.distinct() ?: listOf(plan.routeName))
                 .joinToString(stringResource(R.string.trip_rail_then))
             Text(
-                text = if (plan.simulated) stringResource(R.string.trip_sim) + " · " + lines else lines,
+                text = (if (plan.simulated) stringResource(R.string.trip_sim) + " · " + lines else lines) +
+                    " · " + stringResource(R.string.trip_experimental),
                 style = MaterialTheme.typography.bodySmall,
                 color = muted,
             )

@@ -207,7 +207,7 @@
     <string name="option_transfer_many">%1$d: %2$s</string>
     <string name="journey_swap">Inverter ida e volta</string>
     <string name="journey_start">Iniciar modo viagem</string>
-    <string name="journey_trip_hint">Guarde o celular: ele avisa antes da sua estação, mesmo com a tela desligada.</string>
+    <string name="journey_trip_hint">Experimental, ainda em teste. Guarde o celular: ele avisa antes da sua estação, mesmo com a tela desligada.</string>
     <string name="journey_reminder">Avisar a hora de sair</string>
     <string name="journey_trip_when_near">O modo viagem aparece quando você estiver perto de %1$s.</string>
     <string name="journey_reminder_marked">🔔 Aviso às %1$s (toque para tirar)</string>
@@ -299,6 +299,8 @@
         <item quantity="other">%1$d estações</item>
     </plurals>
     <string name="trip_stop">Encerrar viagem</string>
+    <!-- Junto das linhas, no topo do modo viagem: "Linha Sul · experimental". -->
+    <string name="trip_experimental">experimental</string>
     <!-- Modo alarme (03/12/2026): sem acompanhar a viagem, avisa antes de descer. -->
     <string name="journey_alarm">Avisar antes de descer em %1$s</string>
     <string name="journey_alarm_hint">Sem acompanhar a viagem: o app percebe a partida do metrô, desliga os sensores e avisa antes de você descer.</string>

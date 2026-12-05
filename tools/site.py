@@ -1271,12 +1271,12 @@ def pagina_conheca_app(d):
                  f'<p>{esc(texto)}</p><span class="onde">{esc(onde)}</span></div></article>')
     h.append("</section>")
     h.append(f'<aside class="chamada"><div><h2>Experimente agora</h2><p>A <strong>versão lite</strong> abre no navegador, em qualquer celular '
-             f'(iPhone também). O <strong>app para Android</strong> tem tudo, com o modo viagem e o widget.</p></div>'
+             f'(iPhone também). O <strong>app para Android</strong> tem tudo, com o modo viagem (experimental) e o widget.</p></div>'
              f'<p class="acoes"><a class="botao" href="{raiz}app/">▶ Abrir a versão lite</a>'
              f'<a class="botao vazado-escuro" href="{raiz}play/?de=conheca-o-app">App para Android</a></p></aside>')
     h.append("</main>")
     return pagina(d, caminho="conheca-o-app/", titulo="Conheça o app Metrô Ceará: o que ele faz além do horário",
-                  descricao="Casa e Trabalho, modo viagem que avisa antes da sua estação, avisar alguém, hora de sair, widget, bike no metrô, "
+                  descricao="Casa e Trabalho, modo viagem (experimental) que avisa antes da sua estação, avisar alguém, hora de sair, widget, bike no metrô, "
                             "dias especiais e Nina: o que o app de horários do metrô e VLT do Ceará faz.",
                   corpo="\n".join(h))
 
@@ -1327,7 +1327,7 @@ def surpresas(d):
 
 def chamada_app(raiz):
     return (f'<aside class="chamada"><div><h2>Leve no bolso</h2><p>Na <strong>versão lite</strong>, a próxima partida da estação mais perto, '
-            f'em qualquer celular, sem instalar. No <strong>app para Android</strong>, o modo viagem avisa antes da sua estação.</p></div>'
+            f'em qualquer celular, sem instalar. No <strong>app para Android</strong>, o modo viagem (experimental) avisa antes da sua estação.</p></div>'
             f'<p class="acoes"><a class="botao" href="{raiz}app/">Abrir a versão lite</a><a class="botao vazado-escuro" href="{raiz}#baixar">App para Android</a></p></aside>')
 
 
@@ -1629,7 +1629,7 @@ def pagina_faq(d):
         ("instalar", "Precisa instalar? Funciona sem internet e no iPhone?",
          f'<p>Para ver os horários, não precisa instalar nada. A <a href="{raiz}app/">versão lite</a> abre no navegador de qualquer celular, '
          "iPhone também, e pode ficar com um ícone na tela inicial. Depois de aberta uma vez, ela funciona sem internet, com os últimos horários guardados.</p>"
-         f'<p>O <a href="{raiz}#baixar">app para Android</a> acrescenta o modo viagem, que avisa antes da sua estação mesmo com a tela desligada. '
+         f'<p>O <a href="{raiz}#baixar">app para Android</a> acrescenta o modo viagem (experimental), que avisa antes da sua estação mesmo com a tela desligada. '
          "Ele é grátis e está na Play Store.</p>"
          + (f"<p>Em {esc(juntar(subterraneas))}, que são estações subterrâneas, o sinal do celular costuma falhar. "
             "Leve dinheiro ou deixe o Pix aberto antes de descer.</p>" if subterraneas else ""),
