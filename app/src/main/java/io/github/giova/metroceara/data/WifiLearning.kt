@@ -121,8 +121,12 @@ object WifiLearning {
             byStation.filterValues { it.sure > 0 }.keys.singleOrNull()?.let { hash to it }
         }.toMap()
 
-        /** O que vai no próximo envio: as aprendidas e as confirmadas pelo GPS, menos as já enviadas. */
-        fun toSend(): Map<String, String> = (confirmed() + learned()).filterKeys { it !in sent }
+        /**
+         * O que vai no próximo envio: só as confirmadas pelo GPS numa estação, menos as
+         * já enviadas. As que vieram só da resposta da pessoa valem neste celular, mas não
+         * saem dele: um roteador com o nome certo, em casa, nunca chega aos outros.
+         */
+        fun toSend(): Map<String, String> = confirmed().filterKeys { it !in sent }
 
         /** Mostra o convite na chegada? */
         fun inviteNow(nowMillis: Long): Boolean =

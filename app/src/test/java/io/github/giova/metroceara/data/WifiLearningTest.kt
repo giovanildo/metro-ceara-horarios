@@ -50,8 +50,8 @@ class WifiLearningTest {
 
     @Test
     fun `a enviada não volta no próximo texto e o convite some`() {
-        val learned = WifiLearning.State().visits("Carlito Benevides", "aaaa1111", 5)
-        assertTrue(learned.inviteNow(start + 4 * day))
+        val learned = WifiLearning.State().observe("Carlito Benevides", listOf("aaaa1111"), start, sure = true)
+        assertTrue(learned.inviteNow(start))
         val sent = learned.markSent(learned.toSend().keys)
         assertTrue(sent.toSend().isEmpty())
         assertFalse(sent.inviteNow(start + 30 * day))
@@ -59,7 +59,7 @@ class WifiLearningTest {
 
     @Test
     fun `convite no máximo uma vez por semana e para depois de dois agora não`() {
-        val learned = WifiLearning.State().visits("Couto Fernandes", "bbbb2222", 5)
+        val learned = WifiLearning.State().observe("Couto Fernandes", listOf("bbbb2222"), start + 4 * day, sure = true)
         val shown = learned.onInviteShown(start + 4 * day).onLater()
         assertFalse(shown.inviteNow(start + 7 * day))
         assertTrue(shown.inviteNow(start + 12 * day))
@@ -128,8 +128,9 @@ class WifiLearningTest {
     }
 
     @Test
-    fun `resposta da pessoa sozinha só vai no envio com 5 visitas`() {
-        val s = WifiLearning.State().visits("Pirambu", "eeee5555", 1)
+    fun `resposta da pessoa vale no celular mas nunca vai no envio`() {
+        val s = WifiLearning.State().visits("Pirambu", "eeee5555", 5)
+        assertEquals(mapOf("eeee5555" to "Pirambu"), s.learned())
         assertTrue(s.toSend().isEmpty())
     }
 
