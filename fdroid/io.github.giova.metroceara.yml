@@ -230,9 +230,9 @@ Builds:
     subdir: app
     gradle:
       - yes
-  - versionName: '1.133'
+  - versionName: '1.132'
     versionCode: 133
-    commit: v1.133
+    commit: v1.132
     subdir: app
     gradle:
       - yes
