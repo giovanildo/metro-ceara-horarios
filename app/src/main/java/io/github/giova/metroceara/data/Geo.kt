@@ -72,3 +72,10 @@ fun List<BikeStation>.nearestBikeTo(
     map { it to distanceMeters(lat, lon, it.lat, it.lon) }
         .filter { (_, distance) -> distance <= maxMeters }
         .minByOrNull { (_, distance) -> distance }
+
+/**
+ * A estação de nome [wifiName] (como na tabela do Wi-Fi, sem " - AE"/" - NE"):
+ * onde a pessoa está quando o celular vê a rede dela. `null` se não está na grade.
+ */
+fun List<Station>.byWifiName(wifiName: String): Station? =
+    firstOrNull { JourneyPlanner.plainName(it.stopName) == wifiName }

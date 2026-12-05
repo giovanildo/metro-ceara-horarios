@@ -21,6 +21,7 @@
     <string name="home_locating">Procurando sua localização…</string>
     <string name="home_distance">%1$s em linha reta, sem contar ruas nem trânsito</string>
     <string name="distance_straight">%1$s em linha reta</string>
+    <string name="home_by_wifi">Pelo Wi-Fi da estação</string>
     <string name="home_your_station">Sua estação</string>
     <string name="home_denied">Sem permissão de localização. Você ainda pode abrir uma estação e tocar na estrela para fixá-la aqui.</string>
     <string name="home_no_fix">Não consegui obter sua localização. Tente de novo em um lugar aberto, ou fixe uma estação pela estrela.</string>

@@ -31,7 +31,7 @@ sealed interface HomeStation {
 
     data object Locating : HomeStation
 
-    /** Achada por GPS; guarda também onde a pessoa estava. */
+    /** Achada por GPS ou pelo Wi-Fi da estação; guarda também onde a pessoa estava. */
     data class Nearby(
         val station: Station,
         val distanceMeters: Double,
@@ -39,6 +39,11 @@ sealed interface HomeStation {
         val userLon: Double,
         /** As estações mais próximas das outras linhas, a até 3 km. */
         val others: List<Pair<Station, Double>> = emptyList(),
+        /**
+         * Veio do Wi-Fi do Metrofor (05/12/2026): a pessoa está dentro da estação,
+         * mesmo onde o GPS some (subterrâneas). A posição é a da própria estação.
+         */
+        val byWifi: Boolean = false,
     ) : HomeStation
 
     /** Escolhida à mão pela pessoa. */

@@ -32,6 +32,21 @@ class WifiHere(context: Context) {
             .toSet()
     }
 
+    /**
+     * A estação de sinal mais forte entre as vistas há até [maxAgeSeconds]: onde a
+     * pessoa está, para a tela inicial e o widget. Duas estações coladas (no túnel
+     * são ~600 m) podem aparecer juntas; a mais forte é a de perto.
+     */
+    fun strongest(table: StationWifi, maxAgeSeconds: Long = MAX_AGE_SECONDS): String? {
+        val results = runCatching { wifi?.scanResults.orEmpty() }.getOrDefault(emptyList())
+        val nowMicros = SystemClock.elapsedRealtimeNanos() / 1000L
+        return results
+            .filter { (nowMicros - it.timestamp) / 1_000_000L <= maxAgeSeconds }
+            .mapNotNull { r -> table.stationOf(listOf(StationWifi.hash(r.BSSID.orEmpty()) to r.level))?.let { it to r.level } }
+            .maxByOrNull { it.second }
+            ?.first
+    }
+
     /** Pede uma busca nova; recusada pelo limite do Android, nada acontece. */
     fun requestScan() {
         @Suppress("DEPRECATION")

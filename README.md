@@ -68,6 +68,20 @@ estação em destaque pode vir de duas fontes:
   ([`data/HomeFix.kt`](app/src/main/java/io/github/giova/metroceara/data/HomeFix.kt)).
   Os registros de campo mostravam a rede, com 600 m ou mais de incerteza, tomando o
   lugar de uma posição de 5 m, e a distância pulava de 1,5 km para 765 m.
+  **O Wi-Fi da estação vem antes do GPS** (05/12/2026): se o celular vê a rede
+  Wi-Fi do Metrofor de uma estação, a pessoa está nela. A estação aparece na hora
+  com "Você está aqui" e "Pelo Wi-Fi da estação" no lugar da distância, também
+  nas subterrâneas (Benfica, São Benedito, José de Alencar, Chico da Silva),
+  onde o GPS some. Com o app na tela e a estação vindo da posição (não a
+  fixada), ele pede uma busca de redes ao abrir e depois só lê, a cada 10 s, o
+  que o Android já buscou (de graça; `WifiHere.strongest`, a rede mais forte
+  quando duas estações coladas aparecem). Enquanto o Wi-Fi foi visto há até
+  1 min (`HOME_WIFI_HOLD_MILLIS`), o GPS não troca a estação; ao sair, a rede
+  some e o GPS volta. Como Sua ida e volta, "Para onde você vai?" e a distância
+  até a partida saem dessa estação, melhoram juntos. Só as 18 estações da Linha
+  Sul com rede na tabela; segue a chave **Wi-Fi das estações** (Configurações →
+  Sensores da viagem). Eventos `home_wifi` e `home_gps_skip` com `kept=wifi` no
+  registro de testes.
 - **Uma estação fixada à mão**, pela estrela na tela de partidas. Não exige
   permissão nenhuma, e ganha da localização quando existe, porque é uma escolha
   explícita.

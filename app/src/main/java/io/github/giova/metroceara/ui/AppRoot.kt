@@ -85,6 +85,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -115,6 +116,7 @@ import io.github.giova.metroceara.data.Station
 import io.github.giova.metroceara.data.nearestBikeTo
 import io.github.giova.metroceara.data.SettingsStore
 import io.github.giova.metroceara.data.nearestStations
+import io.github.giova.metroceara.data.byWifiName
 import io.github.giova.metroceara.data.CommuteKind
 import io.github.giova.metroceara.data.CommuteSchedule
 import io.github.giova.metroceara.data.CommuteStore
@@ -147,6 +149,8 @@ private const val HOME_GPS_MIN_METERS = 30f
 private const val USER_POSITION_MAX_AGE_MILLIS = 10L * 60 * 1000
 /** Com o Planeje sua viagem aberto, de quanto em quanto lê as redes já buscadas pelo Android (grátis). */
 private const val WIFI_HERE_READ_MILLIS = 10_000L
+/** Por quanto tempo o Wi-Fi da estação, depois de visto, segura o GPS na tela inicial. */
+private const val HOME_WIFI_HOLD_MILLIS = 60_000L
 
 /** Andando a uns 4,5 km/h, para contar a caminhada até a estação de partida do roteiro. */
 private const val WALK_METERS_PER_MINUTE = 75.0
@@ -301,6 +305,25 @@ fun AppRoot() {
     // A posição que está na tela, para uma menos precisa não tomar o lugar dela.
     var shownFix by remember { mutableStateOf<ShownFix?>(null) }
 
+    // Wi-Fi do Metrofor (tabela das redes de cada estação) e o leitor das redes vistas.
+    val wifiTable by produceState<StationWifi?>(null) { value = withContext(Dispatchers.IO) { StationWifi.load(context) } }
+    val wifiReader = remember { WifiHere(context) }
+    // Quando a tela inicial viu por último o Wi-Fi de uma estação (relógio desde o boot).
+    var homeWifiAt by remember { mutableLongStateOf(0L) }
+
+    /**
+     * Tela inicial pelo Wi-Fi (05/12/2026): se o celular vê a rede de uma estação,
+     * a pessoa está nela, mesmo debaixo da terra, onde o GPS some. Só lê o que o
+     * Android já buscou (de graça); `null` sem rede de estação à vista.
+     */
+    fun wifiHomeState(stations: List<Station>): HomeStation.Nearby? {
+        val table = wifiTable ?: return null
+        if (!settings.useStationWifi || !locationSource.hasPermission()) return null
+        val name = wifiReader.strongest(table) ?: return null
+        val station = stations.byWifiName(name) ?: return null
+        return nearbyState(stations, station.lat, station.lon)?.copy(byWifi = true)
+    }
+
     suspend fun locate(trigger: String = "start") {
         homeState = HomeStation.Locating
         shownFix = null
@@ -311,8 +334,21 @@ fun AppRoot() {
             "fine" to locationSource.hasFinePermission(),
             "providers" to locationSource.enabledProviders(),
         )
+        // O Wi-Fi da estação vem primeiro: na hora, sem esperar satélite.
+        val byWifi = wifiHomeState(withContext(Dispatchers.IO) { repo.stations() })
+        if (byWifi != null) {
+            homeWifiAt = android.os.SystemClock.elapsedRealtime()
+            DevLog.log("home_wifi", "trigger" to trigger, "station" to byWifi.station.stopName)
+            homeState = byWifi
+            return
+        }
         val position = locationSource.current()
         val elapsed = android.os.SystemClock.elapsedRealtime() - started
+        // O Wi-Fi da estação apareceu enquanto o GPS procurava: ele fica.
+        if ((homeState as? HomeStation.Nearby)?.byWifi == true) {
+            DevLog.log("loc_skip", "ms" to elapsed, "kept" to "wifi")
+            return
+        }
         if (position == null) {
             DevLog.log("loc_fail", "ms" to elapsed)
             homeState = HomeStation.Unavailable(HomeStation.Reason.NO_FIX)
@@ -387,6 +423,11 @@ fun AppRoot() {
         val stations = withContext(Dispatchers.IO) { repo.stations() }
         locationSource.updates(settings.homeGpsSeconds * 1000L, HOME_GPS_MIN_METERS).collect { position ->
             val receivedAt = android.os.SystemClock.elapsedRealtime()
+            // Wi-Fi da estação visto há pouco: ele diz onde a pessoa está, o GPS espera.
+            if ((homeState as? HomeStation.Nearby)?.byWifi == true && receivedAt - homeWifiAt <= HOME_WIFI_HOLD_MILLIS) {
+                DevLog.log("home_gps_skip", *position.logFields(), "kept" to "wifi")
+                return@collect
+            }
             val shown = shownFix
             if (shown.keepsOver(
                     position.latitude, position.longitude, position.accuracy,
@@ -411,6 +452,30 @@ fun AppRoot() {
         }
     }
 
+    // Wi-Fi da estação na tela inicial, com o app na tela e a estação vindo da
+    // posição (não a fixada): uma busca ao abrir e a leitura de graça a cada 10 s.
+    // Ao sair da estação a rede some e, passado [HOME_WIFI_HOLD_MILLIS], o GPS volta.
+    val homeWifiOn = visible && settings.useStationWifi && wifiTable != null && locationSource.hasPermission() &&
+        (homeState is HomeStation.Nearby || homeState is HomeStation.Locating || gpsFailed)
+    LaunchedEffect(homeWifiOn, repo) {
+        if (!homeWifiOn) return@LaunchedEffect
+        val stations = withContext(Dispatchers.IO) { repo.stations() }
+        wifiReader.requestScan()
+        while (true) {
+            val seen = withContext(Dispatchers.IO) { wifiHomeState(stations) }
+            if (seen != null) {
+                homeWifiAt = android.os.SystemClock.elapsedRealtime()
+                val current = homeState as? HomeStation.Nearby
+                if (current?.byWifi != true || current.station.stopId != seen.station.stopId) {
+                    DevLog.log("home_wifi", "trigger" to "follow", "station" to seen.station.stopName)
+                    shownFix = null
+                    homeState = seen
+                }
+            }
+            delay(WIFI_HERE_READ_MILLIS)
+        }
+    }
+
     // ------------------------------------------------------------ viagem ----
     // Onde a pessoa está: a posição do GPS da tela inicial, ou, com estação
     // fixada, a última guardada no aparelho. `null` = não sabemos.
@@ -426,8 +491,6 @@ fun AppRoot() {
     // As estações cuja rede Wi-Fi do Metrofor o celular está vendo, lidas com o
     // Planeje sua viagem aberto (abaixo).
     var wifiHere by remember { mutableStateOf(emptySet<String>()) }
-    val wifiTable by produceState<StationWifi?>(null) { value = withContext(Dispatchers.IO) { StationWifi.load(context) } }
-    val wifiReader = remember { WifiHere(context) }
 
     /** As estações com Wi-Fi à vista agora, só lendo o que o Android já buscou (sem busca nova). */
     fun readWifiHere(): Set<String> {

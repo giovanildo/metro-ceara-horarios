@@ -94,10 +94,14 @@ fun HomeStationCard(
 
             is HomeStation.Nearby -> StationSummary(
                 station = state.station,
-                subtitle = stringResource(
-                    if (compact) R.string.distance_straight else R.string.home_distance,
-                    formatDistance(state.distanceMeters),
-                ),
+                subtitle = if (state.byWifi) {
+                    stringResource(R.string.home_by_wifi)
+                } else {
+                    stringResource(
+                        if (compact) R.string.distance_straight else R.string.home_distance,
+                        formatDistance(state.distanceMeters),
+                    )
+                },
                 icon = Icons.Filled.MyLocation,
                 departures = departures,
                 now = now,
@@ -106,7 +110,7 @@ fun HomeStationCard(
                 extras = extras,
                 compact = compact,
                 styled = styled,
-                hereLabel = stringResource(R.string.station_here).takeIf { state.distanceMeters <= extras.hereMeters },
+                hereLabel = stringResource(R.string.station_here).takeIf { state.byWifi || state.distanceMeters <= extras.hereMeters },
             )
 
             is HomeStation.Pinned -> StationSummary(
