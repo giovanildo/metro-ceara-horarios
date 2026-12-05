@@ -17,6 +17,7 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -30,6 +31,7 @@ import io.github.giova.metroceara.data.DepartureDetector
 import io.github.giova.metroceara.data.DevLog
 import io.github.giova.metroceara.data.LeaveScheduler
 import io.github.giova.metroceara.data.LocationSource
+import io.github.giova.metroceara.data.PositionCheck
 import io.github.giova.metroceara.data.SettingsStore
 import io.github.giova.metroceara.data.StationWifi
 import io.github.giova.metroceara.data.clampFire
@@ -55,11 +57,16 @@ import kotlin.math.sqrt
  * partida, marca o aviso no relógio do sistema ([ArrivalAlarmReceiver]) e o
  * serviço termina: o resto da viagem não gasta nada. Sem perceber a partida até
  * [ArrivalAlarm.measureUntil], o aviso fica pela tabela.
+ *
+ * Com [ACTION_CHECK] (relógio do sistema uns minutos antes do aviso, ou "Conferir
+ * agora"), o serviço confere: liga GPS e Wi-Fi por pouco tempo, vê onde o metrô está
+ * e acerta o aviso ([endCheck]).
  */
 class ArrivalAlarmService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var detector: DepartureDetector? = null
+    private var checker: PositionCheck? = null
     private var sensorManager: SensorManager? = null
     private var motion: MotionWindow? = null
     private var radio: RadioRecorder? = null
@@ -70,24 +77,137 @@ class ArrivalAlarmService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Chamado com startForegroundService: o Android exige o primeiro plano já, mesmo para sair.
         ArrivalAlarmNotifications.createChannels(this)
-        val alarm = ArrivalAlarmStore.get(this)?.takeIf { it.measuring }
+        val check = intent?.action == ACTION_CHECK
+        val trigger = intent?.getStringExtra(EXTRA_TRIGGER) ?: "auto"
+        val now = System.currentTimeMillis()
+        val stored = ArrivalAlarmStore.get(this)
+        // Já medindo ou conferindo: o pedido novo não muda nada (mas o Android exige o primeiro plano de novo).
+        if (detector != null || checker != null) {
+            runCatching {
+                ServiceCompat.startForeground(
+                    this, ArrivalAlarmNotifications.STATUS_ID,
+                    when {
+                        stored == null -> ArrivalAlarmNotifications.idle(this)
+                        checker != null -> ArrivalAlarmNotifications.checking(this, stored)
+                        else -> ArrivalAlarmNotifications.measuring(this, stored)
+                    },
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0,
+                )
+            }
+            return START_NOT_STICKY
+        }
+        val alarm = stored?.takeIf { if (check) it.canCheck(now) else it.measuring }
         val started = runCatching {
             ServiceCompat.startForeground(
                 this, ArrivalAlarmNotifications.STATUS_ID,
-                alarm?.let { ArrivalAlarmNotifications.measuring(this, it) } ?: ArrivalAlarmNotifications.idle(this),
+                when {
+                    alarm == null -> ArrivalAlarmNotifications.idle(this)
+                    check -> ArrivalAlarmNotifications.checking(this, alarm)
+                    else -> ArrivalAlarmNotifications.measuring(this, alarm)
+                },
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0,
             )
         }
         when {
             alarm == null -> {
+                if (check) DevLog.log("alarm_check", "trigger" to trigger, "skipped" to (stored?.let { "fired_or_snoozed" } ?: "no_alarm"))
                 ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
                 finish()
             }
+            // Conferência recusada (com o app fechado o Android pode negar a localização): o aviso fica.
+            check && started.isFailure -> {
+                DevLog.log("alarm_check", "trigger" to trigger, "blocked" to started.exceptionOrNull()?.javaClass?.simpleName)
+                done = true
+                notifySet(alarm)
+                finish()
+            }
+            check -> startCheck(alarm, trigger)
             // Sem permissão o Android recusa: o aviso fica pela tabela.
             started.isFailure -> settle(alarm, null)
             else -> startSensors(alarm)
         }
         return START_NOT_STICKY
+    }
+
+    /** Liga GPS e Wi-Fi por pouco tempo para ver onde o metrô está. */
+    private fun startCheck(alarm: ArrivalAlarm, trigger: String) {
+        val found = PositionCheck(alarm.stops)
+        checker = found
+        val settings = SettingsStore.get(this)
+        val startedAt = System.currentTimeMillis()
+        val until = startedAt + settings.alarmCheckWindowMinutes * 60_000L
+        ArrivalAlarmStore.put(this, alarm.copy(checkAt = null, checkUntil = until))
+        DevLog.log(
+            "alarm_check_start", "trigger" to trigger, "to" to alarm.target.name,
+            "fire" to alarm.fireAt?.let(::clock), "use_wifi" to settings.useStationWifi,
+        )
+        val source = LocationSource(this)
+        scope.launch {
+            source.updates(1_000L, 0f).collect { loc ->
+                // Uma posição guardada de antes não diz onde o metrô está agora.
+                val ageMs = (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000L
+                if (ageMs > FRESH_FIX_MS) return@collect
+                found.gps(loc.latitude, loc.longitude, loc.accuracy, System.currentTimeMillis() - ageMs)
+                    ?.let { endCheck(it, trigger, startedAt) }
+            }
+        }
+        StationWifi.load(this)?.takeIf { settings.useStationWifi }?.let { table ->
+            radio = RadioRecorder(this, record = false, stations = table) { station ->
+                scope.launch { found.wifi(station, System.currentTimeMillis())?.let { endCheck(it, trigger, startedAt) } }
+            }.also { it.start() }
+        }
+        scope.launch {
+            delay((until - System.currentTimeMillis()).coerceAtLeast(0L))
+            endCheck(null, trigger, startedAt)
+        }
+    }
+
+    /** Fim da conferência: com o metrô achado ([anchor]), acerta o aviso; sem ele, fica como estava. */
+    private fun endCheck(anchor: DepartureDetector.Anchor?, trigger: String, startedAt: Long) {
+        if (done) return
+        done = true
+        val now = System.currentTimeMillis()
+        // Relê: o aviso pode ter tocado (ou sido cancelado) durante a conferência.
+        val current = ArrivalAlarmStore.get(this)
+        if (current == null) {
+            finish()
+            return
+        }
+        var updated = current.copy(checkUntil = null)
+        val oldFire = current.fireAt
+        if (anchor != null && oldFire != null && current.canCheck(now)) {
+            val arrival = ArrivalAlarmMath.timeAt(anchor.at, anchor.scheduled, current.target.scheduled.toDouble())
+            val proposed = ArrivalAlarmMath.timeAt(anchor.at, anchor.scheduled, current.stops[current.alertIndex].scheduled.toDouble())
+            val fire = clampFire(ArrivalAlarmMath.recheckedFire(oldFire, proposed), now, arrival)
+            val before = current.delayMinutes()
+            updated = updated.copy(
+                anchorScheduled = anchor.scheduled, anchorAt = anchor.at, fireAt = fire,
+                checkedAt = now, checkMethod = anchor.method,
+            )
+            ArrivalAlarmStore.put(this, updated)
+            if (fire != oldFire) ArrivalAlarmScheduler.schedule(this, fire)
+            DevLog.log(
+                "alarm_check", "trigger" to trigger, "method" to anchor.method,
+                "delay_before" to before?.let { (it * 10).roundToInt() / 10.0 },
+                "delay_now" to updated.delayMinutes()?.let { (it * 10).roundToInt() / 10.0 },
+                "fire_before" to clock(oldFire), "fire_proposed" to clock(proposed), "fire" to clock(fire),
+                "arrival" to clock(arrival), "after_s" to (now - startedAt) / 1000,
+            )
+        } else {
+            ArrivalAlarmStore.put(this, updated)
+            DevLog.log(
+                "alarm_check", "trigger" to trigger, "found" to (anchor != null),
+                "can_check" to current.canCheck(now), "after_s" to (now - startedAt) / 1000,
+            )
+        }
+        if (updated.canCheck(now)) notifySet(updated)
+        finish()
+    }
+
+    private fun notifySet(alarm: ArrivalAlarm) {
+        NotificationManagerCompat.from(this).let { nm ->
+            if (nm.areNotificationsEnabled()) runCatching { nm.notify(ArrivalAlarmNotifications.STATUS_ID, ArrivalAlarmNotifications.set(this, alarm)) }
+        }
     }
 
     private fun startSensors(alarm: ArrivalAlarm) {
@@ -149,16 +269,19 @@ class ArrivalAlarmService : Service() {
         val fire = clampFire(
             ArrivalAlarmMath.timeAt(at, scheduled, alarm.stops[alarm.alertIndex].scheduled.toDouble()), now, arrival,
         )
-        val settled = alarm.copy(anchorScheduled = scheduled, anchorAt = at, method = anchor?.method ?: "tabela", fireAt = fire)
+        val checkAt = ArrivalAlarmMath.checkAt(fire, now, SettingsStore.get(this).alarmCheckMinutes)
+        val settled = alarm.copy(
+            anchorScheduled = scheduled, anchorAt = at, method = anchor?.method ?: "tabela", fireAt = fire, checkAt = checkAt,
+        )
         ArrivalAlarmStore.put(this, settled)
         ArrivalAlarmScheduler.schedule(this, fire)
+        checkAt?.let { ArrivalAlarmScheduler.scheduleCheck(this, it) }
         DevLog.log(
             "alarm_departed", "method" to settled.method, "delay_min" to settled.delayMinutes()?.let { (it * 10).roundToInt() / 10.0 },
-            "fire" to clock(fire), "arrival" to clock(arrival), "after_s" to (now - alarm.pressedAt) / 1000,
+            "fire" to clock(fire), "arrival" to clock(arrival), "check" to checkAt?.let(::clock),
+            "after_s" to (now - alarm.pressedAt) / 1000,
         )
-        NotificationManagerCompat.from(this).let { nm ->
-            if (nm.areNotificationsEnabled()) runCatching { nm.notify(ArrivalAlarmNotifications.STATUS_ID, ArrivalAlarmNotifications.set(this, settled)) }
-        }
+        notifySet(settled)
         finish()
     }
 
@@ -168,12 +291,16 @@ class ArrivalAlarmService : Service() {
         radio?.stop()
         radio = null
         scope.cancel()
+        // Conferência interrompida (cancelada, app fechado à força): não fica "conferindo".
+        if (checker != null) ArrivalAlarmStore.get(this)?.takeIf { it.checking }?.let { ArrivalAlarmStore.put(this, it.copy(checkUntil = null)) }
+        checker = null
         // Sai do primeiro plano sem apagar a notificação de "aviso marcado".
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
         stopSelf()
     }
 
     override fun onDestroy() {
+        if (checker != null) ArrivalAlarmStore.get(this)?.takeIf { it.checking }?.let { ArrivalAlarmStore.put(this, it.copy(checkUntil = null)) }
         motion?.let { sensorManager?.unregisterListener(it) }
         radio?.stop()
         scope.cancel()
@@ -215,6 +342,20 @@ class ArrivalAlarmService : Service() {
 
     companion object {
         private const val MOVING_SD = 0.3
+        /** Posição mais velha que isto não serve para a conferência. */
+        private const val FRESH_FIX_MS = 15_000L
+        const val ACTION_CHECK = "io.github.giova.metroceara.ALARM_CHECK_START"
+        const val EXTRA_TRIGGER = "trigger"
+
+        /** Intent da conferência; [trigger] = "auto" (relógio), "notification" ou "app". */
+        fun checkIntent(context: Context, trigger: String): Intent =
+            Intent(context, ArrivalAlarmService::class.java).setAction(ACTION_CHECK).putExtra(EXTRA_TRIGGER, trigger)
+
+        /** Confere agora, pedido de dentro do app (em primeiro plano o Android deixa). */
+        fun check(context: Context, trigger: String = "app") {
+            runCatching { ContextCompat.startForegroundService(context, checkIntent(context, trigger)) }
+                .onFailure { DevLog.log("alarm_check", "trigger" to trigger, "blocked" to it.javaClass.simpleName) }
+        }
 
         /** Começa a medir a partida do [alarm] (já guardado). */
         fun start(context: Context, alarm: ArrivalAlarm) {
@@ -238,12 +379,21 @@ class ArrivalAlarmReceiver : BroadcastReceiver() {
         when (intent.action) {
             ACTION_FIRE -> alarm?.let { fire(app, it) }
             ACTION_SNOOZE -> alarm?.let { snooze(app, it) }
+            // A conferência marcada: o alarme exato deixa ligar o serviço com o app fechado.
+            ACTION_CHECK -> if (alarm != null) {
+                ArrivalAlarmStore.put(app, alarm.copy(checkAt = null))
+                ArrivalAlarmService.check(app, "auto")
+            }
             ACTION_DONE, ACTION_CANCEL -> {
                 alarm?.let { DevLog.log(if (intent.action == ACTION_DONE) "alarm_done" else "alarm_cancel", "snoozes" to it.snoozes) }
                 cancel(app)
             }
             // Celular reiniciado ou app atualizado: o aviso volta a ser marcado.
-            else -> alarm?.fireAt?.let { if (it > System.currentTimeMillis()) ArrivalAlarmScheduler.schedule(app, it) }
+            else -> alarm?.let {
+                val now = System.currentTimeMillis()
+                it.fireAt?.let { fire -> if (fire > now) ArrivalAlarmScheduler.schedule(app, fire) }
+                it.checkAt?.let { at -> if (at > now) ArrivalAlarmScheduler.scheduleCheck(app, at) }
+            }
         }
     }
 
@@ -266,7 +416,8 @@ class ArrivalAlarmReceiver : BroadcastReceiver() {
             return
         }
         val next = now + settings.alarmSnoozeMinutes * 60_000L
-        ArrivalAlarmStore.put(context, alarm.copy(fireAt = next, snoozes = alarm.snoozes + 1))
+        ArrivalAlarmScheduler.unscheduleCheck(context)
+        ArrivalAlarmStore.put(context, alarm.copy(fireAt = next, snoozes = alarm.snoozes + 1, checkAt = null))
         ArrivalAlarmScheduler.schedule(context, next)
         DevLog.log("alarm_snooze", "n" to alarm.snoozes + 1)
     }
@@ -276,11 +427,13 @@ class ArrivalAlarmReceiver : BroadcastReceiver() {
         const val ACTION_SNOOZE = "io.github.giova.metroceara.ALARM_SNOOZE"
         const val ACTION_DONE = "io.github.giova.metroceara.ALARM_DONE"
         const val ACTION_CANCEL = "io.github.giova.metroceara.ALARM_CANCEL"
+        const val ACTION_CHECK = "io.github.giova.metroceara.ALARM_CHECK"
 
         /** Desmarca tudo: sensores, relógio, notificações e o alarme guardado. */
         fun cancel(context: Context) {
             ArrivalAlarmService.stop(context)
             ArrivalAlarmScheduler.unschedule(context)
+            ArrivalAlarmScheduler.unscheduleCheck(context)
             NotificationManagerCompat.from(context).apply {
                 cancel(ArrivalAlarmNotifications.STATUS_ID)
                 cancel(ArrivalAlarmNotifications.ALERT_ID)
@@ -297,9 +450,18 @@ class ArrivalAlarmReceiver : BroadcastReceiver() {
 }
 
 object ArrivalAlarmScheduler {
-    fun schedule(context: Context, at: Long) {
+    fun schedule(context: Context, at: Long) = set(context, at, ArrivalAlarmReceiver.ACTION_FIRE)
+
+    /** A conferência antes do aviso. Sem horário exato o Android pode atrasar e recusar ligar os sensores. */
+    fun scheduleCheck(context: Context, at: Long) = set(context, at, ArrivalAlarmReceiver.ACTION_CHECK)
+
+    fun unscheduleCheck(context: Context) {
+        context.getSystemService(AlarmManager::class.java)?.cancel(ArrivalAlarmReceiver.pending(context, ArrivalAlarmReceiver.ACTION_CHECK))
+    }
+
+    private fun set(context: Context, at: Long, action: String) {
         val am = context.getSystemService(AlarmManager::class.java) ?: return
-        val pi = ArrivalAlarmReceiver.pending(context, ArrivalAlarmReceiver.ACTION_FIRE)
+        val pi = ArrivalAlarmReceiver.pending(context, action)
         val time = maxOf(at, System.currentTimeMillis() + 1_000L)
         if (LeaveScheduler.canExact(context)) {
             am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi)
@@ -347,6 +509,16 @@ object ArrivalAlarmNotifications {
         .addAction(0, context.getString(R.string.alarm_cancel), ArrivalAlarmReceiver.pending(context, ArrivalAlarmReceiver.ACTION_CANCEL))
         .build()
 
+    fun checking(context: Context, alarm: ArrivalAlarm) = NotificationCompat.Builder(context, CHANNEL_STATUS)
+        .setSmallIcon(R.drawable.ic_notification)
+        .setContentTitle(context.getString(R.string.alarm_checking_title, alarm.target.name))
+        .setContentText(context.getString(R.string.alarm_checking_text))
+        .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.alarm_checking_text)))
+        .setOngoing(true)
+        .setContentIntent(openApp(context))
+        .addAction(0, context.getString(R.string.alarm_cancel), ArrivalAlarmReceiver.pending(context, ArrivalAlarmReceiver.ACTION_CANCEL))
+        .build()
+
     /** Só para cumprir o primeiro plano quando não há o que medir (sai em seguida). */
     fun idle(context: Context) = NotificationCompat.Builder(context, CHANNEL_STATUS)
         .setSmallIcon(R.drawable.ic_notification)
@@ -356,7 +528,10 @@ object ArrivalAlarmNotifications {
     fun set(context: Context, alarm: ArrivalAlarm): android.app.Notification {
         val fire = alarm.fireAt ?: System.currentTimeMillis()
         val arrival = alarm.expectedArrival()?.let(::clock).orEmpty()
-        val text = if (alarm.method == "tabela") {
+        val checked = alarm.checkedAt
+        val text = if (checked != null) {
+            context.getString(R.string.alarm_set_text_checked, alarm.target.name, clock(checked), delayText(context, alarm.delayMinutes()), arrival)
+        } else if (alarm.method == "tabela") {
             context.getString(R.string.alarm_set_text_table, alarm.target.name, arrival)
         } else {
             context.getString(R.string.alarm_set_text, alarm.target.name, delayText(context, alarm.delayMinutes()), arrival)
@@ -367,8 +542,20 @@ object ArrivalAlarmNotifications {
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openApp(context))
+            .addAction(0, context.getString(R.string.alarm_check_now), checkNow(context))
             .addAction(0, context.getString(R.string.alarm_cancel), ArrivalAlarmReceiver.pending(context, ArrivalAlarmReceiver.ACTION_CANCEL))
             .build()
+    }
+
+    /**
+     * "Conferir agora" vai direto ao serviço: o toque na notificação é o que o
+     * Android aceita para ligar a localização com o app fechado.
+     */
+    private fun checkNow(context: Context): PendingIntent {
+        val intent = ArrivalAlarmService.checkIntent(context, "notification")
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) PendingIntent.getForegroundService(context, 3103, intent, flags)
+        else PendingIntent.getService(context, 3103, intent, flags)
     }
 
     fun alert(context: Context, alarm: ArrivalAlarm): android.app.Notification {

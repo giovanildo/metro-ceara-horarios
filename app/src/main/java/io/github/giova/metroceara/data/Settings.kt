@@ -80,6 +80,13 @@ data class AppSettings(
     /** "Ainda não cheguei": o alarme toca de novo depois deste tempo. */
     val alarmSnoozeMinutes: Int = 2,
     /**
+     * Conferência (05/12/2026): este tempo antes do aviso, os sensores ligam de novo,
+     * veem onde o metrô está e acertam o aviso. 0 desliga (vale só a medida da partida).
+     */
+    val alarmCheckMinutes: Int = 8,
+    /** Por quanto tempo a conferência procura o metrô; sem achar, o aviso fica como estava. */
+    val alarmCheckWindowMinutes: Int = 3,
+    /**
      * Sensores (04/12/2026): o modo viagem e o modo alarme reconhecem a estação pelas
      * redes Wi-Fi do Metrofor. Desligado, a viagem não usa as redes (o registro de testes,
      * se ligado, ainda as grava: dá para comparar o que o Wi-Fi teria dito).
@@ -148,6 +155,8 @@ object SettingsStore {
             putInt("alarm_margin_stations", settings.alarmMarginStations)
             putInt("alarm_measure_min", settings.alarmMeasureMinutes)
             putInt("alarm_snooze_min", settings.alarmSnoozeMinutes)
+            putInt("alarm_check_min", settings.alarmCheckMinutes)
+            putInt("alarm_check_window_min", settings.alarmCheckWindowMinutes)
             putBoolean("use_station_wifi", settings.useStationWifi)
             putBoolean("use_motion", settings.useMotion)
         }
@@ -195,6 +204,8 @@ object SettingsStore {
             alarmMarginStations = p.getInt("alarm_margin_stations", d.alarmMarginStations),
             alarmMeasureMinutes = p.getInt("alarm_measure_min", d.alarmMeasureMinutes),
             alarmSnoozeMinutes = p.getInt("alarm_snooze_min", d.alarmSnoozeMinutes),
+            alarmCheckMinutes = p.getInt("alarm_check_min", d.alarmCheckMinutes),
+            alarmCheckWindowMinutes = p.getInt("alarm_check_window_min", d.alarmCheckWindowMinutes),
             useStationWifi = p.getBoolean("use_station_wifi", d.useStationWifi),
             useMotion = p.getBoolean("use_motion", d.useMotion),
         )

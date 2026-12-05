@@ -144,6 +144,17 @@ fun SettingsScreen(
                 description = R.string.settings_alarm_snooze_desc,
                 value = settings.alarmSnoozeMinutes, range = 1..5, step = 1, format = { "$it min" },
             ) { onChange(settings.copy(alarmSnoozeMinutes = it)) }
+            SettingSlider(
+                title = R.string.settings_alarm_check,
+                description = R.string.settings_alarm_check_desc,
+                value = settings.alarmCheckMinutes, range = 0..15, step = 1,
+                format = { if (it == 0) "desligada" else "$it min" },
+            ) { onChange(settings.copy(alarmCheckMinutes = it)) }
+            SettingSlider(
+                title = R.string.settings_alarm_check_window,
+                description = R.string.settings_alarm_check_window_desc,
+                value = settings.alarmCheckWindowMinutes, range = 1..5, step = 1, format = { "$it min" },
+            ) { onChange(settings.copy(alarmCheckWindowMinutes = it)) }
             // Notícias do Metrofor: o padrão é só a que muda o horário; a outra opção traz as demais.
             Text(
                 text = stringResource(R.string.settings_news),

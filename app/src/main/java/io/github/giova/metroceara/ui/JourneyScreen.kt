@@ -924,6 +924,8 @@ class AlarmOffer(
     val active: ArrivalAlarm?,
     val onStart: (Station, RouteView) -> Unit,
     val onCancel: () -> Unit,
+    /** "Conferir agora": liga os sensores um pouco para acertar o aviso. */
+    val onCheck: () -> Unit = {},
 )
 
 /**
@@ -940,13 +942,23 @@ private fun AlarmButton(offer: AlarmOffer, option: RouteView, onStart: () -> Uni
             (it.measuring || (it.fireAt ?: 0L) > System.currentTimeMillis())
     }
     if (active != null) {
+        val text = when {
+            active.measuring -> R.string.journey_alarm_measuring
+            active.checking -> R.string.journey_alarm_checking
+            else -> R.string.journey_alarm_set
+        }
         Text(
-            text = stringResource(if (active.measuring) R.string.journey_alarm_measuring else R.string.journey_alarm_set, target),
+            text = stringResource(text, target),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 8.dp),
         )
-        TextButton(onClick = offer.onCancel) { Text(stringResource(R.string.alarm_cancel)) }
+        Row {
+            if (!active.measuring && !active.checking && active.snoozes == 0) {
+                TextButton(onClick = offer.onCheck) { Text(stringResource(R.string.alarm_check_now)) }
+            }
+            TextButton(onClick = offer.onCancel) { Text(stringResource(R.string.alarm_cancel)) }
+        }
         return
     }
     if (leg.arrival - leg.departure < offer.minMinutes) return

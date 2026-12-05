@@ -913,6 +913,24 @@ sair apressado ou esquecer alguma coisa. Ele não acompanha a viagem.
   sistema e os sensores desligam; a notificação diz "Aviso marcado para ~10:56 ·
   metrô 4 min atrasado · chega ~11:00". Sem perceber a partida até 15 min depois
   do horário (Configurações), o aviso fica pela tabela, e a notificação diz isso.
+- **Conferência antes do aviso (05/12/2026).** O atraso medido na partida
+  deriva 3–4 min numa viagem longa (campo de 02/12). Por isso, **8 min antes do
+  aviso** (Configurações → "Modo alarme: conferir antes do aviso"; 0 desliga) o
+  relógio do sistema liga os sensores de novo **por até 3 min** ("conferir por
+  até"). Aqui uma leitura basta, e o metrô pode estar parado: a **posição do GPS**
+  em cima da linha (recente, ≤ 60 m de erro) vira o minuto da tabela, e o **Wi-Fi
+  de uma estação do caminho** vale o horário dela; o acelerômetro não entra (não
+  diz onde). Com o metrô achado, o aviso **adianta sempre**, mas só **atrasa** se
+  a diferença passar de 2 min (avisar cedo incomoda menos que passar da
+  estação), e a notificação passa a dizer "conferido às 10:52: metrô 6 min
+  atrasado". Sem achar, o aviso fica como estava. A conferência não é marcada se
+  cairia a menos de 3 min de agora, nem depois de um "Ainda não cheguei".
+  **Conferir agora**, na notificação do aviso marcado e em "Planeje sua
+  viagem", faz o mesmo na hora. A conferência automática liga o serviço com o
+  app fechado; o Android pode negar a localização nesse caso (restrição do
+  Android 11), e isso fica no registro de testes (`alarm_check` com `blocked`).
+  O toque em "Conferir agora" na notificação é uma das exceções que o Android
+  aceita. **Falta testar no metrô.**
 - **Margem:** 4 min antes da estação de descer **ou** 2 estações antes, o que
   vier primeiro (Configurações). Em minutos porque as estações não têm o mesmo
   espaçamento: no túnel são coladas, e uma via expressa ou veículos mais rápidos

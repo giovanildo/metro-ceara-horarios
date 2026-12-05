@@ -19,6 +19,11 @@ import kotlin.math.min
  * Um alarme cobre um trecho sem integração: numa viagem com integração ele avisa
  * antes da estação de troca (descer em Parangaba), e a pessoa aperta de novo no
  * trecho seguinte.
+ *
+ * Conferência (05/12/2026): o deslocamento medido na partida deriva 3–4 min numa
+ * viagem longa (campo de 02/12). Uns minutos antes do aviso, os sensores ligam de
+ * novo por pouco tempo, veem onde o metrô está e acertam a hora do aviso. A pessoa
+ * também pode pedir isso ("Conferir agora").
  */
 data class ArrivalAlarm(
     val id: String,
@@ -45,9 +50,20 @@ data class ArrivalAlarm(
     val fireAt: Long? = null,
     /** Quantas vezes a pessoa disse "Ainda não cheguei". */
     val snoozes: Int = 0,
+    /** Hora da conferência automática; `null` sem conferência marcada (ou já feita). */
+    val checkAt: Long? = null,
+    /** Conferindo agora, com os sensores ligados, até esta hora. */
+    val checkUntil: Long? = null,
+    /** A última conferência que achou o metrô: quando e como ("gps", "wifi"). */
+    val checkedAt: Long? = null,
+    val checkMethod: String? = null,
 ) {
     val target: TripStop get() = stops.last()
     val measuring: Boolean get() = fireAt == null
+    val checking: Boolean get() = checkUntil != null
+
+    /** Dá para conferir: o aviso está marcado, ainda não tocou e não houve "Ainda não cheguei". */
+    fun canCheck(now: Long): Boolean = fireAt != null && fireAt > now && snoozes == 0
 
     /** Minutos de atraso (positivo) ou de adiantamento (negativo) medidos sobre a tabela. */
     fun delayMinutes(): Double? {
@@ -72,6 +88,10 @@ data class ArrivalAlarm(
         .put("method", method ?: JSONObject.NULL)
         .put("fireAt", fireAt ?: JSONObject.NULL)
         .put("snoozes", snoozes)
+        .put("checkAt", checkAt ?: JSONObject.NULL)
+        .put("checkUntil", checkUntil ?: JSONObject.NULL)
+        .put("checkedAt", checkedAt ?: JSONObject.NULL)
+        .put("checkMethod", checkMethod ?: JSONObject.NULL)
         .put("stops", JSONArray().apply {
             stops.forEach {
                 put(JSONObject().put("id", it.stopId).put("name", it.name).put("lat", it.lat)
@@ -104,8 +124,14 @@ data class ArrivalAlarm(
                 method = if (o.isNull("method")) null else o.getString("method"),
                 fireAt = if (o.isNull("fireAt")) null else o.getLong("fireAt"),
                 snoozes = o.optInt("snoozes", 0),
+                checkAt = o.optLongOrNull("checkAt"),
+                checkUntil = o.optLongOrNull("checkUntil"),
+                checkedAt = o.optLongOrNull("checkedAt"),
+                checkMethod = if (o.isNull("checkMethod")) null else o.getString("checkMethod"),
             )
         }.getOrNull()
+
+        private fun JSONObject.optLongOrNull(key: String): Long? = if (!has(key) || isNull(key)) null else getLong(key)
     }
 }
 
@@ -130,6 +156,29 @@ object ArrivalAlarmMath {
     /** A hora real em que o metrô passa pelo ponto [scheduled] da tabela, sabendo que passou por [anchorScheduled] em [anchorAt]. */
     fun timeAt(anchorAt: Long, anchorScheduled: Double, scheduled: Double): Long =
         anchorAt + ((scheduled - anchorScheduled) * 60_000.0).toLong()
+
+    /**
+     * Quando conferir: [beforeMinutes] antes do aviso marcado ([fireAt]). Sem
+     * conferência (`null`) se ela estiver desligada (0) ou se cairia perto demais
+     * de agora: aí a medida da partida ainda vale.
+     */
+    fun checkAt(fireAt: Long, now: Long, beforeMinutes: Int): Long? {
+        if (beforeMinutes <= 0) return null
+        return (fireAt - beforeMinutes * 60_000L).takeIf { it - now >= MIN_CHECK_AHEAD_MS }
+    }
+
+    /**
+     * O aviso depois da conferência: se o metrô está mais adiantado, o aviso vem
+     * antes, sempre; se está mais atrasado, só atrasa o aviso passando de
+     * [LATER_TOLERANCE_MS]. Avisar cedo incomoda menos que passar da estação.
+     */
+    fun recheckedFire(oldFire: Long, newFire: Long): Long =
+        if (newFire < oldFire || newFire - oldFire > LATER_TOLERANCE_MS) newFire else oldFire
+
+    /** Uma conferência marcada a menos que isto de agora não vale a pena. */
+    const val MIN_CHECK_AHEAD_MS = 3 * 60_000L
+    /** Atraso a mais que a conferência ignora (o aviso não fica mais tarde por tão pouco). */
+    const val LATER_TOLERANCE_MS = 2 * 60_000L
 
     /** Duração do trecho pela tabela, em minutos: o botão só aparece em viagens longas. */
     fun durationMinutes(stops: List<TripStop>): Int =
@@ -258,6 +307,29 @@ class DepartureDetector(private val stops: List<TripStop>) {
         const val MIN_TRAIN_SPEED = 5.0
         const val MOTION_SECONDS = 20
         const val WIFI_GONE_SECONDS = 60
+    }
+}
+
+/**
+ * A conferência no meio da viagem: onde o metrô está agora. Diferente da partida,
+ * aqui uma leitura boa basta, e o metrô pode estar parado numa estação (ali a
+ * medida é ainda melhor). O acelerômetro não diz onde, então não entra.
+ */
+class PositionCheck(private val stops: List<TripStop>) {
+
+    /** Uma posição recente e boa, em cima da linha: o ponto da tabela em que o metrô está. */
+    fun gps(lat: Double, lon: Double, accuracy: Float, at: Long): DepartureDetector.Anchor? {
+        if (accuracy > DepartureDetector.MAX_ACCURACY) return null
+        val scheduled = ArrivalAlarmMath.scheduledAt(stops, lat, lon) ?: return null
+        return DepartureDetector.Anchor(scheduled, at, "gps")
+    }
+
+    /** O Wi-Fi de uma estação do caminho (a rede aparece com o metrô parado nela). */
+    fun wifi(station: String?, at: Long): DepartureDetector.Anchor? {
+        val name = station?.let(JourneyPlanner::plainName) ?: return null
+        val index = stops.indexOfFirst { JourneyPlanner.plainName(it.name) == name }
+        if (index < 0) return null
+        return DepartureDetector.Anchor(stops[index].scheduled.toDouble(), at, "wifi")
     }
 }
 

@@ -1636,6 +1636,7 @@ fun AppRoot() {
                             active = arrivalAlarm,
                             onStart = ::startArrivalAlarm,
                             onCancel = { ArrivalAlarmReceiver.cancel(context) },
+                            onCheck = { ArrivalAlarmService.check(context) },
                         ),
                         onRepeat = { origin, line, dest, view ->
                             // O trajeto vira rotina: chegar até a hora deste roteiro, de segunda a sexta.
