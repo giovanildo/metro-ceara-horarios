@@ -303,7 +303,7 @@
     <string name="trip_experimental">experimental</string>
     <!-- Modo alarme (03/12/2026): sem acompanhar a viagem, avisa antes de descer. -->
     <string name="journey_alarm">Avisar antes de descer em %1$s</string>
-    <string name="journey_alarm_hint">Sem acompanhar a viagem: o app percebe a partida do metrô, desliga os sensores e avisa antes de você descer.</string>
+    <string name="journey_alarm_hint">Experimental, ainda em teste. Sem acompanhar a viagem: o app percebe a partida do metrô, desliga os sensores e avisa antes de você descer.</string>
     <string name="journey_alarm_set">Aviso marcado: antes de %1$s</string>
     <string name="journey_alarm_measuring">Percebendo a partida para avisar antes de %1$s</string>
     <string name="alarm_channel">Aviso de descida (modo alarme)</string>
