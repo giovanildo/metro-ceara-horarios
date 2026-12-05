@@ -1,0 +1,2 @@
+• Modo viagem: nas estações com Wi-Fi do Metrofor, é o Wi-Fi que diz em que estação o metrô está. Se o metrô parar fora do horário, o app não passa à frente e não avisa "Você chegou" antes da hora. Ainda é experimental.
+• Já está na estação? Se o celular encontra o Wi-Fi do Metrofor dela, o modo viagem aparece em Planeje sua viagem, mesmo quando o GPS não pega bem.
