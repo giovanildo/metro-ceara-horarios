@@ -27,8 +27,8 @@ import kotlin.math.roundToInt
  * Canais e notificações do modo viagem.
  *
  * O som de um canal não pode ser mudado depois de criado, então o aviso tem
- * dois canais: um com som de alarme (toca mesmo no modo vibrar) e um só com
- * vibração. O botão de som da tela escolhe qual usar.
+ * dois canais: um com som curto de notificação e vibração leve (05/12/2026:
+ * o toque de alarme era chato demais no fim da viagem) e um só com vibração. O botão de som da tela escolhe qual usar.
  */
 internal object TripNotifications {
 
@@ -42,12 +42,16 @@ internal object TripNotifications {
     private const val MOTION_GOAL_ID = 1006
 
     private const val CHANNEL_ONGOING = "trip_ongoing"
-    private const val CHANNEL_ALERT_SOUND = "trip_alert_sound"
+    private const val CHANNEL_ALERT_SOUND = "trip_alert_soft"
+    /** Canal antigo, com o toque de alarme: apagado ao criar os canais. */
+    private const val CHANNEL_ALERT_ALARM_OLD = "trip_alert_sound"
     private const val CHANNEL_ALERT_SILENT = "trip_alert_silent"
     private const val CHANNEL_STATION = "trip_station"
     private const val CHANNEL_REVIEW = "trip_review"
 
     private val VIBRATION = longArrayOf(0, 600, 300, 600, 300, 600)
+    /** Vibração do aviso com som: dois toques curtos, discreta. */
+    private val VIBRATION_SOFT = longArrayOf(0, 180, 120, 180)
     private const val STATION_TIMEOUT_MILLIS = 60_000L
 
     fun createChannels(context: Context) {
@@ -67,16 +71,17 @@ internal object TripNotifications {
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
                 setSound(
-                    alarmUri(),
+                    softUri(),
                     AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build(),
                 )
                 enableVibration(true)
-                vibrationPattern = VIBRATION
+                vibrationPattern = VIBRATION_SOFT
             },
         )
+        manager.deleteNotificationChannel(CHANNEL_ALERT_ALARM_OLD)
         // Aviso de cada estação: som curto de notificação, não o de alarme.
         manager.createNotificationChannel(
             NotificationChannel(
@@ -234,7 +239,7 @@ internal object TripNotifications {
 
     /**
      * "Você perdeu o VLT das 08:10. Próximo às 08:50, sentido Iate. Chega ao
-     * Papicu às 09:20." Com vibração e o som de alarme, como o aviso de descida.
+     * Papicu às 09:20." Com o mesmo som e vibração do aviso de descida.
      */
     fun missed(context: Context, missed: TripPlan, next: TripPlan): String {
         val vehicle = vehicleName(missed.routeName)
@@ -250,11 +255,11 @@ internal object TripNotifications {
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setVibrate(VIBRATION)
+            .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
+            .setVibrate(if (sound) VIBRATION_SOFT else VIBRATION)
             .setAutoCancel(true)
             .setContentIntent(openApp(context))
-            .apply { if (sound) setSound(alarmUri(), AudioManager.STREAM_ALARM) }
+            .apply { if (sound) setSound(softUri(), AudioManager.STREAM_NOTIFICATION) }
             .build()
         // Espaço próprio: o aviso de descida do trecho novo (logo em seguida, num trecho curto) não o apaga.
         runCatching { context.getSystemService(NotificationManager::class.java).notify(MISSED_ID, notification) }
@@ -393,20 +398,20 @@ internal object TripNotifications {
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setVibrate(VIBRATION)
+            .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
+            .setVibrate(if (sound) VIBRATION_SOFT else VIBRATION)
             .setAutoCancel(true)
             .setContentIntent(openApp(context))
             // Antes do Android 8 não há canais: o som vai na própria notificação.
-            .apply { if (sound) setSound(alarmUri(), AudioManager.STREAM_ALARM) }
+            .apply { if (sound) setSound(softUri(), AudioManager.STREAM_NOTIFICATION) }
             .build()
         runCatching {
             context.getSystemService(NotificationManager::class.java).notify(ALERT_ID, notification)
         }
     }
 
-    private fun alarmUri() = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+    /** O som de notificação do celular: curto, toca uma vez e respeita o modo vibrar. */
+    private fun softUri() = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
 
     /**
      * Depois de uma viagem com problema: o convite para mandar o registro dela.
