@@ -1,0 +1,1 @@
+• Modo alarme ("Avisar antes de descer"): na conferência antes do aviso, o app procura primeiro o Wi-Fi do Metrofor das estações e só liga o GPS se não encontrar. Gasta menos bateria na Linha Sul, onde quase toda estação tem Wi-Fi.
