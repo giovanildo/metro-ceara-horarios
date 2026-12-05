@@ -39,7 +39,7 @@ object WifiLearning {
     const val SURE_FIX_MAX_AGE_MILLIS = 15_000L
     /** Redes vistas com menos que isto de diferença são da mesma visita. */
     const val VISIT_GAP_MILLIS = 20L * 60 * 1000
-    const val VISITS_TO_LEARN = 2
+    const val VISITS_TO_LEARN = 5
     /** No `tools/wifi_aprendidas.py`: aparelhos diferentes para a rede valer para todos. */
     const val DEVICES_TO_PUBLISH = 5
     /** Teto de redes anotadas: as mais antigas saem. */

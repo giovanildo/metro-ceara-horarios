@@ -2186,7 +2186,7 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
     trajeto, as redes com nome **METROFOR…** e sinal ≥ −75 dBm vistas até 15 s
     depois, que a tabela do APK e a do `regras.json` não têm, são anotadas como
     dessa estação (`RadioRecorder.onMetrofor` → `TripService.learnWifi`). Uma rede
-    passa a valer neste celular com **2 visitas** à mesma estação (buscas a menos de
+    passa a valer neste celular com **5 visitas** à mesma estação (buscas a menos de
     20 min uma da outra são a mesma visita) e nenhuma outra estação com metade
     disso ou mais. `StationWifi.load` soma as aprendidas em tudo que usa a tabela
     (modo viagem, modo alarme, tela inicial, widget). Até 300 redes guardadas;

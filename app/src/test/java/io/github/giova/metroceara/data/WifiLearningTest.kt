@@ -12,6 +12,13 @@ class WifiLearningTest {
     private val day = 24 * 60 * min
     private val start = 1_800_000_000_000L
 
+    /** [n] visitas em dias seguidos, a partir do dia [from]. */
+    private fun WifiLearning.State.visits(station: String, hash: String, n: Int, from: Int = 0): WifiLearning.State {
+        var s = this
+        for (i in 0 until n) s = s.observe(station, listOf(hash), start + (from + i) * day)
+        return s
+    }
+
     @Test
     fun `uma visita só não basta`() {
         val s = WifiLearning.State().observe("Carlito Benevides", listOf("aaaa1111"), start)
@@ -26,28 +33,25 @@ class WifiLearningTest {
     }
 
     @Test
-    fun `duas visitas em horas diferentes ensinam a rede`() {
-        val s = WifiLearning.State()
-            .observe("Carlito Benevides", listOf("aaaa1111"), start)
-            .observe("Carlito Benevides", listOf("aaaa1111"), start + day)
-        assertEquals(mapOf("aaaa1111" to "Carlito Benevides"), s.learned())
+    fun `quatro visitas ainda não bastam e a quinta ensina a rede`() {
+        val four = WifiLearning.State().visits("Carlito Benevides", "aaaa1111", 4)
+        assertTrue(four.learned().isEmpty())
+        val five = four.visits("Carlito Benevides", "aaaa1111", 1, from = 4)
+        assertEquals(mapOf("aaaa1111" to "Carlito Benevides"), five.learned())
     }
 
     @Test
     fun `rede vista em duas estações fica de fora`() {
         val s = WifiLearning.State()
-            .observe("Benfica", listOf("cccc3333"), start)
-            .observe("Benfica", listOf("cccc3333"), start + day)
-            .observe("São Benedito", listOf("cccc3333"), start + 2 * day)
+            .visits("Benfica", "cccc3333", 5)
+            .visits("São Benedito", "cccc3333", 3, from = 5)
         assertTrue(s.learned().isEmpty())
     }
 
     @Test
     fun `a enviada não volta no próximo texto e o convite some`() {
-        val learned = WifiLearning.State()
-            .observe("Carlito Benevides", listOf("aaaa1111"), start)
-            .observe("Carlito Benevides", listOf("aaaa1111"), start + day)
-        assertTrue(learned.inviteNow(start + day))
+        val learned = WifiLearning.State().visits("Carlito Benevides", "aaaa1111", 5)
+        assertTrue(learned.inviteNow(start + 4 * day))
         val sent = learned.markSent(learned.toSend().keys)
         assertTrue(sent.toSend().isEmpty())
         assertFalse(sent.inviteNow(start + 30 * day))
@@ -55,13 +59,11 @@ class WifiLearningTest {
 
     @Test
     fun `convite no máximo uma vez por semana e para depois de dois agora não`() {
-        val learned = WifiLearning.State()
-            .observe("Couto Fernandes", listOf("bbbb2222"), start)
-            .observe("Couto Fernandes", listOf("bbbb2222"), start + day)
-        val shown = learned.onInviteShown(start + day).onLater()
-        assertFalse(shown.inviteNow(start + 3 * day))
-        assertTrue(shown.inviteNow(start + 9 * day))
-        val twice = shown.onInviteShown(start + 9 * day).onLater()
+        val learned = WifiLearning.State().visits("Couto Fernandes", "bbbb2222", 5)
+        val shown = learned.onInviteShown(start + 4 * day).onLater()
+        assertFalse(shown.inviteNow(start + 7 * day))
+        assertTrue(shown.inviteNow(start + 12 * day))
+        val twice = shown.onInviteShown(start + 12 * day).onLater()
         assertFalse(twice.inviteNow(start + 60 * day))
     }
 
