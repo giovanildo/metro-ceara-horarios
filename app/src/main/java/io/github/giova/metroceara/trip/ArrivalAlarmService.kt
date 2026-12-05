@@ -59,8 +59,9 @@ import kotlin.math.sqrt
  * [ArrivalAlarm.measureUntil], o aviso fica pela tabela.
  *
  * Com [ACTION_CHECK] (relógio do sistema uns minutos antes do aviso, ou "Conferir
- * agora"), o serviço confere: liga GPS e Wi-Fi por pouco tempo, vê onde o metrô está
- * e acerta o aviso ([endCheck]).
+ * agora"), o serviço confere onde o metrô está e acerta o aviso ([endCheck]):
+ * primeiro o Wi-Fi do Metrofor (as redes que o Android já buscou, de graça, e depois
+ * as buscas), e o GPS só se nenhuma estação aparecer em [WIFI_FIRST_MS].
  */
 class ArrivalAlarmService : Service() {
 
@@ -129,7 +130,11 @@ class ArrivalAlarmService : Service() {
         return START_NOT_STICKY
     }
 
-    /** Liga GPS e Wi-Fi por pouco tempo para ver onde o metrô está. */
+    /**
+     * Vê onde o metrô está: primeiro pelo Wi-Fi das estações; o GPS só liga se
+     * nenhuma rede de estação do caminho aparecer em [WIFI_FIRST_MS] (ou logo, se o
+     * caminho não tem Wi-Fi ou ele está desligado).
+     */
     private fun startCheck(alarm: ArrivalAlarm, trigger: String) {
         val found = PositionCheck(alarm.stops)
         checker = found
@@ -141,8 +146,28 @@ class ArrivalAlarmService : Service() {
             "alarm_check_start", "trigger" to trigger, "to" to alarm.target.name,
             "fire" to alarm.fireAt?.let(::clock), "use_wifi" to settings.useStationWifi,
         )
+        val table = StationWifi.load(this)?.takeIf { settings.useStationWifi }
+        if (table != null) {
+            // De graça: as redes que o Android já buscou há pouco.
+            val cached = WifiHere(this).stations(table, CACHED_WIFI_SECONDS)
+                .mapNotNull { found.wifi(it, startedAt) }
+                .maxByOrNull { it.scheduled }
+            if (cached != null) {
+                endCheck(cached, trigger, startedAt)
+                return
+            }
+            radio = RadioRecorder(this, record = false, stations = table) { station ->
+                scope.launch { found.wifi(station, System.currentTimeMillis())?.let { endCheck(it, trigger, startedAt) } }
+            }.also { it.start() }
+        }
+        val wifiFirst = table != null && ArrivalAlarmMath.wifiFirst(alarm.stops, table.stations)
         val source = LocationSource(this)
         scope.launch {
+            if (wifiFirst) {
+                delay(WIFI_FIRST_MS)
+                if (done) return@launch
+                DevLog.log("alarm_check_gps", "after_s" to WIFI_FIRST_MS / 1000)
+            }
             source.updates(1_000L, 0f).collect { loc ->
                 // Uma posição guardada de antes não diz onde o metrô está agora.
                 val ageMs = (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000L
@@ -150,11 +175,6 @@ class ArrivalAlarmService : Service() {
                 found.gps(loc.latitude, loc.longitude, loc.accuracy, System.currentTimeMillis() - ageMs)
                     ?.let { endCheck(it, trigger, startedAt) }
             }
-        }
-        StationWifi.load(this)?.takeIf { settings.useStationWifi }?.let { table ->
-            radio = RadioRecorder(this, record = false, stations = table) { station ->
-                scope.launch { found.wifi(station, System.currentTimeMillis())?.let { endCheck(it, trigger, startedAt) } }
-            }.also { it.start() }
         }
         scope.launch {
             delay((until - System.currentTimeMillis()).coerceAtLeast(0L))
@@ -344,6 +364,16 @@ class ArrivalAlarmService : Service() {
         private const val MOVING_SD = 0.3
         /** Posição mais velha que isto não serve para a conferência. */
         private const val FRESH_FIX_MS = 15_000L
+        /**
+         * Conferência: sem rede de estação até aqui, liga o GPS. O Android busca redes
+         * a cada ~6 s com a tela ligada (02/12/2026) e o app pede uma busca na hora.
+         */
+        const val WIFI_FIRST_MS = 20_000L
+        /**
+         * Conferência: rede já buscada pelo Android há até isto vale de cara. Curto: a
+         * rede some com a saída do metrô, e uma leitura velha o poria atrás (aviso tarde).
+         */
+        private const val CACHED_WIFI_SECONDS = 10L
         const val ACTION_CHECK = "io.github.giova.metroceara.ALARM_CHECK_START"
         const val EXTRA_TRIGGER = "trigger"
 

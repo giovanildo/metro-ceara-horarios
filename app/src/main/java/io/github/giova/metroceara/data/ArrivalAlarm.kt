@@ -139,6 +139,14 @@ data class ArrivalAlarm(
 object ArrivalAlarmMath {
 
     /**
+     * A conferência olha primeiro o Wi-Fi: alguma estação do caminho depois da
+     * partida tem rede ([wifiStations]). Sem nenhuma (VLT Nordeste), o GPS liga
+     * logo.
+     */
+    fun wifiFirst(stops: List<TripStop>, wifiStations: Set<String>): Boolean =
+        stops.drop(1).any { JourneyPlanner.plainName(it.name) in wifiStations }
+
+    /**
      * A estação em que o aviso toca: [stations] antes da de descer ou [minutes]
      * antes dela pela tabela, o que vier primeiro (o mais cedo). Margem em minutos
      * porque as estações não têm o mesmo espaçamento (no túnel são coladas; uma

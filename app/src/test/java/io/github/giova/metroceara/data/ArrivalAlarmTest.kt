@@ -14,6 +14,19 @@ class ArrivalAlarmTest {
     private fun sec(s: Int) = t0 + s * 1000L
 
     @Test
+    fun `conferencia olha o Wi-Fi primeiro so se o caminho tem rede`() {
+        val stops = line(600, 602, 604, 606)
+        assertEquals(true, ArrivalAlarmMath.wifiFirst(stops, setOf("Estação 2")))
+        // Só a partida tem rede: no caminho o Wi-Fi não acha o metrô, o GPS liga logo.
+        assertEquals(false, ArrivalAlarmMath.wifiFirst(stops, setOf("Estação 0")))
+        // VLT Nordeste: nenhuma estação com rede.
+        assertEquals(false, ArrivalAlarmMath.wifiFirst(stops, emptySet()))
+        // "Parangaba - NE" casa com a rede de Parangaba.
+        val ne = listOf(TripStop("a", "Montese", -3.79, -38.55, 600), TripStop("b", "Parangaba - NE", -3.78, -38.56, 603))
+        assertEquals(true, ArrivalAlarmMath.wifiFirst(ne, setOf("Parangaba")))
+    }
+
+    @Test
     fun `aviso duas estacoes antes quando elas estao espacadas`() {
         val stops = line(600, 602, 604, 606, 608, 610, 612, 614, 616, 618)
         // 2 estações antes = 614; 4 min antes = 614: as duas regras dão a mesma.

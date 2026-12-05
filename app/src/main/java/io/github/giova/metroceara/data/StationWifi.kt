@@ -29,6 +29,9 @@ class StationWifi(private val byHash: Map<String, String>) {
 
     val size: Int get() = byHash.size
 
+    /** As estações que têm rede na tabela (nome sem " - NE"/" - AE"). */
+    val stations: Set<String> get() = byHash.values.toSet()
+
     companion object {
         const val ASSET = "estacoes-wifi.json"
         /** Mais fraco que isto, a rede pode ser de outra estação ou do túnel. */
