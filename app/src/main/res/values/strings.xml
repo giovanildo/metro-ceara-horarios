@@ -415,6 +415,10 @@
         <item quantity="one">Seu celular aprendeu %d rede Wi-Fi nova do Metrofor. Quer mandar para o app reconhecer melhor as estações para todo mundo? Você vê o texto antes.</item>
         <item quantity="other">Seu celular aprendeu %d redes Wi-Fi novas do Metrofor. Quer mandar para o app reconhecer melhor as estações para todo mundo? Você vê o texto antes.</item>
     </plurals>
+    <plurals name="wifi_invite_station_text">
+        <item quantity="one">Você está em %1$s, e o celular achou %2$d rede Wi-Fi do Metrofor que o app ainda não conhece. Quer mandar para o app reconhecer essa estação para todo mundo? Você vê o texto antes.</item>
+        <item quantity="other">Você está em %1$s, e o celular achou %2$d redes Wi-Fi do Metrofor que o app ainda não conhece. Quer mandar para o app reconhecer essa estação para todo mundo? Você vê o texto antes.</item>
+    </plurals>
     <string name="wifi_invite_see">Ver e enviar</string>
     <string name="wifi_invite_later">Agora não</string>
     <string name="wifi_invite_never">Não perguntar mais</string>

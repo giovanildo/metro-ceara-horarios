@@ -58,7 +58,8 @@ object WifiLearning {
     fun isMetrofor(ssid: String?): Boolean = ssid?.trim()?.uppercase()?.startsWith("METROFOR") == true
 
     /** Uma rede vista numa estação: quantas visitas e quando foi a última. */
-    data class Seen(val visits: Int, val lastMillis: Long)
+    /** [sure]: quantas dessas visitas o GPS confirmou (as outras vieram da resposta da pessoa). */
+    data class Seen(val visits: Int, val lastMillis: Long, val sure: Int = 0)
 
     data class State(
         /** Código da rede → estação → visitas. */
@@ -77,15 +78,17 @@ object WifiLearning {
         val notStation: Set<String> = emptySet(),
     ) {
         /** As redes [hashes] vistas agora em [station]. */
-        fun observe(station: String, hashes: Collection<String>, nowMillis: Long): State {
+        fun observe(station: String, hashes: Collection<String>, nowMillis: Long, sure: Boolean = false): State {
             if (hashes.isEmpty()) return this
             val next = seen.toMutableMap()
             for (hash in hashes) {
                 val byStation = next[hash].orEmpty().toMutableMap()
                 val old = byStation[station]
                 byStation[station] = when {
-                    old == null -> Seen(1, nowMillis)
-                    nowMillis - old.lastMillis >= VISIT_GAP_MILLIS -> Seen(old.visits + 1, nowMillis)
+                    old == null -> Seen(1, nowMillis, if (sure) 1 else 0)
+                    nowMillis - old.lastMillis >= VISIT_GAP_MILLIS -> Seen(old.visits + 1, nowMillis, old.sure + if (sure) 1 else 0)
+                    // Mesma visita: o GPS chegou depois da resposta? Ela passa a ser confirmada.
+                    sure && old.sure == 0 -> old.copy(lastMillis = nowMillis, sure = 1)
                     else -> old.copy(lastMillis = nowMillis)
                 }
                 next[hash] = byStation
@@ -110,7 +113,16 @@ object WifiLearning {
         }.toMap()
 
         /** As aprendidas que ainda não foram enviadas. */
-        fun toSend(): Map<String, String> = learned().filterKeys { it !in sent }
+        /**
+         * Código → estação das redes que o GPS confirmou numa estação só: já podem ir
+         * no envio (o script ainda exige 5 aparelhos), mesmo antes das 5 visitas.
+         */
+        fun confirmed(): Map<String, String> = seen.mapNotNull { (hash, byStation) ->
+            byStation.filterValues { it.sure > 0 }.keys.singleOrNull()?.let { hash to it }
+        }.toMap()
+
+        /** O que vai no próximo envio: as aprendidas e as confirmadas pelo GPS, menos as já enviadas. */
+        fun toSend(): Map<String, String> = (confirmed() + learned()).filterKeys { it !in sent }
 
         /** Mostra o convite na chegada? */
         fun inviteNow(nowMillis: Long): Boolean =
@@ -179,10 +191,16 @@ object WifiLearning {
     }
 
     /** Anota as redes vistas em [station] (já filtradas: METROFOR, fortes, fora da tabela). */
-    fun observe(context: Context, station: String, hashes: Collection<String>, nowMillis: Long = System.currentTimeMillis()) {
+    fun observe(
+        context: Context,
+        station: String,
+        hashes: Collection<String>,
+        nowMillis: Long = System.currentTimeMillis(),
+        sure: Boolean = false,
+    ) {
         if (hashes.isEmpty()) return
         val before = load(context)
-        val after = before.observe(station, hashes, nowMillis)
+        val after = before.observe(station, hashes, nowMillis, sure)
         save(context, after)
         val newly = after.learned().keys - before.learned().keys
         DevLog.log("wifi_learn", "station" to station, "n" to hashes.size, "learned" to after.learned().size, "new" to newly.size)
@@ -210,7 +228,7 @@ object WifiLearning {
         put("seen", JSONObject().apply {
             state.seen.forEach { (hash, byStation) ->
                 put(hash, JSONObject().apply {
-                    byStation.forEach { (station, s) -> put(station, JSONArray().put(s.visits).put(s.lastMillis)) }
+                    byStation.forEach { (station, s) -> put(station, JSONArray().put(s.visits).put(s.lastMillis).put(s.sure)) }
                 })
             }
         })
@@ -231,7 +249,7 @@ object WifiLearning {
                 val byStation = s.getJSONObject(hash)
                 byStation.keys().asSequence().associateWith { station ->
                     val a = byStation.getJSONArray(station)
-                    Seen(a.getInt(0), a.getLong(1))
+                    Seen(a.getInt(0), a.getLong(1), a.optInt(2))
                 }
             }
         }.orEmpty()

@@ -208,6 +208,48 @@ private const val MAX_MATCHES = 8
 private fun plainText(text: String): String =
     java.text.Normalizer.normalize(text.trim(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()
 
+/**
+ * Na estação, com o GPS dizendo qual é: o app já aprendeu as redes sozinho e só
+ * convida a enviar ("Ver e enviar" abre o texto inteiro). "Agora não" e "Não
+ * perguntar mais" seguem as regras do convite da chegada ([WifiLearning.State.onLater]).
+ */
+@Composable
+fun WifiShareInviteDialog(station: String, onDone: () -> Unit) {
+    val context = LocalContext.current
+    var share by remember { mutableStateOf(false) }
+    if (share) {
+        WifiShareDialog(onDismiss = onDone)
+        return
+    }
+    val count = remember { WifiLearning.load(context).toSend().count { it.value == station }.coerceAtLeast(1) }
+    AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text(stringResource(R.string.wifi_invite_title)) },
+        text = {
+            Column {
+                Text(
+                    pluralStringResource(R.plurals.wifi_invite_station_text, count, station, count),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                TextButton(
+                    onClick = {
+                        WifiLearning.save(context, WifiLearning.load(context).onNever())
+                        onDone()
+                    },
+                    modifier = Modifier.padding(top = 8.dp),
+                ) { Text(stringResource(R.string.wifi_invite_never)) }
+            }
+        },
+        confirmButton = { TextButton(onClick = { share = true }) { Text(stringResource(R.string.wifi_invite_see)) } },
+        dismissButton = {
+            TextButton(onClick = {
+                WifiLearning.save(context, WifiLearning.load(context).onLater())
+                onDone()
+            }) { Text(stringResource(R.string.wifi_invite_later)) }
+        },
+    )
+}
+
 /** Abre o e-mail com o texto; `false` se não há app de e-mail. */
 private fun sendWifiEmail(context: Context, text: String): Boolean {
     val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))

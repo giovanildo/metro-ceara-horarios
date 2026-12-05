@@ -67,7 +67,7 @@ class TripService : Service() {
         if (android.os.SystemClock.elapsedRealtime() - at > WifiLearning.SURE_FIX_MAX_AGE_MILLIS) return
         val unknown = networks.filter { (hash, level) -> level >= WifiLearning.MIN_LEVEL_DBM && !known.knows(hash) }
             .map { it.first }
-        if (unknown.isNotEmpty()) runCatching { WifiLearning.observe(this, station, unknown) }
+        if (unknown.isNotEmpty()) runCatching { WifiLearning.observe(this, station, unknown, sure = true) }
     }
     /** A viagem com movimento gravado entrou ou saiu do túnel (para a contagem). */
     private var motionTunnel = false

@@ -118,4 +118,26 @@ class WifiLearningTest {
         assertEquals("Pirambu", s.guess(listOf("eeee5555", "ffff6666")))
         assertEquals(null, WifiLearning.State().guess(listOf("eeee5555")))
     }
+
+    @Test
+    fun `rede confirmada pelo GPS já pode ser enviada antes das 5 visitas`() {
+        val s = WifiLearning.State().observe("Pirambu", listOf("eeee5555"), start, sure = true)
+        assertTrue(s.learned().isEmpty())
+        assertEquals(mapOf("eeee5555" to "Pirambu"), s.toSend())
+        assertTrue(s.inviteNow(start))
+    }
+
+    @Test
+    fun `resposta da pessoa sozinha só vai no envio com 5 visitas`() {
+        val s = WifiLearning.State().visits("Pirambu", "eeee5555", 1)
+        assertTrue(s.toSend().isEmpty())
+    }
+
+    @Test
+    fun `GPS em duas estações para a mesma rede não vai no envio`() {
+        val s = WifiLearning.State()
+            .observe("Benfica", listOf("cccc3333"), start, sure = true)
+            .observe("São Benedito", listOf("cccc3333"), start + day, sure = true)
+        assertTrue(s.toSend().isEmpty())
+    }
 }
