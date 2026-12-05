@@ -15,14 +15,19 @@ Uso:
     python3 tools/wifi_aprendidas.py -                   # cola o texto e Ctrl+D
     python3 tools/wifi_aprendidas.py                     # só recalcula e mostra
 
-Cada envio é somado em tools/wifi_envios.json (aparelho -> rede -> estação; só os
-códigos sorteados e os resumos das redes, nada da pessoa). Uma rede vai para o
-regras.json ("wifi_estacoes", que o app baixa sem versão nova) quando pelo menos
-APARELHOS aparelhos diferentes mandaram a mesma estação e nenhuma outra estação
-teve metade disso ou mais. Redes que já estão em assets/estacoes-wifi.json ficam de
+Cada envio é somado em tools/wifi_envios.json (quem mandou -> rede -> estação; só
+códigos e os resumos das redes). "Quem mandou" é o remetente do e-mail, quando o
+arquivo é um .eml (cabeçalho From:), guardado só como um resumo (hash), nunca o
+endereço; sem cabeçalho, o código do aparelho. Assim apagar os dados do app (que
+sorteia outro código de aparelho) e mandar de novo não vale por duas pessoas. Uma
+rede vai para o regras.json ("wifi_estacoes", que o app baixa sem versão nova)
+quando pelo menos APARELHOS remetentes diferentes mandaram a mesma estação e
+nenhuma outra estação teve metade disso ou mais. O app só manda redes que o GPS
+confirmou numa estação. Redes que já estão em assets/estacoes-wifi.json ficam de
 fora. Depois: conferir o diff, commit e push (o espelho publica o regras.json).
 """
 
+import hashlib
 import json
 import os
 import re
@@ -64,6 +69,14 @@ def blocos(texto):
                 if CODIGO.match(codigo) and estacao:
                     atual[codigo] = estacao
     return achados
+
+
+def remetente(texto):
+    """Resumo do endereço do cabeçalho From: (e-mail salvo como .eml), ou None."""
+    m = re.search(r"^From:.*?([\w.+-]+@[\w-]+(\.[\w-]+)+)", texto, re.M | re.I)
+    if not m:
+        return None
+    return "de-" + hashlib.sha256(m.group(1).lower().encode()).hexdigest()[:12]
 
 
 def ler_entradas(args):
@@ -154,11 +167,13 @@ def main():
         achados = blocos(texto)
         if not achados:
             print(f"(sem bloco de redes) {origem}")
+        quem_mandou = remetente(texto)
         for aparelho, redes in achados:
-            antes = envios.get(aparelho, {})
-            envios[aparelho] = {**antes, **redes}
+            chave = quem_mandou or aparelho
+            antes = envios.get(chave, {})
+            envios[chave] = {**antes, **redes}
             novos += len(set(redes) - set(antes))
-            print(f"{origem}: aparelho {aparelho}, {len(redes)} redes")
+            print(f"{origem}: {'remetente ' + chave if quem_mandou else 'aparelho ' + aparelho}, {len(redes)} redes")
     if novos or not os.path.exists(ENVIOS):
         with open(ENVIOS, "w", encoding="utf-8") as fh:
             json.dump(envios, fh, ensure_ascii=False, indent=1, sort_keys=True)
@@ -167,8 +182,8 @@ def main():
     tabela = json.load(open(TABELA, encoding="utf-8"))["estacoes"]
     conhecidas = {c for lista in tabela.values() for c in lista}
     redes, votos = confirmadas(envios, conhecidas)
-    print(f"\n{len(envios)} aparelhos, {len(votos)} redes enviadas, {len(redes)} confirmadas "
-          f"({APARELHOS}+ aparelhos de acordo).")
+    print(f"\n{len(envios)} remetentes, {len(votos)} redes enviadas, {len(redes)} confirmadas "
+          f"({APARELHOS}+ remetentes de acordo).")
     for codigo, contagem in sorted(votos.items(), key=lambda kv: -sum(kv[1].values())):
         if codigo in conhecidas:
             continue
