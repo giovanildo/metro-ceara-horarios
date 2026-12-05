@@ -610,6 +610,11 @@ navegadores não permitem.
 
 ### Modo viagem
 
+**Experimental** (05/12/2026): o app avisa disso embaixo do botão "Iniciar
+modo viagem" ("Experimental, ainda em teste.") e no topo da tela do trilho
+("Linha Sul · experimental"). A lite, a página e o site também dizem
+"(experimental)" quando falam dele.
+
 O modo viagem começa pelo resultado da busca **"Para onde você vai?"**
 ([acima](#para-onde-você-vai-roteiro-na-mesma-linha-ou-com-integração)): escolhido
 o destino e saindo agora, o botão **Iniciar modo viagem**. Quem está na estação
@@ -717,7 +722,9 @@ Por trás da tela, o serviço segue a viagem assim:
 - **Aviso duas estações antes do destino**, com notificação e vibração:
   "**Benfica: prepare-se para descer** · Faltam 2 estações." O
   botão de alto-falante na tela da viagem liga ou desliga o **som**; com som,
-  o aviso usa o áudio de alarme, que toca mesmo com o celular no vibrar.
+  o aviso usa um som curto de notificação e dois toques leves de vibração
+  (desde 05/12/2026; antes era o toque de alarme, que incomodava no fim da
+  viagem). O aviso de metrô perdido usa o mesmo som.
 - **Avisar cada estação (voz)**, opcional e desligado por padrão: a cada
   estação alcançada, uma notificação curta e a voz do sistema (o "Conversão de
   texto em voz" do Android, em pt-BR) dizem o nome da estação ("Padre
