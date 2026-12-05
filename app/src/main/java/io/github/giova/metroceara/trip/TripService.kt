@@ -24,6 +24,7 @@ import io.github.giova.metroceara.data.JourneyPlanner
 import io.github.giova.metroceara.data.RoutePoint
 import io.github.giova.metroceara.data.ScheduleRepository
 import io.github.giova.metroceara.data.StationWifi
+import io.github.giova.metroceara.data.WifiLearning
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,20 @@ class TripService : Service() {
     private var radio: RadioRecorder? = null
     /** Estações reconhecidas pelo Wi-Fi do Metrofor, para o estimador. */
     private val wifiStations = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    /** A estação onde o GPS de satélite pôs a pessoa por último, e quando (relógio desde o boot). */
+    @Volatile private var sureStation: Pair<String, Long>? = null
+
+    /**
+     * Redes METROFOR de uma busca nova: com a pessoa colada numa estação pelo GPS há
+     * pouco, as fortes que a tabela não tem são anotadas como dela ([WifiLearning]).
+     */
+    private fun learnWifi(known: StationWifi, networks: List<Pair<String, Int>>) {
+        val (station, at) = sureStation ?: return
+        if (android.os.SystemClock.elapsedRealtime() - at > WifiLearning.SURE_FIX_MAX_AGE_MILLIS) return
+        val unknown = networks.filter { (hash, level) -> level >= WifiLearning.MIN_LEVEL_DBM && !known.knows(hash) }
+            .map { it.first }
+        if (unknown.isNotEmpty()) runCatching { WifiLearning.observe(this, station, unknown) }
+    }
     /** A viagem com movimento gravado entrou ou saiu do túnel (para a contagem). */
     private var motionTunnel = false
     private var motionSimulated = false
@@ -111,8 +126,14 @@ class TripService : Service() {
         motion = if (DevLog.motionEnabled) MotionRecorder(this).also { it.start() } else null
         // O Wi-Fi do Metrofor diz a estação mesmo com a opção de gravar desligada.
         val stationWifi = if (plan.simulated || !SettingsStore.get(this).useStationWifi) null else StationWifi.load(this)
+        // Aprender redes novas: compara com a tabela do APK + regras.json (as já aprendidas contam de novo).
+        val sharedWifi = if (stationWifi != null) StationWifi.loadShared(this) else null
+        sureStation = null
         radio = if (DevLog.radioEnabled || stationWifi != null) {
-            RadioRecorder(this, record = DevLog.radioEnabled, stations = stationWifi) { wifiStations.tryEmit(it) }
+            RadioRecorder(
+                this, record = DevLog.radioEnabled, stations = stationWifi,
+                onMetrofor = sharedWifi?.let { known -> { networks -> learnWifi(known, networks) } },
+            ) { wifiStations.tryEmit(it) }
                 .also { it.start() }
         } else null
         motionTunnel = false
@@ -268,6 +289,18 @@ class TripService : Service() {
                             "age_s" to ageSeconds.toInt(),
                         )
                     }
+                    // Satélite bom e colado numa estação: as redes vistas agora são dela ([learnWifi]).
+                    if (!plan.simulated && location.provider == LocationManager.GPS_PROVIDER &&
+                        location.accuracy <= WifiLearning.SURE_ACCURACY_M && ageSeconds <= SURE_FIX_MAX_AGE_SECONDS
+                    ) {
+                        val stop = plan.stops.minBy { distanceMeters(location.latitude, location.longitude, it.lat, it.lon) }
+                        val meters = distanceMeters(location.latitude, location.longitude, stop.lat, stop.lon)
+                        sureStation = if (meters <= WifiLearning.SURE_DISTANCE_M) {
+                            JourneyPlanner.plainName(stop.name) to android.os.SystemClock.elapsedRealtime()
+                        } else {
+                            null
+                        }
+                    }
                     if (ageSeconds <= MAX_LOCATION_AGE_SECONDS) {
                         estimator.onLocation(
                             location.latitude, location.longitude, location.accuracy, nowMinutes(),
@@ -400,6 +433,8 @@ class TripService : Service() {
         private const val GPS_INTERVAL_MILLIS = 5_000L
         /** Posição mais velha que isto (guardada pelo Android) não move a viagem. */
         private const val MAX_LOCATION_AGE_SECONDS = 30.0
+        /** Posição de satélite mais velha que isto não serve para aprender redes. */
+        private const val SURE_FIX_MAX_AGE_SECONDS = 10.0
         private const val TICK_MILLIS = 15_000L
         private const val ARRIVED_LINGER_MILLIS = 8_000L
         /** Depois de uma integração: ainda na plataforma tanto tempo depois da partida = perdeu o trem. */

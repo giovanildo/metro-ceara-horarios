@@ -170,6 +170,11 @@ class Regras(
     val volumes: VolumeRule? = null,
     /** As últimas notícias do site do Metrofor, para quem escolheu "Todas as notícias". */
     val news: List<MetroforNews> = emptyList(),
+    /**
+     * Redes Wi-Fi das estações confirmadas por 5 aparelhos ("wifi_estacoes", escrito
+     * pelo `tools/wifi_aprendidas.py`): código → estação, somadas à tabela do APK.
+     */
+    val wifiStations: Map<String, String> = emptyMap(),
 ) {
     /**
      * As notícias de [oldest] até [today] ("AAAA-MM-DD"), da mais nova para a mais
@@ -399,6 +404,14 @@ class Regras(
                         .takeIf { number.length >= 12 }
                 },
                 lineNotices = root.optJSONObject("avisos_das_linhas")?.let(::lineNotices).orEmpty(),
+                wifiStations = root.optJSONObject("wifi_estacoes")?.let { o ->
+                    runCatching {
+                        o.keys().asSequence().filterNot { it.startsWith("_") }.flatMap { station ->
+                            val list = o.getJSONArray(station)
+                            (0 until list.length()).map { list.getString(it) to station }
+                        }.toMap()
+                    }.onFailure { DevLog.log("wifi_estacoes_erro", "erro" to it.toString()) }.getOrNull()
+                }.orEmpty(),
                 nameStories = root.optJSONObject("nomes")?.let(::nameStories).orEmpty(),
                 news = root.optJSONArray("noticias")?.let { a ->
                     runCatching { news(a) }.onFailure { DevLog.log("noticias_erro", "erro" to it.toString()) }.getOrNull()

@@ -23,6 +23,7 @@ import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
 import io.github.giova.metroceara.data.DevLog
 import io.github.giova.metroceara.data.StationWifi
+import io.github.giova.metroceara.data.WifiLearning
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -49,11 +50,15 @@ import org.json.JSONObject
  * está ([StationWifi]): [onStation] recebe o nome da estação e o registro ganha o
  * evento `wifi_station`. [record] desligado (opção de desenvolvedor desligada): só
  * reconhece as estações, sem gravar torres nem redes.
+ *
+ * Desde 05/12/2026 [onMetrofor] recebe as redes METROFOR de cada busca nova
+ * (código e sinal), para o modo viagem aprender as que a tabela não tem ([WifiLearning]).
  */
 class RadioRecorder(
     private val context: Context,
     private val record: Boolean = true,
     private val stations: StationWifi? = null,
+    private val onMetrofor: ((List<Pair<String, Int>>) -> Unit)? = null,
     private val onStation: ((String) -> Unit)? = null,
 ) {
 
@@ -218,6 +223,12 @@ class RadioRecorder(
         lastWifiMicros = newest
         val nowMicros = SystemClock.elapsedRealtimeNanos() / 1000L
         recognize(results, nowMicros)
+        onMetrofor?.let { callback ->
+            val metrofor = results
+                .filter { (nowMicros - it.timestamp) / 1_000_000L <= FRESH_SECONDS && WifiLearning.isMetrofor(ssid(it)) }
+                .map { hash(it.BSSID.orEmpty()) to it.level }
+            if (metrofor.isNotEmpty()) callback(metrofor)
+        }
         if (!record) return
         val list = JSONArray()
         for (r in results.sortedByDescending { it.level }.take(MAX_WIFI)) {

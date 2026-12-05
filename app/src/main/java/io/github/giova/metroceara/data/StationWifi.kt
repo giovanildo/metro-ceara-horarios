@@ -29,6 +29,13 @@ class StationWifi(private val byHash: Map<String, String>) {
 
     val size: Int get() = byHash.size
 
+    /** A rede [hash] já está na tabela (para não aprender de novo). */
+    fun knows(hash: String): Boolean = hash in byHash
+
+    /** Esta tabela mais as redes [extra] (código → estação) que ela ainda não tem. */
+    fun plus(extra: Map<String, String>): StationWifi =
+        if (extra.isEmpty()) this else StationWifi(extra.mapValues { JourneyPlanner.plainName(it.value) } + byHash)
+
     /** As estações que têm rede na tabela (nome sem " - NE"/" - AE"). */
     val stations: Set<String> get() = byHash.values.toSet()
 
@@ -43,9 +50,23 @@ class StationWifi(private val byHash: Map<String, String>) {
             return digest.take(4).joinToString("") { "%02x".format(it) }
         }
 
+        /**
+         * A tabela do APK, mais as redes confirmadas por 5 aparelhos (regras.json
+         * "wifi_estacoes", chega sem versão nova) e as que este celular aprendeu
+         * ([WifiLearning]), se a pessoa não desligou o Wi-Fi das estações.
+         */
         fun load(context: Context): StationWifi? = runCatching {
             val text = context.assets.open(ASSET).bufferedReader().use { it.readText() }
             parse(text)
+        }.getOrNull()?.let { base ->
+            val learned = runCatching { WifiLearning.load(context).learned() }.getOrDefault(emptyMap())
+            base.plus(Regras.current.wifiStations).plus(learned)
+        }
+
+        /** Só a tabela do APK e a do regras.json: o que o aprendizado não precisa anotar. */
+        fun loadShared(context: Context): StationWifi? = runCatching {
+            val text = context.assets.open(ASSET).bufferedReader().use { it.readText() }
+            parse(text).plus(Regras.current.wifiStations)
         }.getOrNull()
 
         fun parse(json: String): StationWifi {
