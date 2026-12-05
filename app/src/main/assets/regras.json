@@ -1055,5 +1055,9 @@
       "revisar_em_meses": 6,
       "detalhe": "Número (85) 93300-7001 e linhas atendidas (Sul, Nordeste, Oeste e VLT de Fortaleza; Sobral e Cariri não), nas notícias de 22/12/2025 e 02/06/2026. A Super NINA registra a denúncia, mas não manda ajuda na hora: com a importunação acontecendo, o Metrofor orienta procurar um funcionário do trem ou da estação."
     }
+  },
+
+  "wifi_estacoes": {
+    "_sobre": "Redes Wi-Fi do Metrofor aprendidas pelos celulares no modo viagem e confirmadas por pelo menos 5 aparelhos diferentes (tools/wifi_aprendidas.py). Somadas à tabela do APK (assets/estacoes-wifi.json); mesma chave: 8 primeiros caracteres do SHA-256 do BSSID."
   }
 }
