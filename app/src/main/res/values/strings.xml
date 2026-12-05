@@ -390,7 +390,7 @@
     <string name="settings_section_sensors">Sensores da viagem</string>
     <string name="settings_sensors_desc">O modo viagem e o modo alarme sempre usam a localização. Estes ajudam onde ela falha; desligue para comparar ou economizar bateria. Vale a partir da próxima viagem.</string>
     <string name="settings_station_wifi">Wi-Fi das estações</string>
-    <string name="settings_station_wifi_desc">Reconhece a estação pelas redes Wi-Fi do Metrofor, inclusive no túnel do Centro, onde o GPS não pega. Só procura as redes; não se conecta a nenhuma.</string>
+    <string name="settings_station_wifi_desc">Reconhece a estação pelas redes Wi-Fi do Metrofor: libera o modo viagem quando você já está na estação e acompanha o caminho, inclusive no túnel do Centro, onde o GPS não pega. Só procura as redes; não se conecta a nenhuma.</string>
     <string name="settings_motion">Movimento do celular</string>
     <string name="settings_motion_desc">No modo alarme, percebe pelo balanço do celular a hora em que o metrô saiu.</string>
     <string name="settings_section_gps">Localização</string>
