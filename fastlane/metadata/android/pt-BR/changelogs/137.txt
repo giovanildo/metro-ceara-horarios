@@ -1,0 +1,2 @@
+• Tela inicial: dentro de uma estação da Linha Sul, o app reconhece pelo Wi-Fi do Metrofor onde você está e mostra os horários dela na hora, sem esperar o GPS. Funciona também nas estações subterrâneas do Centro, onde o GPS não pega.
+• Widget: o botão ↻ também reconhece a estação pelo Wi-Fi antes de procurar pelo GPS.
