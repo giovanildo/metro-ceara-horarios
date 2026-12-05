@@ -1381,7 +1381,9 @@ parênteses):
 Na seção **Sensores da viagem** (04/12/2026), duas chaves ligadas por padrão, para
 comparar em campo ou economizar bateria; o GPS fica sempre, porque sem ele não há
 viagem: **Wi-Fi das estações** (`useStationWifi`: o modo viagem e o modo alarme
-reconhecem a estação pelas redes do Metrofor; desligado, a viagem não as usa, mas o
+reconhecem a estação pelas redes do Metrofor, e o Planeje sua viagem libera o modo
+viagem quando a rede da estação de partida está à vista; desligado, nada disso usa as
+redes, mas o
 registro de testes, se ligado, ainda grava as redes, para comparar o que o Wi-Fi
 teria dito) e **Movimento do celular** (`useMotion`: o acelerômetro do modo alarme).
 `trip_start` e `alarm_measure` registram `use_wifi` (e `use_motion`) no registro de
