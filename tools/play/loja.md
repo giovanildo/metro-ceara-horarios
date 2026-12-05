@@ -100,6 +100,10 @@ informação de governo):
   - A localização é usada só no aparelho e nunca sai dele — pela definição da
     Google, dado processado só no dispositivo não conta como "coletado".
   - O download dos horários não envia nada que identifique a pessoa.
+  - O registro de viagem e as redes Wi-Fi aprendidas (códigos das redes, estação e
+    um código sorteado na instalação) só saem por e-mail que a própria pessoa
+    envia pelo app de e-mail dela, depois de ver o texto inteiro: o app não
+    transmite nada. Mesma leitura desde a 1.56 (registro de viagem).
 - Como a resposta é "não", o resto do formulário fica dispensado.
 
 ### Permissões de serviço em primeiro plano (localização)
@@ -110,10 +114,12 @@ Tipo: **Localização** (`FOREGROUND_SERVICE_LOCATION`). Texto da justificativa:
 O app usa a localização num serviço em primeiro plano em duas funções, sempre iniciadas por um toque da pessoa:
 1) Modo viagem: depois que a pessoa escolhe o destino e toca em "Iniciar modo viagem", o app acompanha a viagem de metrô ou VLT pelo GPS e avisa duas estações antes do destino, inclusive com a tela desligada. Uma notificação fixa mostra a estação atual e o botão "Encerrar viagem", e o serviço termina sozinho ao chegar.
 2) Botão ↻ do widget da tela inicial: ao tocar, o app pega a localização uma vez (no máximo 20 segundos, com a notificação "Procurando onde você está…") para mostrar no widget os horários da estação mais perto, e encerra em seguida.
+3) Modo alarme: depois que a pessoa escolhe o destino e toca em "Avisar antes de descer", o app usa a localização por poucos minutos para perceber a saída do metrô ou VLT e marca o aviso de descida; o serviço termina em seguida. Uns minutos antes do aviso, ele volta por no máximo alguns minutos para conferir onde o metrô está e acertar a hora do aviso, sempre com a notificação "Aviso marcado" na tela, que tem o botão "Cancelar aviso".
 A localização é usada só no aparelho e não é enviada para ninguém. O app não pede a localização "o tempo todo".
 ```
 
 - **Vídeo:** link do YouTube (não listado) com `tools/play/video-modo-viagem.mp4`.
+  Desde a 1.128 (modo alarme, `ArrivalAlarmService`, também `location`) o texto tem o item 3: atualizar no Console ao enviar a 1.139. Se a Google pedir vídeo do modo alarme, gravar um curto.
 - Impacto se a tarefa for adiada/interrompida: no modo viagem, a pessoa perde o aviso de descida; no widget, ele continua mostrando a estação anterior, de onde a pessoa já saiu.
 
 ### Permissões de localização (localização exata)
