@@ -1,0 +1,1 @@
+• Wi-Fi das estações: com o app aberto numa estação, ele aprende a reconhecê-la pelo Wi-Fi. Se o GPS já mostra onde você está, o app só pergunta se você quer mandar o que aprendeu para melhorar o app para todo mundo. Se não, pode perguntar em que estação você está: é só digitar o começo do nome e escolher na lista. A resposta fica só no seu celular.
