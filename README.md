@@ -604,7 +604,10 @@ serviço em primeiro plano de poucos segundos
 com notificação enquanto procura), que o Android permite porque o toque foi da
 pessoa, sem a permissão de localização "o tempo todo". A posição é sempre nova
 (sem aproveitar posição guardada: no trem, a de 1 min atrás já está quase 1 km
-para trás). Sem localização, fica a estação de antes ("Não achei sua
+para trás). Antes do GPS, o ↻ olha o **Wi-Fi da estação** (05/12/2026): se a
+última busca de redes do Android viu a rede de uma estação, é ela, sem ligar o
+GPS (com o celular parado na tela inicial do Android essa busca pode ser antiga,
+e aí vale o GPS). Sem localização, fica a estação de antes ("Não achei sua
 localização agora."); sem permissão, o ↻ abre o app, que pede.
 Depois do último horário do dia, mostra o primeiro de amanhã ("05:47
 amanhã") ou de segunda. O aviso do dia é a notícia da operação especial, "O
