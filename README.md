@@ -612,7 +612,8 @@ navegadores não permitem.
 
 **Experimental** (05/12/2026): o app avisa disso embaixo do botão "Iniciar
 modo viagem" ("Experimental, ainda em teste.") e no topo da tela do trilho
-("Linha Sul · experimental"). A lite, a página e o site também dizem
+("Linha Sul · experimental"). A lite, a página (inclusive o título do
+destaque) e o site também dizem
 "(experimental)" quando falam dele.
 
 O modo viagem começa pelo resultado da busca **"Para onde você vai?"**
@@ -873,6 +874,10 @@ Configurações de propósito — são regra do Metrofor, não preferência de q
 o app.
 
 ### Modo alarme: avisar antes de descer (03/12/2026)
+
+**Experimental** (05/12/2026), como o modo viagem: o texto embaixo de "Avisar
+antes de descer" começa com "Experimental, ainda em teste.", e a página de
+apresentação diz "(experimental)" no destaque dele.
 
 Dois propósitos diferentes, por decisão de quem faz o app: o **modo viagem** é
 de **acessibilidade**, para quem precisa acompanhar estação por estação, e por
