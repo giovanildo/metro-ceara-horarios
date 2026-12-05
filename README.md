@@ -2191,13 +2191,21 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
     disso ou mais. `StationWifi.load` soma as aprendidas em tudo que usa a tabela
     (modo viagem, modo alarme, tela inicial, widget). Até 300 redes guardadas;
     segue a chave Wi-Fi das estações. Evento `wifi_learn` no registro de testes.
+    **Também com o app aberto na estação** (05/12/2026): a tela inicial olha as
+    redes METROFOR a cada 15 s; com o GPS bom (≤ 30 m, de até 2 min) a até 100 m de
+    uma estação, aprende do mesmo jeito, sem perguntar nada, e só **convida a
+    enviar** ("Você está em Pirambu, e o celular achou 2 redes… Quer mandar?"),
+    com as mesmas regras do convite da chegada (abaixo). As visitas confirmadas
+    pelo GPS ficam marcadas (`Seen.sure`): essas redes já podem ir no envio antes
+    das 5 visitas (`State.confirmed`), porque o script ainda exige 5 aparelhos.
   - **Perguntar onde o GPS não ajuda** (05/12/2026): com o app na tela e fora do
     modo viagem, a cada 15 s ele olha as redes METROFOR (`WifiHere.metrofor`). Se
-    há uma com sinal ≥ −70 dBm que nenhuma tabela conhece e nenhuma rede de estação
+    o GPS não confirma a estação (acima) e há uma com sinal ≥ −70 dBm que nenhuma tabela conhece e nenhuma rede de estação
     conhecida à vista, abre **"Em que estação você está?"**: a pessoa digita
     ("piram") e escolhe na lista ("Pirambu"; busca sem acento, começo do nome
     primeiro). A resposta conta como **uma visita** daquelas redes à estação (as 5
-    visitas e os 5 aparelhos continuam valendo); na próxima vez a estação já vem
+    visitas e os 5 aparelhos continuam valendo; só pela resposta, a rede vai no
+    envio depois das 5 visitas); na próxima vez a estação já vem
     escrita (`State.guess`), e é só confirmar. No máximo uma pergunta a cada 6 h;
     não pergunta com o GPS bom (≤ 50 m) a mais de 300 m de toda estação. **Não estou
     numa estação** cala aquelas redes; **Não perguntar mais** cala a pergunta (Esquecer
