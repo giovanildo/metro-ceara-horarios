@@ -1,0 +1,1 @@
+• Modo alarme ("Avisar antes de descer"): uns minutos antes do aviso, o app confere de novo onde o metrô está e acerta a hora do alarme, se o metrô atrasou ou adiantou no caminho. Também dá para tocar em "Conferir agora" na notificação. Ainda é experimental.
