@@ -25,7 +25,6 @@ import io.github.giova.metroceara.data.DevLog
 import io.github.giova.metroceara.data.StationWifi
 import org.json.JSONArray
 import org.json.JSONObject
-import java.security.MessageDigest
 
 /**
  * Grava as torres de celular e as redes Wi-Fi durante o modo viagem, só no registro
@@ -247,11 +246,8 @@ class RadioRecorder(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) r.wifiSsid?.toString()?.trim('"')
         else @Suppress("DEPRECATION") r.SSID
 
-    /** Os 8 primeiros caracteres do SHA-256 do endereço: o mesmo em toda viagem, sem o endereço. */
-    private fun hash(bssid: String): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(bssid.lowercase().toByteArray())
-        return digest.take(4).joinToString("") { "%02x".format(it) }
-    }
+    /** O código da rede: o mesmo em toda viagem, sem guardar o endereço ([StationWifi.hash]). */
+    private fun hash(bssid: String): String = StationWifi.hash(bssid)
 
     private fun granted(permission: String) =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

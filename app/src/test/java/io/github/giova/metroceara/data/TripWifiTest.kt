@@ -130,6 +130,12 @@ class TripWifiTest {
     }
 
     @Test
+    fun `codigo da rede igual ao do registro de testes`() {
+        // SHA-256 do endereço em minúsculas, 8 primeiros caracteres (conferido em Python).
+        assertEquals("30494f84", StationWifi.hash("02:15:B2:00:01:00"))
+    }
+
+    @Test
     fun `tabela escolhe a rede mais forte e ignora sinal fraco`() {
         val table = StationWifi(mapOf("bc23faac" to "Benfica", "464129cb" to "São Benedito"))
         assertEquals("Benfica", table.stationOf(listOf("bc23faac" to -66, "464129cb" to -80, "ffffffff" to -40)))

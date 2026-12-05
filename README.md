@@ -771,6 +771,17 @@ Por trás da tela, o serviço segue a viagem assim:
   sair", com a frase "O modo viagem aparece quando você estiver perto de…". A distância vem do GPS da tela inicial ou,
   com estação fixada, da última posição guardada no aparelho; sem posição
   conhecida, o app deixa iniciar.
+  **Antes da distância, o Wi-Fi da estação** (desde 05/12/2026, `trip/WifiHere.kt`):
+  se a rede do Metrofor da estação de partida está à vista, a opção aparece e a
+  viagem começa direto, sem o aviso de longe, mesmo com o GPS velho ou longe. O app
+  só **lê** as redes que o Android já buscou (de graça; com a tela ligada ele busca
+  sozinho a cada poucos segundos) e nunca liga o Wi-Fi: com o Planeje sua viagem
+  aberto, pede uma busca ao abrir e lê a cada 10 s; no toque em Iniciar (também no
+  atalho de Casa/Trabalho), lê uma vez; fora disso, nada. Sem a rede (estação sem
+  Wi-Fi, como Juscelino Kubitscheck, Padre Cícero e o VLT Nordeste, ou Wi-Fi
+  desligado), vale a distância do GPS como antes. Segue a chave **Wi-Fi das
+  estações** de Configurações › Sensores da viagem. Evento `wifi_here` (estações
+  vistas) e `trip_wifi_here` (viagem liberada pelo Wi-Fi) no registro de testes.
 - **Ir sentado pelo terminal.** Perto de um terminal (até 3 estações,
   ajustável; 0 desliga), indo no sentido contrário a ele, o app pergunta "Como
   você quer ir?": **direto** ou **sentado** — seguir até o terminal, onde o trem

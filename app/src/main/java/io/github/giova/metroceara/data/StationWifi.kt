@@ -2,6 +2,7 @@ package io.github.giova.metroceara.data
 
 import android.content.Context
 import org.json.JSONObject
+import java.security.MessageDigest
 
 /**
  * As redes Wi-Fi do Metrofor de cada estação, para saber onde o metrô está sem GPS
@@ -32,6 +33,12 @@ class StationWifi(private val byHash: Map<String, String>) {
         const val ASSET = "estacoes-wifi.json"
         /** Mais fraco que isto, a rede pode ser de outra estação ou do túnel. */
         const val MIN_LEVEL_DBM = -90
+
+        /** Os 8 primeiros caracteres do SHA-256 do endereço (BSSID): o código das redes na tabela. */
+        fun hash(bssid: String): String {
+            val digest = MessageDigest.getInstance("SHA-256").digest(bssid.lowercase().toByteArray())
+            return digest.take(4).joinToString("") { "%02x".format(it) }
+        }
 
         fun load(context: Context): StationWifi? = runCatching {
             val text = context.assets.open(ASSET).bufferedReader().use { it.readText() }

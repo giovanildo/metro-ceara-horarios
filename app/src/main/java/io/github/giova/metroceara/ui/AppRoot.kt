@@ -67,6 +67,8 @@ import io.github.giova.metroceara.data.Stop
 import io.github.giova.metroceara.data.TripPlan
 import io.github.giova.metroceara.data.TripStop
 import io.github.giova.metroceara.trip.TripTracker
+import io.github.giova.metroceara.trip.WifiHere
+import io.github.giova.metroceara.data.StationWifi
 import io.github.giova.metroceara.widget.StationWidget
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -143,6 +145,8 @@ private const val NEWS_DAYS = 7
 private const val HOME_GPS_MIN_METERS = 30f
 
 private const val USER_POSITION_MAX_AGE_MILLIS = 10L * 60 * 1000
+/** Com o Planeje sua viagem aberto, de quanto em quanto lê as redes já buscadas pelo Android (grátis). */
+private const val WIFI_HERE_READ_MILLIS = 10_000L
 
 /** Andando a uns 4,5 km/h, para contar a caminhada até a estação de partida do roteiro. */
 private const val WALK_METERS_PER_MINUTE = 75.0
@@ -419,9 +423,28 @@ fun AppRoot() {
         return distanceMeters(userLat, userLon, lat, lon)
     }
 
-    /** Longe demais (ou posição desconhecida = deixa tentar). */
-    fun tripAllowedFrom(lat: Double, lon: Double): Boolean =
-        (userDistanceTo(lat, lon) ?: 0.0) <= settings.tripMaxMeters
+    // As estações cuja rede Wi-Fi do Metrofor o celular está vendo, lidas com o
+    // Planeje sua viagem aberto (abaixo).
+    var wifiHere by remember { mutableStateOf(emptySet<String>()) }
+    val wifiTable by produceState<StationWifi?>(null) { value = withContext(Dispatchers.IO) { StationWifi.load(context) } }
+    val wifiReader = remember { WifiHere(context) }
+
+    /** As estações com Wi-Fi à vista agora, só lendo o que o Android já buscou (sem busca nova). */
+    fun readWifiHere(): Set<String> {
+        val table = wifiTable ?: return emptySet()
+        if (!settings.useStationWifi || !locationSource.hasPermission()) return emptySet()
+        return wifiReader.stations(table)
+    }
+
+    /** O Wi-Fi da estação [name] está à vista: a pessoa está nela, sem precisar do GPS. */
+    fun atStationByWifi(name: String): Boolean = JourneyPlanner.plainName(name) in wifiHere
+
+    /**
+     * Pode começar a viagem dali: o Wi-Fi da estação à vista ou, sem ele, a distância
+     * do GPS (longe demais não; posição desconhecida deixa tentar).
+     */
+    fun tripAllowedFrom(name: String, lat: Double, lon: Double): Boolean =
+        atStationByWifi(name) || (userDistanceTo(lat, lon) ?: 0.0) <= settings.tripMaxMeters
 
     var farTrip by remember { mutableStateOf<Pair<TripPlan, Double>?>(null) }
     // Direto x sentado pelo terminal, esperando a escolha da pessoa.
@@ -488,6 +511,12 @@ fun AppRoot() {
 
     // Confere a distância até a partida e começa (ou pergunta antes).
     fun confirmAndLaunch(plan: TripPlan) {
+        // No toque, uma leitura das redes que o Android já tem (de graça).
+        if (atStationByWifi(plan.origin.name) || JourneyPlanner.plainName(plan.origin.name) in readWifiHere()) {
+            DevLog.log("trip_wifi_here", "station" to plan.origin.name)
+            launchTrip(plan)
+            return
+        }
         val distance = userDistanceTo(plan.origin.lat, plan.origin.lon)
         when {
             distance != null && distance > settings.tripMaxMeters -> tripMessage = context.getString(
@@ -597,6 +626,26 @@ fun AppRoot() {
     // A tela "Para onde você vai?", aberta da tela inicial (saindo da estação em
     // destaque) ou de uma estação (saindo dela).
     var journeyOpen by remember { mutableStateOf(false) }
+
+    // Wi-Fi das estações para liberar o modo viagem, só com o Planeje sua viagem
+    // aberto e o app na tela: uma busca ao abrir e, enquanto aberto, a leitura (de
+    // graça) das redes que o Android já buscou a cada 10 s. Fora dele, nada; o toque
+    // em Iniciar lê uma vez ([confirmAndLaunch]).
+    LaunchedEffect(visible, journeyOpen, settings.useStationWifi, wifiTable) {
+        if (!visible || !journeyOpen || !settings.useStationWifi || wifiTable == null || !locationSource.hasPermission()) {
+            wifiHere = emptySet()
+            return@LaunchedEffect
+        }
+        wifiReader.requestScan()
+        while (true) {
+            val seen = withContext(Dispatchers.IO) { readWifiHere() }
+            if (seen != wifiHere) {
+                wifiHere = seen
+                DevLog.log("wifi_here", "stations" to seen.joinToString(" | "))
+            }
+            delay(WIFI_HERE_READ_MILLIS)
+        }
+    }
     var journeyFrom by remember { mutableStateOf<Station?>(null) }
     // Rotinas e avisos da hora de sair: a lista, a rotina sendo criada/mudada
     // (com "nova?") e, ao abrir o app, os avisos remarcados (por garantia).
@@ -1227,7 +1276,7 @@ fun AppRoot() {
                         CommuteCard(
                             view = it,
                             now = now,
-                            canStart = !sundayOff && tripAllowedFrom(it.origin.lat, it.origin.lon),
+                            canStart = !sundayOff && tripAllowedFrom(it.origin.stopName, it.origin.lat, it.origin.lon),
                             onOpen = {
                                 journeyLandmark = null
                                 journeyFrom = it.origin
@@ -1629,7 +1678,7 @@ fun AppRoot() {
                         plan = { o, t, f, tm -> planJourney(o, t, f, tm, withDelayed = true) },
                         tomorrowBlocked = { tomorrowStatusNow() != TomorrowStatus.FORECAST },
                         // Modo viagem só com metrô hoje e perto o bastante da estação.
-                        canStartTrip = { !sundayOff && tripAllowedFrom(it.lat, it.lon) },
+                        canStartTrip = { !sundayOff && tripAllowedFrom(it.stopName, it.lat, it.lon) },
                         onStartTrip = ::startJourney,
                         alarm = AlarmOffer(
                             minMinutes = settings.alarmMinTripMinutes,
