@@ -125,7 +125,8 @@ nova; perto de uma estação de Sobral ou do Cariri, o botão da barra e o item 
 registra a denúncia mas não manda ajuda na hora (com a importunação
 acontecendo, o Metrofor orienta procurar um funcionário); isso fica na fonte,
 em "De onde vem cada informação", e não no menu, a pedido, para não alarmar
-quem olha a tela.
+quem olha a tela. A explicação aparece uma vez, na 3ª tela do
+[guia da primeira abertura](#conheça-o-app-e-o-site) (desde a 1.141).
 
 **Premissa (06/12/2026):** não é esconder a Nina, é tornar **ridiculamente
 simples acionar** a Super NINA; entre explicar e deixar acessível, acessível
@@ -160,18 +161,35 @@ prender ninguém; o que vicia é a sequência com notificação, e isso fica de 
 
 ### Conheça o app e o site
 
-Dois itens no grupo **O app** do Mais (desde a 1.117). **Na primeira abertura
-depois de instalar** (desde a 1.118), o Conheça o app abre sozinho no lugar da
-apresentação do Conte sobre você: **Pular** no topo leva à última tela, "Vamos
-deixar o app do seu jeito?", com **Personalizar** (as perguntas começam direto na
-primeira; voltar dela retorna a essa tela) e **Pular**. Nesse modo não há
-"Experimentar" (só o "Pôr na tela", que não sai do tour). Quem atualiza não vê.
-A marca "já viu" fica no `metrofor_primeira_abertura`, **fora do backup do
+Dois itens no grupo **O app** do Mais (desde a 1.117).
+
+**Primeira abertura depois de instalar** (desde a 1.141; da 1.118 à 1.140 era o
+Conheça o app inteiro, com 9 telas): um guia curto de **4 telas**
+(`FirstRunGuide` em [`ui/TourScreen.kt`](app/src/main/java/io/github/giova/metroceara/ui/TourScreen.kt)),
+porque quem acabou de instalar quer ver o horário, e pouca gente passava da
+terceira tela:
+
+1. **Horários do metrô e do VLT**: o que o app faz, com o print da tela inicial;
+2. **Por que a localização?**: explica antes de pedir. **Permitir** chama o
+   pedido do Android (o mesmo `permissionLauncher` do "Usar minha localização") e
+   já passa para a próxima; **Agora não** só passa. Quem já deu a permissão vê
+   só "Próximo";
+3. **Nina**: o rostinho e o que ela é (importunação; na hora, procurar um
+   funcionário do Metrofor; depois, a denúncia pelo WhatsApp), vista uma vez só,
+   sem 190 nem polícia. Só aparece se o `regras.json` tem o bloco "nina";
+4. **Vamos deixar o app do seu jeito?**, com **Personalizar** (as perguntas do
+   Conte sobre você começam direto na primeira; voltar dela retorna a essa tela)
+   e **Pular**.
+
+**Pular** no topo leva à última tela; o voltar do Android também. Quem atualiza
+não vê. A marca "já viu" fica no `metrofor_primeira_abertura`, **fora do backup do
 Android** (`res/xml/backup_rules.xml` e `data_extraction_rules.xml`, desde a
 1.119): o backup devolve as configurações a quem reinstala, e com a marca junto o
-tour não aparecia (na 1.118).
-Na lite, a primeira visita abre `#/conheca/inicio` do mesmo jeito, e o
-Personalizar leva a `#/sobre-voce/inicio`.
+guia não aparecia (na 1.118).
+Na lite, a primeira visita abre `#/conheca/inicio` com as mesmas telas
+(`primeiraVisita()` no `app.js`, título "Boas-vindas"; a Nina só onde ela atende,
+e o Permitir chama a localização do navegador), e o Personalizar leva a
+`#/sobre-voce/inicio`.
 
 - **Conheça o app** ([`ui/TourScreen.kt`](app/src/main/java/io/github/giova/metroceara/ui/TourScreen.kt)):
   um recurso por vez, passando para o lado (`HorizontalPager`), com bolinhas,
@@ -183,9 +201,8 @@ Personalizar leva a `#/sobre-voce/inicio`.
   certo (Sua ida e volta, Para onde você vai?, Suas rotinas) e, na volta, o
   tour continua no mesmo recurso (`tourPage` no `AppRoot`); no widget, o botão
   é **Pôr na tela** (`requestPinAppWidget`, o 2×2; onde o Android não deixa,
-  um aviso com o caminho à mão). Bike e dias especiais não têm botão. **A Nina
-  fica de fora de propósito**: no Mais ela é só o nome, sem explicar para quem
-  olha a tela. Na lite, `#/conheca/<n>` (`telaConheca` no `app.js`): os 7 que
+  um aviso com o caminho à mão). Bike e dias especiais não têm botão. A Nina
+  não entra aqui: ela tem a sua tela só no guia da primeira abertura. Na lite, `#/conheca/<n>` (`telaConheca` no `app.js`): os 7 que
   ela tem, num carrossel com `scroll-snap`, e o último convida para o app
   Android (modo viagem e widget); o número no endereço faz a volta do
   "Experimentar" cair no mesmo recurso.
@@ -235,7 +252,7 @@ valendo para os outros blocos.
 v1.98) junta tudo o que deixa a tela inicial do jeito da pessoa, sem cadastro e
 sem "perfil" (que lembra login). Na **primeira abertura depois de instalar**
 (`HomeLayoutStore.shouldAskProfile`: `firstInstallTime == lastUpdateTime`; quem
-atualiza de uma versão anterior não vê), depois do [Conheça o app](#conheça-o-app-e-o-site),
+atualiza de uma versão anterior não vê), depois do [guia da primeira abertura](#conheça-o-app-e-o-site),
 cuja última tela faz a apresentação, as **6 perguntas**, uma por tela, com
 **Pular** em todas e cada resposta gravada na hora:
 
