@@ -2288,7 +2288,7 @@ function telaFontes() {
 
 // ---------- Conheça o app (no Mais): um recurso por vez, passando para o lado, como no app.
 // Os mesmos do app e do site (tools/site.py RECURSOS_APP), com o que a lite tem; o modo viagem
-// e o widget, só do Android, vão no último. A Nina fica de fora de propósito (no Mais ela é só o nome).
+// e o widget, só do Android, vão no último. A Nina não entra aqui: tem a sua tela só na primeira visita.
 const RECURSOS_LITE = [
   { ic: "🏠", titulo: "Casa e Trabalho", texto: "Marque onde você mora e onde trabalha ou estuda. A tela inicial mostra qual metrô pegar na ida e na volta.",
     ir: "#/ida-volta" },
@@ -2304,12 +2304,28 @@ const RECURSOS_LITE = [
 ];
 
 /**
- * [primeira]: a primeira visita (como a primeira abertura do app). "Pular" no topo leva à
- * última tela, que pergunta se a pessoa quer deixar do seu jeito (as perguntas do Conte
- * sobre você) ou pular; sem "Experimentar", para não sair no meio da apresentação.
+ * A primeira visita, como a primeira abertura do app: o que a lite faz, por que a
+ * localização (o pedido do navegador vem no "Permitir") e a Nina (só onde ela atende).
+ * Os recursos todos ficam no Conheça o app do Mais.
+ */
+function primeiraVisita() {
+  return [
+    { img: "../img/tela-1.jpg", titulo: "Horários do metrô e do VLT",
+      texto: "Veja quando passa o próximo na estação mais perto de você. Depois da primeira visita, os horários funcionam até sem internet." },
+    { ic: "📍", titulo: "Por que a localização?", localizar: true,
+      texto: "Com ela, a lite abre direto na estação mais perto de você. Sem ela, é só escolher a estação na lista." },
+    ...(linkNina() ? [{ ic: ROSTO_NINA.replace("<svg ", '<svg width="96" height="96" '), titulo: "Nina",
+      texto: "Passou por importunação no metrô ou no VLT de Fortaleza e região, ou viu acontecer? Na hora, procure um funcionário do Metrofor. Depois, a Nina recebe a denúncia pelo WhatsApp. Na lite, ela aparece só com o nome Nina." }] : []),
+  ];
+}
+
+/**
+ * [primeira]: a primeira visita ([primeiraVisita]). "Pular" no topo leva à última tela,
+ * que pergunta se a pessoa quer deixar do seu jeito (as perguntas do Conte sobre você)
+ * ou pular; sem "Experimentar", para não sair no meio da apresentação.
  */
 function telaConheca(inicio, primeira = false) {
-  const itens = primeira ? [...RECURSOS_LITE, { final: true }] : RECURSOS_LITE;
+  const itens = primeira ? [...primeiraVisita(), { final: true }] : RECURSOS_LITE;
   const n = itens.length;
   const atual = Math.min(Math.max(inicio, 0), n - 1);
   const final = `<section class="conheca-item conheca-final" aria-label="${n} de ${n}">
@@ -2317,7 +2333,7 @@ function telaConheca(inicio, primeira = false) {
       <p>3 perguntas rápidas. Com elas, a lite mostra primeiro o que você mais usa.</p>
       <p>Você pode mudar depois em Mais › Conte sobre você.</p><p class="dica">Fica só neste aparelho. Não tem cadastro.</p></section>`;
   tela.innerHTML = `<div class="conheca">
-    <div class="conheca-topo"><h2 style="font-size:1.4rem">Conheça o app</h2>${primeira ? `<button type="button" class="conheca-pular">Pular</button>` : ""}</div>
+    <div class="conheca-topo"><h2 style="font-size:1.4rem">${primeira ? "Boas-vindas" : "Conheça o app"}</h2>${primeira ? `<button type="button" class="conheca-pular">Pular</button>` : ""}</div>
     <div class="conheca-trilho" tabindex="0" aria-label="Recursos do app, um por vez">
       ${itens.map((r, i) => r.final ? final : `<section class="conheca-item" aria-label="${i + 1} de ${n}">
         <div class="conheca-cel">${r.img ? `<img src="${r.img}" alt="" loading="lazy">` : `<span aria-hidden="true">${r.ic}</span>`}</div>
@@ -2342,6 +2358,11 @@ function telaConheca(inicio, primeira = false) {
       exp.href = "#/";
       exp.textContent = "Pular";
       prox.textContent = "Personalizar";
+    } else if (r.localizar && !estado.pos) {
+      exp.style.visibility = "visible";
+      exp.href = `#/conheca/inicio/${k + 1}`;
+      exp.textContent = "Agora não";
+      prox.textContent = "Permitir";
     } else {
       // Na primeira visita, nada que saia da apresentação (só o convite para o app Android).
       const ir = primeira && r.ir?.startsWith("#") ? null : r.ir;
@@ -2355,7 +2376,11 @@ function telaConheca(inicio, primeira = false) {
   };
   trilho.addEventListener("scroll", () => mostrar(Math.round(trilho.scrollLeft / trilho.clientWidth)), { passive: true });
   prox.addEventListener("click", () => {
-    if (itens[i].final) location.hash = "#/sobre-voce/inicio";
+    if (itens[i].localizar && !estado.pos) {
+      // localizar() redesenha a tela: ela volta já na seguinte, pelo endereço.
+      history.replaceState(null, "", `#/conheca/inicio/${i + 1}`);
+      localizar();
+    } else if (itens[i].final) location.hash = "#/sobre-voce/inicio";
     else if (i === n - 1) location.hash = "#/";
     else trilho.scrollTo({ left: (i + 1) * trilho.clientWidth, behavior: "smooth" });
   });
