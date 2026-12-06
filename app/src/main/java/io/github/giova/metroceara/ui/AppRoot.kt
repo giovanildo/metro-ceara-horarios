@@ -1627,12 +1627,12 @@ fun AppRoot() {
                 onUseApp = { tripMinimized = true },
             )
 
-            firstTour -> TourScreen(
+            firstTour -> FirstRunGuide(
                 page = tourPage,
                 onPage = { tourPage = it },
-                actions = TourActions(onCommute = {}, onJourney = {}, onRoutines = {}),
-                onBack = {},
-                firstRun = true,
+                showNina = Regras.current.nina != null,
+                locationGranted = locationSource.hasPermission(),
+                onAskLocation = { permissionLauncher.launch(LocationSource.PERMISSIONS) },
                 onCustomize = {
                     profileStart = 1
                     firstTour = false

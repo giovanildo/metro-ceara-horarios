@@ -44,6 +44,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -83,7 +84,7 @@ private class TourItem(
 )
 
 // Os mesmos recursos da página "Conheça o app" do site (tools/site.py RECURSOS_APP), com
-// o que só o Android tem. A Nina fica de fora de propósito: no app ela é só o nome.
+// o que só o Android tem. A Nina não entra aqui: ela tem a sua tela só no [FirstRunGuide].
 private val ITEMS = listOf(
     TourItem(R.string.tour_home_title, R.string.tour_home_text, image = R.drawable.tour_casa_trabalho, tryIt = TourTry.COMMUTE),
     TourItem(R.string.tour_journey_title, R.string.tour_journey_text, image = R.drawable.tour_para_onde, tryIt = TourTry.JOURNEY),
@@ -96,14 +97,9 @@ private val ITEMS = listOf(
 )
 
 /**
- * "Conheça o app": um recurso por vez, passando para o lado, com a tela real em
- * cima. Pelo Mais, "Experimentar" abre o lugar de verdade e, na volta, o tour
- * continua no mesmo recurso ([page] fica com quem chama).
- *
- * Na primeira abertura depois de instalar ([firstRun]), é a apresentação do app:
- * "Pular" no topo leva à última tela, que pergunta se a pessoa quer deixar o app do
- * seu jeito ([onCustomize]: as perguntas do Conte sobre você) ou pular ([onSkipAll]).
- * Aí não há "Experimentar" (só o "Pôr na tela", que não sai daqui).
+ * "Conheça o app" (pelo Mais): um recurso por vez, passando para o lado, com a tela
+ * real em cima. "Experimentar" abre o lugar de verdade e, na volta, o tour continua no
+ * mesmo recurso ([page] fica com quem chama).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,32 +108,19 @@ fun TourScreen(
     onPage: (Int) -> Unit,
     actions: TourActions,
     onBack: () -> Unit,
-    firstRun: Boolean = false,
-    onCustomize: () -> Unit = {},
-    onSkipAll: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val count = ITEMS.size + if (firstRun) 1 else 0
+    val count = ITEMS.size
     val pager = rememberPagerState(initialPage = page.coerceIn(0, count - 1)) { count }
     val scope = rememberCoroutineScope()
     LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect(onPage) }
-    val onFinal = firstRun && pager.currentPage == ITEMS.size
-    fun toFinal() = scope.launch { pager.animateScrollToPage(ITEMS.size) }
-    if (firstRun) BackHandler { if (onFinal) onSkipAll() else toFinal() }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.tour_title)) },
                 navigationIcon = {
-                    if (!firstRun) {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                        }
-                    }
-                },
-                actions = {
-                    if (firstRun && !onFinal) {
-                        TextButton(onClick = { toFinal() }) { Text(stringResource(R.string.profile_skip)) }
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
             )
@@ -145,28 +128,16 @@ fun TourScreen(
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).navigationBarsPadding()) {
             HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { i ->
-                if (i < ITEMS.size) TourPage(ITEMS[i], position = stringResource(R.string.tour_position, i + 1, count))
-                else FinalPage()
+                TourPage(ITEMS[i], position = stringResource(R.string.tour_position, i + 1, count))
             }
             Dots(count = count, current = pager.currentPage)
-            if (onFinal) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                ) {
-                    TextButton(onClick = onSkipAll) { Text(stringResource(R.string.profile_skip), fontWeight = FontWeight.Bold) }
-                    Spacer(Modifier.weight(1f))
-                    Button(onClick = onCustomize) { Text(stringResource(R.string.tour_customize)) }
-                }
-                return@Column
-            }
             val item = ITEMS[pager.currentPage]
-            val last = !firstRun && pager.currentPage == ITEMS.lastIndex
+            val last = pager.currentPage == ITEMS.lastIndex
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
-                item.tryIt?.takeIf { !firstRun || it == TourTry.WIDGET }?.let { t ->
+                item.tryIt?.let { t ->
                     TextButton(onClick = {
                         when (t) {
                             TourTry.COMMUTE -> actions.onCommute()
@@ -181,6 +152,94 @@ fun TourScreen(
                 Spacer(Modifier.weight(1f))
                 Button(onClick = { if (last) onBack() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }) {
                     Text(stringResource(if (last) R.string.tour_done else R.string.tour_next))
+                }
+            }
+        }
+    }
+}
+
+private enum class FirstPage { WELCOME, LOCATION, NINA, CUSTOMIZE }
+
+/**
+ * A primeira abertura depois de instalar: o que o app faz, por que a localização
+ * (o pedido do Android vem logo depois de explicar), a Nina (só se o regras.json traz
+ * o bloco "nina") e, por último, se a pessoa quer deixar o app do seu jeito
+ * ([onCustomize]: as perguntas do Conte sobre você) ou pular ([onSkipAll]).
+ * "Pular" no topo leva à última tela. Os recursos todos ficam no "Conheça o app" do Mais.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FirstRunGuide(
+    page: Int,
+    onPage: (Int) -> Unit,
+    showNina: Boolean,
+    locationGranted: Boolean,
+    onAskLocation: () -> Unit,
+    onCustomize: () -> Unit,
+    onSkipAll: () -> Unit,
+) {
+    val pages = remember(showNina) { FirstPage.entries.filter { it != FirstPage.NINA || showNina } }
+    val count = pages.size
+    val pager = rememberPagerState(initialPage = page.coerceIn(0, count - 1)) { count }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect(onPage) }
+    val current = pages[pager.currentPage]
+    val onFinal = current == FirstPage.CUSTOMIZE
+    fun next() = scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
+    fun toFinal() = scope.launch { pager.animateScrollToPage(count - 1) }
+    BackHandler { if (onFinal) onSkipAll() else toFinal() }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {},
+                actions = {
+                    if (!onFinal) TextButton(onClick = { toFinal() }) { Text(stringResource(R.string.profile_skip)) }
+                },
+            )
+        },
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding).navigationBarsPadding()) {
+            HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { i ->
+                val position = stringResource(R.string.tour_position, i + 1, count)
+                when (pages[i]) {
+                    FirstPage.WELCOME -> TourPage(
+                        TourItem(R.string.first_welcome_title, R.string.first_welcome_text, image = R.drawable.tour_casa_trabalho),
+                        position,
+                    )
+                    FirstPage.LOCATION -> TourPage(
+                        TourItem(R.string.first_location_title, R.string.first_location_text, drawing = { LocationDrawing() }),
+                        position,
+                    )
+                    FirstPage.NINA -> TourPage(
+                        TourItem(R.string.first_nina_title, R.string.first_nina_text, drawing = { NinaDrawing() }),
+                        position,
+                    )
+                    FirstPage.CUSTOMIZE -> FinalPage()
+                }
+            }
+            Dots(count = count, current = pager.currentPage)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                when {
+                    onFinal -> {
+                        TextButton(onClick = onSkipAll) { Text(stringResource(R.string.profile_skip), fontWeight = FontWeight.Bold) }
+                        Spacer(Modifier.weight(1f))
+                        Button(onClick = onCustomize) { Text(stringResource(R.string.tour_customize)) }
+                    }
+                    current == FirstPage.LOCATION && !locationGranted -> {
+                        TextButton(onClick = { next() }) { Text(stringResource(R.string.first_location_later)) }
+                        Spacer(Modifier.weight(1f))
+                        Button(onClick = {
+                            onAskLocation()
+                            next()
+                        }) { Text(stringResource(R.string.first_location_allow)) }
+                    }
+                    else -> {
+                        Spacer(Modifier.weight(1f))
+                        Button(onClick = { next() }) { Text(stringResource(R.string.tour_next)) }
+                    }
                 }
             }
         }
@@ -234,7 +293,7 @@ private fun TourPage(item: TourItem, position: String) {
     }
 }
 
-/** A última tela da primeira abertura: a apresentação do Conte sobre você. */
+/** A última tela do [FirstRunGuide]: a apresentação do Conte sobre você. */
 @Composable
 private fun FinalPage() {
     Column(
@@ -385,5 +444,60 @@ private fun SpecialDrawing() {
                 modifier = Modifier.padding(10.dp),
             )
         }
+    }
+}
+
+/** Localização: o alfinete e a estação mais perto, como abre a tela inicial. */
+@Composable
+private fun LocationDrawing() {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(12.dp),
+    ) {
+        Text("📍", style = MaterialTheme.typography.displayMedium)
+        Surface(
+            color = MaterialTheme.colorScheme.primaryContainer,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.padding(top = 16.dp).fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(10.dp)) {
+                DrawingLabel(MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(
+                    stringResource(R.string.first_location_station),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                Text(
+                    stringResource(R.string.first_location_distance),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        }
+    }
+}
+
+/** Nina: o rostinho com o nome, como aparece na barra de baixo. */
+@Composable
+private fun NinaDrawing() {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(12.dp),
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_nina),
+            contentDescription = null,
+            modifier = Modifier.size(96.dp).clip(RoundedCornerShape(20.dp)),
+        )
+        Text(
+            stringResource(R.string.menu_nina),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(top = 12.dp),
+        )
     }
 }

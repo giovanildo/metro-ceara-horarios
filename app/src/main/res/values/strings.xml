@@ -850,6 +850,18 @@
     <string name="tour_special_text">Quando o Metrofor muda o horário (feriado, eleição, ENEM), o aviso aparece no topo da tela inicial. No domingo comum, o app mostra que não tem operação.</string>
     <string name="tour_special_sample">Segunda: horário especial. O Metrofor anunciou mudança no horário por causa do feriado.</string>
     <string name="tour_special_sunday">Domingo: metrô e VLT não circulam.</string>
+    <!-- Primeira abertura depois de instalar: 4 telas (o que faz, localização, Nina, do seu jeito). -->
+    <string name="first_welcome_title">Horários do metrô e do VLT</string>
+    <string name="first_welcome_text">Veja quando passa o próximo na estação mais perto de você. Os horários ficam no celular e funcionam até sem internet.</string>
+    <string name="first_location_title">Por que a localização?</string>
+    <string name="first_location_text">Com ela, o app abre direto na estação mais perto de você e, no modo viagem, avisa antes da sua estação. Sem ela, é só escolher a estação na lista.</string>
+    <string name="first_location_station">São Benedito · Linha Sul</string>
+    <string name="first_location_distance">208 m em linha reta</string>
+    <string name="first_location_allow">Permitir</string>
+    <string name="first_location_later">Agora não</string>
+    <!-- Nina: tela vista uma vez, na instalação. Sem "190" nem polícia (decisão de 08/11). -->
+    <string name="first_nina_title">Nina</string>
+    <string name="first_nina_text">Passou por importunação no metrô ou no VLT de Fortaleza e região, ou viu acontecer? Na hora, procure um funcionário do Metrofor. Depois, a Nina recebe a denúncia pelo WhatsApp. No app, ela aparece só com o nome Nina.</string>
     <string name="profile_intro_title">Vamos deixar o app do seu jeito?</string>
     <string name="profile_intro_text">São 6 perguntas rápidas. Com elas, o app mostra primeiro o que você mais usa.</string>
     <string name="profile_intro_later">Você pode mudar depois em Mais › Conte sobre você.</string>
