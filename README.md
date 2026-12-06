@@ -127,6 +127,17 @@ acontecendo, o Metrofor orienta procurar um funcionário); isso fica na fonte,
 em "De onde vem cada informação", e não no menu, a pedido, para não alarmar
 quem olha a tela.
 
+**Premissa (06/12/2026):** não é esconder a Nina, é tornar **ridiculamente
+simples acionar** a Super NINA; entre explicar e deixar acessível, acessível
+ganha. O nome curto na barra é discrição para quem está do lado, não segredo.
+Por isso ela está em quatro lugares, todos a um toque do WhatsApp: a barra de
+baixo, o Mais, o botão do modo viagem (`TripRailScreen`) e, desde a 1.141, o
+**atalho do ícone do app** (segurar o dedo no ícone → "Nina";
+[`ui/NinaShortcut.kt`](app/src/main/java/io/github/giova/metroceara/ui/NinaShortcut.kt),
+atalho dinâmico que o `AppRoot` põe ou tira pela mesma regra da barra: some perto
+de Sobral e do Cariri). A explicação completa fica no site, na página
+[Vagão feminino e Nina](docs/mulheres/index.html).
+
 ### Passatempos
 
 Primeiro item do Mais (app e lite): o **Caça-estações** (a história do dia, do
