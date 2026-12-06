@@ -1,0 +1,3 @@
+• Primeira abertura mais curta: 4 telas dizem o que o app faz, para que serve a localização e quem é a Nina, e perguntam se você quer deixar o app do seu jeito. Os outros recursos continuam em Mais › Conheça o app.
+• Nina mais perto: segure o dedo no ícone do app e toque em "Nina" para abrir direto o WhatsApp da Super NINA.
+• Wi-Fi das estações: o reconhecimento das estações pelo Wi-Fi agora se atualiza junto com os outros dados do app, sem precisar de versão nova.
