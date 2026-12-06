@@ -329,7 +329,7 @@ CABECA = """<!doctype html>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <nav class="topo"><div class="largura">
   <a class="marca" href="{raiz}"><img src="{raiz}img/icon.png" alt="" width="32" height="32"><span class="marca-nome">Metrô Ceará</span></a>
-  <span class="menu"><a href="{raiz}estacoes/">Estações</a><a href="{raiz}linhas/">Linhas</a><a class="opcional" href="{raiz}perguntas-frequentes/">Dúvidas</a><a class="opcional" href="{raiz}fortaleza-de-metro/">Fortaleza de metrô</a><a class="opcional" href="{raiz}literatura/">Literatura e artes</a><a href="{raiz}mulheres/">Nina</a><a class="abrir" href="{raiz}app/">Horários agora</a></span>
+  <span class="menu"><a href="{raiz}estacoes/">Estações</a><a href="{raiz}linhas/">Linhas</a><a class="opcional" href="{raiz}perguntas-frequentes/">Dúvidas</a><a class="opcional" href="{raiz}fortaleza-de-metro/">Fortaleza de metrô</a><a class="opcional" href="{raiz}literatura/">Literatura e artes</a><a class="duas-linhas" href="{raiz}mulheres/#vagao">Vagão Feminino</a><a class="abrir" href="{raiz}app/">Horários agora</a></span>
 </div></nav>
 """
 

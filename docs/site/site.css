@@ -45,6 +45,12 @@ h3 { font-size: 1.15rem; margin: 0 0 8px; }
   .menu { flex-wrap: nowrap; }
   .menu a { padding: 6px 9px; font-size: .9rem; white-space: nowrap; }
   .menu .opcional { display: none; }
+  .menu .duas-linhas { white-space: normal; line-height: 1.05; text-align: center; font-size: .82rem; padding: 2px 6px; align-self: center; }
+}
+@media (max-width: 400px) {
+  .menu { gap: 0; }
+  .menu a { padding: 6px 6px; font-size: .84rem; }
+  .menu .duas-linhas { font-size: .78rem; padding: 2px 4px; }
 }
 
 /* ---------- faixa colorida do topo da página */
