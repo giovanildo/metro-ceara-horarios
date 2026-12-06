@@ -126,7 +126,7 @@ class TripService : Service() {
         motion = if (DevLog.motionEnabled) MotionRecorder(this).also { it.start() } else null
         // O Wi-Fi do Metrofor diz a estação mesmo com a opção de gravar desligada.
         val stationWifi = if (plan.simulated || !SettingsStore.get(this).useStationWifi) null else StationWifi.load(this)
-        // Aprender redes novas: compara com a tabela do APK + regras.json (as já aprendidas contam de novo).
+        // Aprender redes novas: compara com a tabela do regras.json (as já aprendidas contam de novo).
         val sharedWifi = if (stationWifi != null) StationWifi.loadShared(this) else null
         sureStation = null
         radio = if (DevLog.radioEnabled || stationWifi != null) {

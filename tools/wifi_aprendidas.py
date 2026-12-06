@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Junta as redes Wi-Fi das estações enviadas pelos celulares (05/12/2026).
 
-No app, o modo viagem aprende as redes METROFOR que a tabela do APK não tem
+No app, o modo viagem aprende as redes METROFOR que a tabela do regras.json não tem
 (data/WifiLearning.kt) e a pessoa pode mandar por e-mail um texto assim:
 
     --- redes-wifi v1 ---

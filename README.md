@@ -1977,7 +1977,7 @@ tools/site_turismo.json              guia Fortaleza de metrô (roteiros) e a Lin
 app/src/main/assets/metrofor.db      banco gerado (não editar à mão)
 app/src/main/assets/regras.json      regras fora do GTFS: bike, integrações, passagem,
                                      guia da passagem, endereços, acessibilidade, cores,
-                                     operações especiais, lugares
+                                     operações especiais, lugares, redes Wi-Fi das estações
 DADOS-DO-METROFOR.md                 números e fontes do Metrofor por trás das decisões
 NOTICE                               nome e ícone ficam fora da GPL
 app/src/main/java/.../data/          modelos, abertura do banco, consultas, relógio
@@ -2150,7 +2150,8 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
   Kubitscheck, Padre Cícero e as estações do VLT Nordeste. A tabela
   fica no `regras.json` (`"wifi_estacoes"`, desde 05/12/2026; o app baixa sem
   versão nova, então tirar ou pôr uma estação é só editar ali) e liga cada
-  código de rede a uma estação; no túnel entram só as redes estáveis com o metrô
+  código de rede a uma estação (Benfica está fora desde 05/12/2026, de propósito,
+  para testar o aprendizado numa estação subterrânea nova); no túnel entram só as redes estáveis com o metrô
   parado na plataforma (as do caminho dariam a chegada até 1 min antes).
   [`data/StationWifi.kt`](app/src/main/java/io/github/giova/metroceara/data/StationWifi.kt)
   escolhe a rede mais forte da tabela (≥ −90 dBm); o `RadioRecorder` reconhece a
@@ -2185,7 +2186,7 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
   - **No celular, sem enviar nada.** No modo viagem, com o **GPS de satélite**
     (provedor `gps`, ≤ 30 m, posição de até 10 s) a até 100 m de uma estação do
     trajeto, as redes do Metrofor com sinal ≥ −75 dBm vistas até 15 s
-    depois, que a tabela do APK e a do `regras.json` não têm, são anotadas como
+    depois, que a tabela do `regras.json` não tem, são anotadas como
     dessa estação (`RadioRecorder.onMetrofor` → `TripService.learnWifi`). Uma rede
     passa a valer neste celular com **5 visitas** à mesma estação (buscas a menos de
     20 min uma da outra são a mesma visita) e nenhuma outra estação com metade
@@ -2244,7 +2245,9 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
     rodar `python3 tools/wifi_aprendidas.py PASTA` (ou `-` e colar). Ele soma os
     envios em `tools/wifi_envios.json` (quem mandou → rede → estação) e põe no bloco
     `wifi_estacoes` do `regras.json` só as redes que **5 remetentes diferentes**
-    mandaram com a mesma estação. Num .eml, quem mandou é o resumo (hash) do
+    mandaram com a mesma estação. Ele só acrescenta: o que já está no bloco (as
+    redes medidas e as publicadas antes) fica como está, e uma estação tirada à mão
+    volta só se 5 remetentes a mandarem de novo. Num .eml, quem mandou é o resumo (hash) do
     endereço do `From:`, nunca o endereço; assim apagar os dados do app, que sorteia
     outro código de aparelho, não vale por duas pessoas. Sem cabeçalho, vale o código
     do aparelho. Nenhuma outra estação pode ter metade disso ou mais. O

@@ -9,7 +9,7 @@ import java.security.SecureRandom
 /**
  * Aprender as redes Wi-Fi das estações (05/12/2026).
  *
- * A tabela do APK ([StationWifi]) não tem todas as redes do Metrofor: nas viagens
+ * A tabela do regras.json ([StationWifi]) não tem todas as redes do Metrofor: nas viagens
  * de teste apareceram ~22 redes METROFOR fortes fora dela, e as pontas (Carlito na
  * origem, Couto, Chico da Silva) falhavam. Duas partes:
  *
