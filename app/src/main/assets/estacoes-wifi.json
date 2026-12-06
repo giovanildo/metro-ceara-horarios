@@ -1,5 +1,5 @@
 {
- "_sobre": "Redes Wi-Fi do Metrofor vistas na plataforma de cada estação. Chave: os 8 primeiros caracteres hexadecimais do SHA-256 do endereço (BSSID) em minúsculas, como no registro de testes. Sem rede: Juscelino Kubitscheck, Padre Cícero e as estações do VLT Nordeste.",
+ "_sobre": "Redes Wi-Fi do Metrofor vistas na plataforma de cada estação. Chave: os 8 primeiros caracteres hexadecimais do SHA-256 do endereço (BSSID) em minúsculas, como no registro de testes. Sem rede: Juscelino Kubitscheck, Padre Cícero e as estações do VLT Nordeste. Benfica tirada em 05/12/2026 para testar o aprendizado de uma estação subterrânea nova (data/WifiLearning.kt).",
  "fonte": "viagens de 02/12/2026 (Samsung A36 + S20 FE): superfície pelo GPS, túnel pelas redes estáveis com o metrô parado",
  "estacoes": {
   "Alto Alegre": [
@@ -15,12 +15,6 @@
    "b406e3a9",
    "b5143ab5",
    "d23b9832"
-  ],
-  "Benfica": [
-   "187fdf41",
-   "492d5f72",
-   "bc23faac",
-   "c8efebef"
   ],
   "Carlito Benevides": [
    "3fedfb41",
