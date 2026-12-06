@@ -329,7 +329,7 @@ CABECA = """<!doctype html>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <nav class="topo"><div class="largura">
   <a class="marca" href="{raiz}"><img src="{raiz}img/icon.png" alt="" width="32" height="32"><span class="marca-nome">Metrô Ceará</span></a>
-  <span class="menu"><a href="{raiz}estacoes/">Estações</a><a href="{raiz}linhas/">Linhas</a><a class="opcional" href="{raiz}perguntas-frequentes/">Dúvidas</a><a class="opcional" href="{raiz}fortaleza-de-metro/">Fortaleza de metrô</a><a class="opcional" href="{raiz}literatura/">Literatura e artes</a><a class="duas-linhas" href="{raiz}mulheres/">Vagão Feminino</a><a class="abrir" href="{raiz}app/">Horários agora</a></span>
+  <span class="menu"><a href="{raiz}estacoes/">Estações</a><a href="{raiz}linhas/">Linhas</a><a class="opcional" href="{raiz}perguntas-frequentes/">Dúvidas</a><a class="opcional" href="{raiz}fortaleza-de-metro/">Fortaleza de metrô</a><a class="opcional" href="{raiz}literatura/">Literatura e artes</a><a class="duas-linhas" href="{raiz}mulheres/#vagao">Vagão Feminino</a><a href="{raiz}mulheres/#nina">Nina</a><a class="abrir" href="{raiz}app/">Horários<span class="so-largo"> agora</span></a></span>
 </div></nav>
 """
 
@@ -1357,7 +1357,8 @@ def pagina_nina(d):
     h.append("</div></section>")
 
     # Super NINA
-    h.append('<section id="nina"><h2>💜 Super NINA</h2>')
+    h.append('<section id="nina"><h2>💜 Super NINA</h2>'
+             f'<p class="acoes"><a class="botao" href="https://wa.me/{esc(whats)}" target="_blank" rel="noopener">💬 Abrir a Super NINA no WhatsApp</a></p>')
     h.append(varios_com_fonte(n, ni["o_que_e"] + [ni["tambem_por"]]))
     h.append(f'<p>No <a href="{raiz}conheca-o-app/">app Metrô Ceará</a> e na <a href="{raiz}app/">versão lite</a>, o item <strong>Nina</strong> '
              '(na barra de baixo e no Mais) abre direto essa conversa no WhatsApp. Aparece só o nome, para ser discreto para quem olha a tela, '

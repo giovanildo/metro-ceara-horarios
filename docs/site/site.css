@@ -46,6 +46,11 @@ h3 { font-size: 1.15rem; margin: 0 0 8px; }
   .menu a { padding: 6px 9px; font-size: .9rem; white-space: nowrap; }
   .menu .opcional { display: none; }
   .menu .duas-linhas { white-space: normal; line-height: 1.05; text-align: center; font-size: .82rem; padding: 2px 6px; align-self: center; }
+  .menu .so-largo { display: none; }
+}
+@media (max-width: 440px) {
+  .topo .marca { display: none; }
+  .topo .largura { justify-content: center; }
 }
 @media (max-width: 400px) {
   .menu { gap: 0; }
