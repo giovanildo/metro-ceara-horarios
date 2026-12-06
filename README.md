@@ -2227,6 +2227,12 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
     numa estação** cala aquelas redes; **Não perguntar mais** cala a pergunta (Esquecer
     nas Configurações não desfaz essas escolhas). Eventos `wifi_ask` e
     `wifi_ask_answer`.
+    **Teste com 1 visita** (06/12/2026, área de testes dos 7 toques, "Aprender o
+    Wi-Fi com 1 visita", `DevLog.wifiQuick`): para testar uma estação nova (como
+    Benfica, tirada da tabela de propósito), a resposta já vale na 1ª visita
+    (`WifiLearning.visitsToLearn`) e a pergunta volta em 2 min, também depois de
+    "Não perguntar mais" (`askEvery`). Só no celular de quem ligou; o convite de
+    enviar continua só para as redes que o GPS confirmou. Evento `wifi_quick_option`.
   - **Para todo mundo, se a pessoa quiser.** Na **tela de chegada** do modo viagem,
     com redes aprendidas ainda não enviadas, o convite "Ajude a reconhecer as
     estações" (no máximo 1 por semana; para depois de 2 "Agora não" ou um "Não
