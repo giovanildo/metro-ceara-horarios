@@ -1575,6 +1575,11 @@ fun AppRoot() {
                 Unit
             }
         }
+    // O mesmo WhatsApp no atalho do ícone do app (segurar o dedo no ícone).
+    val ninaRoute = homeState.station?.routeName
+    LaunchedEffect(Regras.current.nina, ninaRoute) {
+        NinaShortcut.update(context, Regras.current.nina?.takeIf { it.serves(ninaRoute) })
+    }
 
     // A prévia de "Ordem da tela inicial": os mesmos blocos, com o cabeçalho do app.
     @Composable
