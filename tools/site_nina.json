@@ -1,0 +1,132 @@
+{
+  "_sobre": "Página nina/ do site-guia (tools/site.py, pagina_nina): a Super NINA (denúncia de importunação sexual pelo WhatsApp) e o vagão feminino da Linha Sul. Toda frase com número ou regra leva \"fonte\" = chave em \"fontes\". Números de reportagem trazem o período e quem informou. Conferido em 06/12/2026; rever a cada 6 meses ou quando sair notícia nova (referencias/noticias-metrofor.json). O número do WhatsApp vem do regras.json \"nina\", o mesmo do app e da lite.",
+  "conferido": "06/12/2026",
+
+  "fontes": {
+    "metrofor_2025_12_22": {"texto": "Metrofor, 22/12/2025: Super NINA chega ao metrô e aos VLTs", "link": "https://www.ce.gov.br/metrofor/2025/12/22/parceria-entre-etufor-metrofor-e-secretaria-das-mulheres-amplia-plataforma-super-nina-para-enfrentamento-a-importunacao-sexual-contra-mulheres-em-vlts-e-metros/"},
+    "metrofor_2026_04_28": {"texto": "Metrofor, 28/04/2026: agentes detêm suspeito na Linha Sul", "link": "https://www.ce.gov.br/metrofor/2026/04/28/agentes-da-metrofor-detem-suspeito-de-importunacao-sexual-e-entregam-no-a-policia-militar/"},
+    "metrofor_2026_05_27": {"texto": "Metrofor, 27/05/2026: ação no São João de Maracanaú", "link": "https://www.ce.gov.br/metrofor/2026/05/27/metrofor-realiza-acao-contra-importunacao-sexual-no-primeiro-dia-de-sao-joao-de-maracanau/"},
+    "metrofor_2026_06_02": {"texto": "Metrofor, 02/06/2026: como denunciar e onde pedir apoio", "link": "https://www.ce.gov.br/metrofor/2026/06/02/saiba-como-denunciar-e-pedir-apoio-em-casos-de-importunacao-sexual/"},
+    "metrofor_2026_07_03": {"texto": "Metrofor, 03/07/2026: vagões femininos na Linha Sul", "link": "https://www.ce.gov.br/metrofor/2026/07/03/metrofor-implanta-vagoes-femininos-na-linha-sul/"},
+    "metrofor_2026_10_21": {"texto": "Metrofor, 21/10/2026: 1,3 milhão de mulheres em três meses", "link": "https://www.ce.gov.br/metrofor/2026/10/21/em-tres-meses-linha-sul-do-metro-de-fortaleza-transporta-13-milhao-de-mulheres/"},
+    "metrofor_2024_03_27": {"texto": "Metrofor, 27/03/2024: Estação da Mulher na Parangaba", "link": "https://www.ce.gov.br/metrofor/2024/03/27/estacao-da-mulher-no-metrofor-tera-servicos-de-acolhimento-e-autonomia-economica/"},
+    "opovo_2019_03_08": {"texto": "O POVO, 08/03/2019: app Meu Ônibus ganha função de denúncia", "link": "https://mais.opovo.com.br/jornal/cidades/2019/03/40370-app-meu-onibus-tem-funcao-para-registrar-denuncias-de-assedio.html"},
+    "dn_2022_09_13": {"texto": "Diário do Nordeste, 13/09/2022: nova versão permite denúncia por WhatsApp", "link": "https://diariodonordeste.verdesmares.com.br/ceara/nova-versao-de-ferramenta-de-combate-a-assedio-nos-onibus-de-fortaleza-permite-denuncia-por-whatsapp-1.3277986"},
+    "dn_2024_07_18": {"texto": "Diário do Nordeste, 18/07/2024: mais de 100 casos em ônibus em 2024", "link": "https://diariodonordeste.verdesmares.com.br/ceara/mais-de-100-casos-de-importunacao-sexual-foram-registrados-em-onibus-de-fortaleza-em-2024-1.3536240"},
+    "opovo_2026_01_15": {"texto": "O POVO, 15/01/2026: Nina recebeu 170 denúncias em 2025", "link": "https://mais.opovo.com.br/jornal/cidades/2026/01/15/ferramenta-nina-recebeu-170-denuncias-de-assedio-nos-onibus-de-fortaleza-em-2025.html"},
+    "fortaleza_2026_06_16": {"texto": "Prefeitura de Fortaleza, 16/06/2026: acolhimento e roda de conversa", "link": "https://www.fortaleza.ce.gov.br/noticias/prefeitura-de-fortaleza-fortalece-acolhimento-a-vitimas-de-assedio-no-transporte-publico-e-realiza-primeira-roda-de-conversa-com-mulheres-atendidas"},
+    "opovo_2026_07_07": {"texto": "O POVO, 07/07/2026: resistência masculina aos vagões exclusivos", "link": "https://mais.opovo.com.br/jornal/cidades/2026/07/07/metros-resistencia-masculina-a-vagoes-exclusivos-em-fortaleza.html"},
+    "dn_2026_07_17": {"texto": "Diário do Nordeste, 17/07/2026: mulheres elogiam os vagões femininos", "link": "https://diariodonordeste.verdesmares.com.br/ceara/mulheres-elogiam-vagoes-femininos-do-metro-de-fortaleza-mas-homens-ainda-questionam-medida-1.3777767"},
+    "opovo_2026_08_10": {"texto": "O POVO, 10/08/2026: denúncias em coletivos crescem em Fortaleza", "link": "https://mais.opovo.com.br/jornal/cidades/2026/08/10/denuncias-de-importunacao-sexual-em-coletivos-crescem-em-fortaleza.html"},
+    "portalceara_2026_08_14": {"texto": "Portal Ceará, 14/08/2026: Fortaleza vence prêmio nacional de mobilidade", "link": "https://portalceara.jor.br/fortaleza-vence-duas-categorias-de-premio-nacional-de-mobilidade/"},
+    "gcmais_2026_10_21": {"texto": "GCMais, 21/10/2026: homem se recusa a deixar vagão feminino", "link": "https://gcmais.com.br/noticias/2026/10/21/homem-se-recusa-a-deixar-vagao-feminino-no-metro-de-fortaleza"},
+    "rf_2026_10_28": {"texto": "Revista Ferroviária, 28/10/2026: 1,3 milhão de embarques em três meses", "link": "https://revistaferroviaria.com.br/2026/10/vagoes-femininos-no-metro-de-fortaleza-registram-13-milhao-de-embarques-em-tres-meses/"},
+    "tvceara_2026_10": {"texto": "TV Ceará, out/2026: vídeo sobre o vagão exclusivo (0:37 e 1:02)", "link": "https://www.youtube.com/watch?v=EAvBIQW1gQg"},
+    "lei_13718": {"texto": "Lei 13.718, de 24/09/2018 (Planalto)", "link": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13718.htm"}
+  },
+
+  "nina": {
+    "o_que_e": [
+      {"texto": "A Super NINA é um canal de denúncia de importunação sexual no transporte público, pelo WhatsApp. Vale para quem sofreu e para quem viu acontecer. O Metrofor descreve o canal como seguro e sigiloso.", "fonte": "metrofor_2025_12_22"},
+      {"texto": "Desde dezembro de 2025 ela atende o metrô e os VLTs de Fortaleza, Caucaia, Maracanaú e Pacatuba (linhas Sul, Nordeste e Oeste), além dos ônibus de Fortaleza. Os VLTs de Sobral e do Cariri não entram.", "fonte": "metrofor_2025_12_22"},
+      {"texto": "Na conversa, mensagens guiam a pessoa a contar o essencial: data, hora, local e o que aconteceu. Depois, a plataforma acompanha quem denunciou. Esses detalhes dão força à denúncia na polícia, e os registros viram dados para políticas públicas.", "fonte": "metrofor_2025_12_22"},
+      {"texto": "Depois do registro, a Secretaria Municipal da Mulher de Fortaleza pode encaminhar a pessoa para acolhimento, apoio psicológico e orientação jurídica.", "fonte": "fortaleza_2026_06_16"}
+    ],
+    "tambem_por": {"texto": "Também dá para chegar à Super NINA pelo botão no app Meu Ônibus Fortaleza e pelo QR Code dos cartazes em terminais, estações e veículos.", "fonte": "opovo_2026_08_10"},
+    "passos": [
+      {"titulo": "Na hora: procure um funcionário", "texto": "Se a importunação está acontecendo, procure na hora um funcionário do trem ou da estação, ou peça a outra pessoa que avise. A equipe de segurança do Metrofor é treinada para conter o suspeito até a Polícia Militar chegar (190). Ficar no local é o que permite formalizar a denúncia ali mesmo.", "fonte": "metrofor_2026_06_02"},
+      {"titulo": "Depois: registre na Super NINA", "texto": "Passado o momento, registre o caso no WhatsApp da Super NINA, com data, horário, estação ou trem e o que aconteceu. Quem só viu também pode registrar.", "fonte": "metrofor_2026_06_02"},
+      {"titulo": "E faça o Boletim de Ocorrência", "texto": "O Metrofor recomenda também o B.O.: é ele que ajuda a identificar o autor e a aplicar a lei. A Super NINA não substitui o B.O.", "fonte": "metrofor_2025_12_22"}
+    ],
+    "nao_aciona": {"texto": "A denúncia pela Super NINA não chama ninguém na hora dentro do metrô ou do VLT. Para ajuda imediata, é o funcionário mais perto.", "fonte": "metrofor_2025_12_22"},
+    "historia": [
+      {"quando": "mar/2019", "texto": "Nasce em Fortaleza como botão de denúncia no app Meu Ônibus, para os ônibus. A tecnologia foi criada pela pernambucana Simony César, e o nome é uma homenagem à cantora Nina Simone.", "fonte": "opovo_2019_03_08"},
+      {"quando": "set/2022", "texto": "Nina 2.0: a denúncia passa a ser feita também pelo WhatsApp, no mesmo número de hoje, com fotos e vídeos.", "fonte": "dn_2022_09_13"},
+      {"quando": "dez/2025", "texto": "Parceria do Metrofor com a Etufor e a Secretaria das Mulheres do Ceará leva a Super NINA ao metrô e aos VLTs da Região Metropolitana, com campanha nos trens e nas estações.", "fonte": "metrofor_2025_12_22"},
+      {"quando": "abr/2026", "texto": "Na Linha Sul, um agente do Metrofor contém um suspeito dentro do trem; a vítima e uma testemunha ficam na estação Maracanaú, e ele é autuado em flagrante.", "fonte": "metrofor_2026_04_28"},
+      {"quando": "mai/2026", "texto": "O Metrofor faz ação educativa na estação Virgílio Távora, na chegada do público ao São João de Maracanaú, para divulgar a Super NINA.", "fonte": "metrofor_2026_05_27"},
+      {"quando": "ago/2026", "texto": "A Super NINA vence a categoria Cidades Humanas do Prêmio Plínio Assmann 2026, da ANTP (Associação Nacional de Transportes Públicos).", "fonte": "portalceara_2026_08_14"}
+    ],
+    "numeros": [
+      {"valor": "91", "rotulo": "denúncias no transporte de Fortaleza de jan a jun/2026, 5 delas no metrô", "fonte": "opovo_2026_08_10"},
+      {"valor": "+10%", "rotulo": "em relação ao mesmo período de 2025 (83)", "fonte": "opovo_2026_08_10"},
+      {"valor": "6", "rotulo": "casos do metrô registrados de dez/2025 a 6/jul/2026", "fonte": "opovo_2026_07_07"},
+      {"valor": "170", "rotulo": "denúncias em 2025, nos ônibus (2022: 167 · 2023: 296 · 2024: 197)", "fonte": "opovo_2026_01_15"}
+    ],
+    "numeros_aviso": "Os números são de reportagens, com dados da Etufor, do Metrofor e da Secretaria da Mulher, e cada um tem o seu recorte (só ônibus, ou todo o transporte). Por isso não dá para somar uns com os outros. Mais denúncia não quer dizer, sozinho, mais casos: a própria secretaria liga a variação ao quanto a ferramenta é divulgada.",
+    "numeros_aviso_fonte": "opovo_2026_01_15",
+    "lei": {"texto": "Importunação sexual é crime desde 2018 (art. 215-A do Código Penal): praticar contra alguém, sem a sua anuência, ato libidinoso para satisfazer a própria lascívia ou a de outra pessoa. A pena é de 1 a 5 anos de reclusão.", "fonte": "lei_13718"}
+  },
+
+  "vagao": {
+    "regras": [
+      {"texto": "Na Linha Sul, desde 3 de julho de 2026, cada metrô tem dois vagões só para mulheres, cis e trans: um terço do trem, sinalizados por dentro e por fora.", "fonte": "metrofor_2026_07_03"},
+      {"texto": "São sempre o primeiro e o último vagão, nas pontas do metrô.", "fonte": "tvceara_2026_10"},
+      {"texto": "Valem o dia todo, em toda a operação da Linha Sul, de segunda a sábado, sem limite de horário de pico.", "fonte": "metrofor_2026_07_03"},
+      {"texto": "É escolha, não obrigação: a mulher pode viajar em qualquer vagão. Os outros vagões continuam mistos. Homem não pode ficar no vagão feminino.", "fonte": "metrofor_2026_10_21"},
+      {"texto": "Também podem ir nele crianças até 12 anos com a mãe, e quem leva bike, nos horários em que a bike é permitida, porque é o vagão com espaço para ela.", "fonte": "tvceara_2026_10"}
+    ],
+    "fiscalizacao": [
+      {"texto": "Agentes de segurança do Metrofor orientam os homens e os levam para a área mista. Em julho de 2026, a reportagem do O POVO viu homens teimando em ficar e portas ainda sem cartaz; o Metrofor disse que a sinalização seria ampliada.", "fonte": "opovo_2026_07_07"},
+      {"texto": "Em 20 de outubro de 2026, um homem se recusou a sair; depois de abordado pelos vigilantes, foi para a área mista. O Metrofor disse que a equipe agiu de maneira conciliadora.", "fonte": "gcmais_2026_10_21"},
+      {"texto": "Segundo o Metrofor, se houver agressão verbal, a polícia pode ser chamada.", "fonte": "rf_2026_10_28"}
+    ],
+    "numeros": [
+      {"valor": "1,3 mi", "rotulo": "embarques de mulheres na Linha Sul de jul a set/2026, em todos os vagões", "fonte": "metrofor_2026_10_21"},
+      {"valor": "54,7%", "rotulo": "dos embarques da Linha Sul são de mulheres (2,4 mi no trimestre)", "fonte": "metrofor_2026_10_21"},
+      {"valor": "100 a 220", "rotulo": "passageiras por viagem nos dois vagões femininos, segundo o Metrofor (jul/2026)", "fonte": "dn_2026_07_17"}
+    ],
+    "numeros_aviso": "O 1,3 milhão conta as mulheres que embarcaram na Linha Sul, em qualquer vagão. Ele mostra quantas usam a linha, não quantos casos de importunação deixaram de acontecer.",
+    "numeros_aviso_fonte": "gcmais_2026_10_21",
+    "falas": [
+      {"trecho": "Sente a paz desse lugar", "quem": "Laisa Costa, 22 anos, passageira", "fonte": "metrofor_2026_10_21"},
+      {"trecho": "Para além de mim e da minha filha, o benefício vai para todas as mulheres", "quem": "Amélia Lima, professora, passageira da Linha Sul desde 2012", "fonte": "metrofor_2026_10_21"}
+    ],
+    "onde_nao": {"texto": "Só a Linha Sul tem vagão feminino. Na Linha Nordeste, na Oeste, no VLT do Aeroporto, em Sobral e no Cariri não há.", "fonte": "metrofor_2026_07_03"},
+    "no_app": "O app e a versão lite mostram o aviso do vagão feminino na tela de cada estação da Linha Sul."
+  },
+
+  "estacao_da_mulher": {"texto": "Na estação Parangaba, no acesso ao lado das lojas e sem precisar pagar a passagem, foi inaugurada em março de 2024 a Estação da Mulher, com uma Sala Lilás de orientação a mulheres em situação de violência (inclusive para pedir medida protetiva). Na inauguração, o horário anunciado foi de segunda a sexta, das 8h às 17h.", "aviso": "Informação de 2024: não achamos notícia mais nova confirmando que o horário continua o mesmo.", "fonte": "metrofor_2024_03_27", "estacao": "parangaba"},
+
+  "rede": {
+    "fonte": "metrofor_2026_06_02",
+    "cidades": [
+      {"cidade": "Fortaleza", "lugares": [
+        {"nome": "Delegacia de Defesa da Mulher de Fortaleza", "endereco": "Rua Valdetário Mota, 970, Papicu", "telefones": ["(85) 3101-7324"]},
+        {"nome": "Casa da Mulher Brasileira (com Delegacia de Defesa da Mulher)", "endereco": "Rua Tabuleiro do Norte, s/n, Couto Fernandes", "telefones": ["(85) 3108-2950"]},
+        {"nome": "Centro de Referência e Atendimento à Mulher Francisca Clotilde (CRM)", "endereco": "Rua Tabuleiro do Norte, s/n, Couto Fernandes", "telefones": ["(85) 3108-2968", "(85) 3108-2965"]}
+      ]},
+      {"cidade": "Maracanaú", "lugares": [
+        {"nome": "Delegacia de Defesa da Mulher de Maracanaú", "endereco": "Av. Padre José Holanda do Vale, 1961, Piratininga", "telefones": ["(85) 99757-3132"]}
+      ]},
+      {"cidade": "Pacatuba", "lugares": [
+        {"nome": "Delegacia de Defesa da Mulher de Pacatuba", "endereco": "Av. Marginal Nordeste, s/n, Conjunto Jereissati III", "telefones": ["(85) 3384-5820", "(85) 98161-7982"]},
+        {"nome": "Casa da Mulher Pacatubana", "endereco": "Rua Valberto da Silva, 35, Carnaubinha", "telefones": ["(85) 99671-7178"]}
+      ]},
+      {"cidade": "Caucaia", "lugares": [
+        {"nome": "Delegacia de Defesa da Mulher de Caucaia", "endereco": "Rua Porcina Leite, 113, Parque Soledade", "telefones": ["(85) 3101-7926", "(85) 3101-7927"]},
+        {"nome": "Casa da Mulher Caucaiense", "endereco": "Rua Cel. Correia, 2061, Centro", "telefones": ["(85) 99762-0318"]}
+      ]}
+    ],
+    "outros": [
+      {"texto": "Polícia Militar: 190, para ajuda imediata.", "fonte": "metrofor_2026_04_28"},
+      {"texto": "Disque-Denúncia da Secretaria da Segurança: 181, ou WhatsApp (85) 3101-0181 (aceita áudio, foto e vídeo). Sigilo e anonimato garantidos.", "fonte": "metrofor_2026_04_28"}
+    ]
+  },
+
+  "videos": [
+    {"id": "i0PX2GQ8qMQ", "titulo": "Metrofor reforça alerta contra importunação sexual e orienta como denunciar", "canal": "Metrofor", "canal_url": "https://www.youtube.com/@oficialmetrofor", "duracao": 131, "data": "2026-06", "resumo": "O passo a passo oficial: funcionário na hora, depois a Super NINA e o B.O."},
+    {"id": "gSvUQ6kKFlc", "titulo": "Metrô de Fortaleza implanta vagões exclusivos para mulheres", "canal": "TV Ceará", "canal_url": "https://www.youtube.com/@TVCear%C3%A1-k9d", "duracao": 143, "data": "2026-07", "resumo": "Reportagem da semana em que os vagões femininos começaram."},
+    {"id": "6I8YxIy4ro4", "titulo": "Vagão Feminino no Metrô de Fortaleza aumenta sensação de segurança das passageiras", "canal": "Metrofor", "canal_url": "https://www.youtube.com/@oficialmetrofor", "duracao": 181, "data": "2026-10", "resumo": "Balanço dos três primeiros meses, com passageiras e a equipe do Metrofor."},
+    {"id": "EAvBIQW1gQg", "titulo": "Vagão exclusivo no Metrofor atende 1,3 milhão de passageiras em três meses", "canal": "TV Ceará", "canal_url": "https://www.youtube.com/@TVCear%C3%A1-k9d", "duracao": 196, "data": "2026-10", "resumo": "Mostra onde ficam os vagões (0:37) e quem mais pode ir neles (1:02)."}
+  ],
+
+  "fotos": {
+    "estacoes": [["parangaba", "parangaba/plataforma-sul-estacao-parangaba.webp"], ["carlito-benevides", "carlito-benevides/plataforma-estacao-carlito-benevides.webp"], ["jose-de-alencar", "jose-de-alencar/plataforma-estacao-jose-de-alencar.webp"]],
+    "oficiais": [
+      {"texto": "Fotos do vagão feminino no primeiro dia (Metrofor, 03/07/2026)", "fonte": "metrofor_2026_07_03"},
+      {"texto": "Fotos do vagão feminino três meses depois (Metrofor, 21/10/2026)", "fonte": "metrofor_2026_10_21"},
+      {"texto": "Fotos da campanha da Super NINA nas estações (Metrofor, 02/06/2026)", "fonte": "metrofor_2026_06_02"}
+    ]
+  }
+}
