@@ -171,8 +171,9 @@ class Regras(
     /** As últimas notícias do site do Metrofor, para quem escolheu "Todas as notícias". */
     val news: List<MetroforNews> = emptyList(),
     /**
-     * Redes Wi-Fi das estações confirmadas por 5 aparelhos ("wifi_estacoes", escrito
-     * pelo `tools/wifi_aprendidas.py`): código → estação, somadas à tabela do APK.
+     * Redes Wi-Fi das estações ("wifi_estacoes"): código → estação. É a tabela toda
+     * (as medidas em 02/12/2026 e as confirmadas por 5 aparelhos, que o
+     * `tools/wifi_aprendidas.py` acrescenta); ver [StationWifi].
      */
     val wifiStations: Map<String, String> = emptyMap(),
 ) {

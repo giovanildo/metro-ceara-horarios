@@ -2148,7 +2148,8 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
   Benedito, José de Alencar, Chico da Silva). Uma volta inteira sem GPS saiu só
   pelo Wi-Fi e mostrou o metrô 3 a 7 min adiantado. Não têm rede: Juscelino
   Kubitscheck, Padre Cícero e as estações do VLT Nordeste. A tabela
-  `app/src/main/assets/estacoes-wifi.json` liga cada
+  fica no `regras.json` (`"wifi_estacoes"`, desde 05/12/2026; o app baixa sem
+  versão nova, então tirar ou pôr uma estação é só editar ali) e liga cada
   código de rede a uma estação; no túnel entram só as redes estáveis com o metrô
   parado na plataforma (as do caminho dariam a chegada até 1 min antes).
   [`data/StationWifi.kt`](app/src/main/java/io/github/giova/metroceara/data/StationWifi.kt)

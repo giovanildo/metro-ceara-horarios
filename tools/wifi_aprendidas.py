@@ -23,8 +23,10 @@ sorteia outro código de aparelho) e mandar de novo não vale por duas pessoas. 
 rede vai para o regras.json ("wifi_estacoes", que o app baixa sem versão nova)
 quando pelo menos APARELHOS remetentes diferentes mandaram a mesma estação e
 nenhuma outra estação teve metade disso ou mais. O app só manda redes que o GPS
-confirmou numa estação. Redes que já estão em assets/estacoes-wifi.json ficam de
-fora. Depois: conferir o diff, commit e push (o espelho publica o regras.json).
+confirmou numa estação. O "wifi_estacoes" é a tabela toda (desde 05/12/2026; antes
+havia também assets/estacoes-wifi.json): o script só acrescenta, nunca apaga nem
+mexe no que já está lá, então uma estação tirada à mão volta só se 5 aparelhos a
+mandarem de novo. Depois: conferir o diff, commit e push (o espelho publica o regras.json).
 """
 
 import hashlib
@@ -36,18 +38,12 @@ from collections import Counter, defaultdict
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REGRAS = os.path.join(RAIZ, "app", "src", "main", "assets", "regras.json")
-TABELA = os.path.join(RAIZ, "app", "src", "main", "assets", "estacoes-wifi.json")
 ENVIOS = os.path.join(RAIZ, "tools", "wifi_envios.json")
 
 APARELHOS = 5
 INICIO = "--- redes-wifi v1 ---"
 FIM = "--- fim ---"
 CODIGO = re.compile(r"^[0-9a-f]{8}$")
-SOBRE = (
-    "Redes Wi-Fi do Metrofor aprendidas pelos celulares no modo viagem e confirmadas por "
-    f"pelo menos {APARELHOS} aparelhos diferentes (tools/wifi_aprendidas.py). Somadas à tabela "
-    "do APK (assets/estacoes-wifi.json); mesma chave: 8 primeiros caracteres do SHA-256 do BSSID."
-)
 
 
 def blocos(texto):
@@ -133,23 +129,31 @@ def fim_do_objeto(texto, inicio):
     raise ValueError("objeto sem fim")
 
 
+def tabela_atual():
+    """rede -> estação do "wifi_estacoes" do regras.json (sem as chaves "_")."""
+    bloco = json.load(open(REGRAS, encoding="utf-8")).get("wifi_estacoes", {})
+    return {c: e for e, lista in bloco.items() if not e.startswith("_") for c in lista}
+
+
 def gravar_regras(redes):
+    """Acrescenta [redes] ao "wifi_estacoes", mantendo o que já está lá e as chaves "_"."""
     texto = open(REGRAS, encoding="utf-8").read()
     regras = json.loads(texto)
-    por_estacao = defaultdict(list)
+    bloco_atual = regras["wifi_estacoes"]
+    por_estacao = defaultdict(set)
+    for estacao, lista in bloco_atual.items():
+        if not estacao.startswith("_"):
+            por_estacao[estacao].update(lista)
     for codigo, estacao in redes.items():
-        por_estacao[estacao].append(codigo)
-    partes = [f'    "_sobre": {json.dumps(SOBRE, ensure_ascii=False)}']
+        por_estacao[estacao].add(codigo)
+    partes = [f"    {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}"
+              for k, v in bloco_atual.items() if k.startswith("_")]
     for estacao in sorted(por_estacao):
         partes.append(f"    {json.dumps(estacao, ensure_ascii=False)}: {json.dumps(sorted(por_estacao[estacao]))}")
     bloco = "{\n" + ",\n".join(partes) + "\n  }"
     chave = '"wifi_estacoes": '
-    if chave in texto:
-        inicio = texto.index(chave) + len(chave)
-        novo = texto[:inicio] + bloco + texto[fim_do_objeto(texto, inicio):]
-    else:
-        fim = texto.rstrip().rindex("}")
-        novo = texto[:fim].rstrip() + ",\n\n  " + chave + bloco + "\n}\n"
+    inicio = texto.index(chave) + len(chave)
+    novo = texto[:inicio] + bloco + texto[fim_do_objeto(texto, inicio):]
     depois = json.loads(novo)
     # Não grava arquivo que mude outra seção além de "wifi_estacoes".
     assert {k: v for k, v in depois.items() if k != "wifi_estacoes"} == \
@@ -179,8 +183,7 @@ def main():
             json.dump(envios, fh, ensure_ascii=False, indent=1, sort_keys=True)
             fh.write("\n")
 
-    tabela = json.load(open(TABELA, encoding="utf-8"))["estacoes"]
-    conhecidas = {c for lista in tabela.values() for c in lista}
+    conhecidas = set(tabela_atual())
     redes, votos = confirmadas(envios, conhecidas)
     print(f"\n{len(envios)} remetentes, {len(votos)} redes enviadas, {len(redes)} confirmadas "
           f"({APARELHOS}+ remetentes de acordo).")
