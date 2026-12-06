@@ -1985,6 +1985,7 @@ tools/site_videos.json               vídeos do YouTube nas páginas das linhas 
 tools/site_literatura.json           o trem na literatura e nas artes (página e blocos nas estações)
 tools/site_nomes.json                por que cada estação tem esse nome (só o que tem fonte)
 tools/site_turismo.json              guia Fortaleza de metrô (roteiros) e a Linha Leste em obras
+tools/site_nina.json                 página Vagão feminino e Nina (cada frase com a sua fonte)
 app/src/main/assets/metrofor.db      banco gerado (não editar à mão)
 app/src/main/assets/regras.json      regras fora do GTFS: bike, integrações, passagem,
                                      guia da passagem, endereços, acessibilidade, cores,
@@ -2429,6 +2430,24 @@ Google já conhece, em pastas próprias — a lite em `docs/app/` não é tocada
 - **[Conheça o app](docs/conheca-o-app/index.html)** (desde 24/11): os mesmos
   recursos do tour do app (`RECURSOS_APP` no `site.py`), cada um dizendo se é
   "Só no Android" ou "Android e versão lite", com as telas de `docs/img/`.
+  Desde 06/12 inclui a Nina.
+- **[Vagão feminino e Nina](docs/mulheres/index.html)** (desde 06/12,
+  `docs/mulheres/`, `pagina_nina` no `site.py`, dados em
+  [`tools/site_nina.json`](tools/site_nina.json)): o vagão feminino da Linha Sul
+  (regras, fiscalização, números, falas de passageiras) e depois a Super NINA
+  (o que é, passo a passo, de onde veio, números), a Estação da Mulher na
+  Parangaba, 4 vídeos, fotos livres da Linha Sul (as oficiais só por link,
+  sem licença livre), a rede de apoio com telefone que liga num toque e todas
+  as fontes. **Cada frase leva a sua fonte ao lado** (`"fonte"` = chave em
+  `"fontes"`), número de jornal com o período e quem informou, e aviso quando
+  os números não se somam. No topo, o botão do WhatsApp e "Está acontecendo
+  agora? Procure um funcionário"; a parte da Nina repete o botão. O número vem
+  do `regras.json` ("nina"), o mesmo do app. No menu do topo de todas as
+  páginas, **Vagão Feminino** (`#vagao`) e **Nina** (`#nina`) levam a ela;
+  no rodapé, "Vagão feminino e Nina". Para caber no celular (≤ 440 px), o
+  ícone do canto sai e o botão "Horários agora" vira "Horários"
+  (`.so-largo` no `site.css`). Conferida em 06/12/2026; rever a cada 6 meses
+  ou com notícia nova.
 - **Passagem para a Play Store** (`docs/play/`, feita à mão, `noindex`): o
   link da Play na bio do Instagram não abre no Android (o toque não faz nada,
   23/11; o navegador do Instagram não entrega `play.google.com` ao app da
