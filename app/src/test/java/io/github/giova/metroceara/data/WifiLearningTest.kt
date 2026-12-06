@@ -141,4 +141,19 @@ class WifiLearningTest {
             .observe("São Benedito", listOf("cccc3333"), start + day, sure = true)
         assertTrue(s.toSend().isEmpty())
     }
+
+    @Test
+    fun `no teste do Wi-Fi uma visita basta`() {
+        val s = WifiLearning.State().observe("Benfica", listOf("dddd4444"), start)
+        assertEquals(mapOf("dddd4444" to "Benfica"), s.learned(WifiLearning.QUICK_VISITS_TO_LEARN))
+    }
+
+    @Test
+    fun `no teste a pergunta volta em 2 min mesmo com não perguntar mais`() {
+        val s = WifiLearning.State().onAsked(start).onAskNever()
+        val unknown = listOf("eeee5555")
+        assertFalse(s.askNow(unknown, start + 3 * min))
+        assertTrue(s.askNow(unknown, start + 3 * min, WifiLearning.QUICK_ASK_EVERY_MILLIS, quick = true))
+        assertFalse(s.askNow(unknown, start + 1 * min, WifiLearning.QUICK_ASK_EVERY_MILLIS, quick = true))
+    }
 }

@@ -72,6 +72,16 @@ object DevLog {
     /** Gravar torres e Wi-Fi nas viagens: registro ligado e a opção marcada. */
     val radioEnabled: Boolean get() = enabled && radio
 
+    /**
+     * Teste do Wi-Fi das estações (06/12/2026): 1 visita basta para a rede valer neste
+     * celular e a pergunta "Em que estação você está?" volta em 2 min, não em 6 h
+     * ([WifiLearning.visitsToLearn], [WifiLearning.askEvery]). Não depende do registro.
+     */
+    @Volatile var wifiQuick = false
+        private set
+    private val _wifiQuickFlow = MutableStateFlow(false)
+    val wifiQuickFlow: StateFlow<Boolean> = _wifiQuickFlow.asStateFlow()
+
     fun init(context: Context) {
         val app = context.applicationContext
         appContext = app
@@ -86,6 +96,8 @@ object DevLog {
         _motionFlow.value = motion
         radio = prefs.getBoolean(KEY_RADIO, false)
         _radioFlow.value = radio
+        wifiQuick = prefs.getBoolean(KEY_WIFI_QUICK, false)
+        _wifiQuickFlow.value = wifiQuick
         _motionCount.value = prefs.getInt(KEY_MOTION_TRIPS, 0) to prefs.getInt(KEY_MOTION_TUNNEL, 0)
     }
 
@@ -133,6 +145,14 @@ object DevLog {
         prefs(context).edit { putBoolean(KEY_RADIO, on) }
         _radioFlow.value = on
         log("radio_option", "on" to on)
+    }
+
+    /** Liga ou desliga o teste do Wi-Fi com 1 visita ([wifiQuick]). */
+    fun setWifiQuick(context: Context, on: Boolean) {
+        wifiQuick = on
+        prefs(context).edit { putBoolean(KEY_WIFI_QUICK, on) }
+        _wifiQuickFlow.value = on
+        log("wifi_quick_option", "on" to on)
     }
 
     fun unlock(context: Context) {
@@ -286,6 +306,7 @@ object DevLog {
     private const val KEY_UNLOCKED = "unlocked"
     private const val KEY_MOTION = "motion"
     private const val KEY_RADIO = "radio"
+    private const val KEY_WIFI_QUICK = "wifi_quick"
     private const val KEY_SENSORS_LOGGED = "sensors_logged"
     private const val KEY_MOTION_TRIPS = "motion_trips"
     private const val KEY_MOTION_TUNNEL = "motion_tunnel"

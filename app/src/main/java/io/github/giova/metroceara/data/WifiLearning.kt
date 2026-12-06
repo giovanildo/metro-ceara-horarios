@@ -40,6 +40,13 @@ object WifiLearning {
     /** Redes vistas com menos que isto de diferença são da mesma visita. */
     const val VISIT_GAP_MILLIS = 20L * 60 * 1000
     const val VISITS_TO_LEARN = 5
+    /** Com o teste do Wi-Fi ligado ([DevLog.wifiQuick]): 1 visita e a pergunta a cada 2 min. */
+    const val QUICK_VISITS_TO_LEARN = 1
+    const val QUICK_ASK_EVERY_MILLIS = 2L * 60 * 1000
+    /** Visitas para a rede valer neste celular: [VISITS_TO_LEARN], ou 1 no teste. */
+    val visitsToLearn: Int get() = if (DevLog.wifiQuick) QUICK_VISITS_TO_LEARN else VISITS_TO_LEARN
+    /** Intervalo da pergunta: [ASK_EVERY_MILLIS], ou 2 min no teste. */
+    val askEvery: Long get() = if (DevLog.wifiQuick) QUICK_ASK_EVERY_MILLIS else ASK_EVERY_MILLIS
     /** No `tools/wifi_aprendidas.py`: aparelhos diferentes para a rede valer para todos. */
     const val DEVICES_TO_PUBLISH = 5
     /** Teto de redes anotadas: as mais antigas saem. */
@@ -105,11 +112,11 @@ object WifiLearning {
          * mesma estação, e nenhuma outra estação com metade disso ou mais (rede que
          * aparece em duas estações não diz onde a pessoa está).
          */
-        fun learned(): Map<String, String> = seen.mapNotNull { (hash, byStation) ->
+        fun learned(minVisits: Int = visitsToLearn): Map<String, String> = seen.mapNotNull { (hash, byStation) ->
             val sorted = byStation.entries.sortedByDescending { it.value.visits }
             val top = sorted.first()
             val second = sorted.getOrNull(1)?.value?.visits ?: 0
-            if (top.value.visits >= VISITS_TO_LEARN && second * 2 < top.value.visits) hash to top.key else null
+            if (top.value.visits >= minVisits && second * 2 < top.value.visits) hash to top.key else null
         }.toMap()
 
         /** As aprendidas que ainda não foram enviadas. */
@@ -132,9 +139,12 @@ object WifiLearning {
         fun inviteNow(nowMillis: Long): Boolean =
             !inviteOff && toSend().isNotEmpty() && nowMillis - lastInvite >= INVITE_EVERY_MILLIS
 
-        /** Pergunta agora, com as redes METROFOR fortes e desconhecidas [unknown]? */
-        fun askNow(unknown: Collection<String>, nowMillis: Long): Boolean =
-            !askOff && unknown.any { it !in notStation } && nowMillis - lastAsk >= ASK_EVERY_MILLIS
+        /**
+         * Pergunta agora, com as redes METROFOR fortes e desconhecidas [unknown]? No teste
+         * ([DevLog.wifiQuick]) o "Não perguntar mais" não vale e o intervalo é [askEvery].
+         */
+        fun askNow(unknown: Collection<String>, nowMillis: Long, every: Long = askEvery, quick: Boolean = DevLog.wifiQuick): Boolean =
+            (quick || !askOff) && unknown.any { it !in notStation } && nowMillis - lastAsk >= every
 
         /** A estação em que estas redes já foram vistas mais vezes: o palpite já escrito na pergunta. */
         fun guess(hashes: Collection<String>): String? =
