@@ -1,0 +1,1 @@
+• Wi-Fi das estações: o reconhecimento das estações pelo Wi-Fi agora se atualiza junto com os outros dados do app, sem precisar de versão nova.
