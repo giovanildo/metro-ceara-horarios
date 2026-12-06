@@ -337,7 +337,7 @@ RODAPE = """<footer class="rodape"><div class="largura">
   <p><strong>Metrô Ceará</strong> é um guia independente, feito por um passageiro. <strong>Não é o site oficial do Metrofor</strong>
   nem do Governo do Ceará. Os horários vêm do GTFS que o Metrofor publica; endereços, passagem e acessibilidade, do site
   do Metrofor (conferidos em {conferido}). Lugares por perto: © colaboradores do OpenStreetMap. Fotos das estações: Wikimedia Commons, com o autor e a licença em cada uma. Vídeos: YouTube, com o canal de cada um.</p>
-  <p>Viu algo errado? <a href="{whats}">Conte pelo WhatsApp</a> · <a href="{raiz}perguntas-frequentes/">Perguntas frequentes</a> · <a href="{raiz}">Sobre o app</a> · <a href="{raiz}historia/">História do app</a> · <a href="{raiz}literatura/">Literatura e artes</a> · <a href="{raiz}nomes-das-estacoes/">Nomes das estações</a> · <a href="{raiz}mulheres/">Nina e vagão feminino</a> · <a href="{raiz}privacidade.html">Privacidade</a></p>
+  <p>Viu algo errado? <a href="{whats}">Conte pelo WhatsApp</a> · <a href="{raiz}perguntas-frequentes/">Perguntas frequentes</a> · <a href="{raiz}">Sobre o app</a> · <a href="{raiz}historia/">História do app</a> · <a href="{raiz}literatura/">Literatura e artes</a> · <a href="{raiz}nomes-das-estacoes/">Nomes das estações</a> · <a href="{raiz}mulheres/">Vagão feminino e Nina</a> · <a href="{raiz}privacidade.html">Privacidade</a></p>
   <p class="gerado">Página gerada em {gerado}.</p>
 </div></footer>
 <script src="{raiz}site/passeio.js" defer></script>
@@ -1257,7 +1257,7 @@ RECURSOS_APP = [
     ("📢", "Dias especiais e domingo", "Quando o Metrofor muda o horário (feriado, eleição, ENEM), o aviso aparece no topo. "
      "No domingo comum, mostra que não tem operação.", None, None, "Android e versão lite"),
     ("💜", "Nina", "Um toque abre o WhatsApp da Super NINA, o canal de denúncia de importunação sexual no metrô e nos VLTs de Fortaleza e região. "
-     "No app aparece só o nome Nina, para ser discreto. Como funciona e o vagão feminino: na página Nina e vagão feminino.", None, None, "Android e versão lite"),
+     "No app aparece só o nome Nina, para ser discreto. Como funciona e o vagão feminino: na página Vagão feminino e Nina.", None, None, "Android e versão lite"),
 ]
 RECURSOS_APP.insert(1, ("🔁", "Para onde você vai?", "Diga o destino e o app monta a viagem, com a integração entre as linhas e a hora de cada trecho.",
                         "tela-6.jpg", "Viagem de São Benedito a Papicu com a integração em Parangaba", "Android e versão lite"))
@@ -1329,16 +1329,32 @@ def pagina_nina(d):
     sul = linha_por_nome(d, "Linha Sul")
     cor = "#6b4a9e"  # o roxo do rostinho da Nina no app
     h = [f'<header class="faixa" style="--cor:{cor};--cor-escuro:#4a3270"><div class="largura">',
-         migalhas(raiz, [("Nina e vagão feminino", None)]),
-         '<p class="sobretitulo">Metrô e VLT · Fortaleza e região</p><h1>Nina e vagão feminino</h1>',
-         '<p class="endereco">Como denunciar importunação sexual no metrô e no VLT, como funciona o vagão só para mulheres da Linha Sul '
+         migalhas(raiz, [("Vagão feminino e Nina", None)]),
+         '<p class="sobretitulo">Metrô e VLT · Fortaleza e região</p><h1>Vagão feminino e Nina</h1>',
+         '<p class="endereco">Como funciona o vagão só para mulheres da Linha Sul, como denunciar importunação sexual no metrô e no VLT '
          'e onde pedir apoio. Tudo com a fonte ao lado.</p>',
          f'<p class="acoes"><a class="botao" href="https://wa.me/{esc(whats)}" target="_blank" rel="noopener">💬 Super NINA no WhatsApp: {esc(fone)}</a></p>',
          '</div></header><main id="conteudo" class="largura">',
          f'<p class="tur-aviso"><strong>Está acontecendo agora?</strong> Procure na hora um funcionário do trem ou da estação, ou peça a alguém que avise. '
          f'A Super NINA registra a denúncia, mas não chama ninguém na hora. <span class="dica">Fonte: {fonte_link(n, ni["nao_aciona"]["fonte"])}</span></p>',
-         '<p class="dica">Nesta página: <a href="#nina">Super NINA</a> · <a href="#passo-a-passo">Passo a passo</a> · <a href="#vagao">Vagão feminino</a> · '
+         '<p class="dica">Nesta página: <a href="#vagao">Vagão feminino</a> · <a href="#nina">Super NINA</a> · <a href="#passo-a-passo">Passo a passo</a> · '
          '<a href="#videos">Vídeos</a> · <a href="#apoio">Onde pedir apoio</a> · <a href="#fontes">Fontes</a></p>']
+
+    # Vagão feminino
+    estilo = f' style="--cor:{d.cor(sul)};--cor-escuro:{d.cor(sul, True)}"' if sul else ""
+    h.append(f'<section id="vagao"{estilo}><h2>🚺 Vagão feminino {selo(d, sul, raiz) if sul else ""}</h2>')
+    h.append('<ul class="lista">' + varios_com_fonte(n, va["regras"], "li") + "</ul>")
+    h.append(com_fonte(n, va["onde_nao"]))
+    h.append(f'<p>{esc(va["no_app"])} Os horários da bike estão na página de cada estação, como a de '
+             f'<a href="{raiz}estacoes/parangaba/">Parangaba</a>.</p>')
+    h.append("<h3>Na prática</h3>" + varios_com_fonte(n, va["fiscalizacao"]))
+    h.append("<h3>Números</h3>" + numeros_com_fonte(n, va["numeros"])
+             + f'<p class="dica">{esc(va["numeros_aviso"])} Fonte: {fonte_link(n, va["numeros_aviso_fonte"])}.</p>')
+    h.append('<div class="grade-citacoes">')
+    for f in va["falas"]:
+        h.append(f'<article class="citacao"><blockquote><p>“{esc(f["trecho"])}”</p></blockquote>'
+                 f'<p class="citacao-autor">{esc(f["quem"])}</p><p class="dica">{fonte_link(n, f["fonte"])}</p></article>')
+    h.append("</div></section>")
 
     # Super NINA
     h.append('<section id="nina"><h2>💜 Super NINA</h2>')
@@ -1361,22 +1377,6 @@ def pagina_nina(d):
 
     h.append('<section id="numeros-nina"><h2>O que os números dizem</h2>' + numeros_com_fonte(n, ni["numeros"])
              + f'<p class="dica">{esc(ni["numeros_aviso"])} Fonte: {fonte_link(n, ni["numeros_aviso_fonte"])}.</p></section>')
-
-    # Vagão feminino
-    estilo = f' style="--cor:{d.cor(sul)};--cor-escuro:{d.cor(sul, True)}"' if sul else ""
-    h.append(f'<section id="vagao"{estilo}><h2>🚺 Vagão feminino {selo(d, sul, raiz) if sul else ""}</h2>')
-    h.append('<ul class="lista">' + varios_com_fonte(n, va["regras"], "li") + "</ul>")
-    h.append(com_fonte(n, va["onde_nao"]))
-    h.append(f'<p>{esc(va["no_app"])} Os horários da bike estão na página de cada estação, como a de '
-             f'<a href="{raiz}estacoes/parangaba/">Parangaba</a>.</p>')
-    h.append("<h3>Na prática</h3>" + varios_com_fonte(n, va["fiscalizacao"]))
-    h.append("<h3>Números</h3>" + numeros_com_fonte(n, va["numeros"])
-             + f'<p class="dica">{esc(va["numeros_aviso"])} Fonte: {fonte_link(n, va["numeros_aviso_fonte"])}.</p>')
-    h.append('<div class="grade-citacoes">')
-    for f in va["falas"]:
-        h.append(f'<article class="citacao"><blockquote><p>“{esc(f["trecho"])}”</p></blockquote>'
-                 f'<p class="citacao-autor">{esc(f["quem"])}</p><p class="dica">{fonte_link(n, f["fonte"])}</p></article>')
-    h.append("</div></section>")
 
     em = n["estacao_da_mulher"]
     h.append(f'<section id="estacao-da-mulher"><h2>Estação da Mulher, na Parangaba</h2><p>{esc(em["texto"])}</p>'
@@ -1427,9 +1427,9 @@ def pagina_nina(d):
     h += [f'<li><a href="{esc(f["link"])}" target="_blank" rel="noopener">{esc(f["texto"])}</a></li>' for f in n["fontes"].values()]
     h.append('</ul><p class="dica">Achou algo desatualizado? Conte pelo WhatsApp do rodapé.</p></section>')
     h.append("</main>")
-    return pagina(d, caminho="mulheres/", titulo="Nina e vagão feminino: denúncia de importunação no metrô e VLT de Fortaleza | Metrô Ceará",
-                  descricao=f"Como denunciar importunação sexual no metrô e nos VLTs de Fortaleza e região pela Super NINA (WhatsApp {fone}), "
-                            "como funciona o vagão feminino da Linha Sul e onde pedir apoio, com a fonte de cada informação.",
+    return pagina(d, caminho="mulheres/", titulo="Vagão feminino e Nina: metrô e VLT de Fortaleza | Metrô Ceará",
+                  descricao=f"Como funciona o vagão feminino da Linha Sul do metrô de Fortaleza, como denunciar importunação sexual no metrô e nos VLTs "
+                            f"pela Super NINA (WhatsApp {fone}) e onde pedir apoio, com a fonte de cada informação.",
                   corpo="\n".join(h), tema=cor, scripts=SCRIPT_VIDEO.format(raiz=raiz))
 
 
