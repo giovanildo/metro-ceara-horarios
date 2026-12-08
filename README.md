@@ -98,12 +98,15 @@ você vai?" e Casa e Trabalho), **Linhas** (a lista das linhas; tocar abre as
 estações), **Nina** (abre direto o WhatsApp da Super NINA; ver
 [Nina](#nina-super-nina)) e **Mais**, uma lista que sobe de baixo por cima da tela
 ([`ui/HomeMenu.kt`](app/src/main/java/io/github/giova/metroceara/ui/HomeMenu.kt)):
-primeiro, com fundo de destaque, **Passatempos** (ver [Passatempos](#passatempos)); depois,
-em quatro grupos: **Para a viagem** (Passagem, Nina), **Seu dia a dia** (Sua ida e
+em quatro grupos: **Para a viagem** (Passagem, [Passatempos](#passatempos)), **Seu dia a dia** (Sua ida e
 volta, Suas rotinas), **Do seu jeito** (Conte sobre você, Configurações) e **O app**
-(Conheça o app, Conheça o site, De onde vem cada informação, Sobre o app, Passar o app
-para alguém; ver [Conheça o app e o site](#conheça-o-app-e-o-site)). Na lite, só os que
-ela tem. Ícone sem nome não serve para
+(Conheça o app, De onde vem cada informação, Sobre o app; ver [Conheça o app e o site](#conheça-o-app-e-o-site)).
+No rodapé, o botão **Passar o app para alguém** e a versão do app (ajuda quando
+alguém manda print). Desde a 1.142 (variante B das prévias de 08/12): 9 itens em vez
+de 12; a Nina fica só na barra, o passeio pelo site foi para o fim do Conheça o app
+e para o Sobre. Regras da organização: até 7 itens por grupo, sem lista dentro de
+lista, título claro com subtítulo. Na lite, só os que ela tem (com Notícias do
+Metrofor em Do seu jeito). Ícone sem nome não serve para
 todo mundo, por isso cada botão diz o que faz; com letra grande, "Planeje sua
 viagem" quebra em duas linhas (com a Nina são cinco botões, e a letra da barra
 fica um pouco menor para continuar em duas linhas). A aba aberta volta depois de abrir uma linha.
@@ -115,13 +118,13 @@ ou encerrar a viagem, o app volta ao Início.
 A **Super NINA** é o canal de denúncia de importunação sexual pelo WhatsApp
 ((85) 93300-7001), do Metrofor com a Etufor e a Secretaria das Mulheres; desde
 dez/2025 vale no metrô e nos VLTs de Fortaleza, Caucaia, Maracanaú e Pacatuba
-(não em Sobral e no Cariri). Na barra de baixo (desde a 1.101) e no Mais, o item é só um **rostinho** (desenho do
+(não em Sobral e no Cariri). Na barra de baixo (desde a 1.101; até a 1.141 também no Mais), o item é só um **rostinho** (desenho do
 app, `res/drawable/ic_nina.xml`, não a personagem da campanha) e o nome
 **Nina**: nenhuma palavra que chame atenção de quem olha a tela. O toque abre
 direto a conversa (`wa.me`); o TalkBack lê "Nina: abre o WhatsApp da Super
 NINA". O toque não fica registrado em lugar nenhum. O número e as linhas
 atendidas vêm do `regras.json` ("nina", com a fonte), então mudam sem versão
-nova; perto de uma estação de Sobral ou do Cariri, o botão da barra e o item do Mais somem. A Super NINA
+nova; perto de uma estação de Sobral ou do Cariri, o botão da barra some. A Super NINA
 registra a denúncia mas não manda ajuda na hora (com a importunação
 acontecendo, o Metrofor orienta procurar um funcionário); isso fica na fonte,
 em "De onde vem cada informação", e não no menu, a pedido, para não alarmar
@@ -141,7 +144,7 @@ de Sobral e do Cariri). A explicação completa fica no site, na página
 
 ### Passatempos
 
-Primeiro item do Mais (app e lite): o **Caça-estações** (a história do dia, do
+No grupo Para a viagem do Mais (app e lite; até a 1.141, primeiro item com destaque): o **Caça-estações** (a história do dia, do
 "Por que esse nome?" das estações, com as palavras em destaque escondidas num
 quadro 10×10) e a **Cruzadinha** (palavras cruzadas 5×5 com dicas do Ceará e
 teclado na tela). Um jogo novo por dia, igual para todos (sorteio pela data de
@@ -161,7 +164,7 @@ prender ninguém; o que vicia é a sequência com notificação, e isso fica de 
 
 ### Conheça o app e o site
 
-Dois itens no grupo **O app** do Mais (desde a 1.117).
+O Conheça o app é item do grupo **O app** do Mais (desde a 1.117); o Conheça o site foi item também até a 1.141.
 
 **Primeira abertura depois de instalar** (desde a 1.141; da 1.118 à 1.140 era o
 Conheça o app inteiro, com 9 telas): um guia curto de **4 telas**
@@ -206,8 +209,9 @@ e o Permitir chama a localização do navegador), e o Personalizar leva a
   ela tem, num carrossel com `scroll-snap`, e o último convida para o app
   Android (modo viagem e widget); o número no endereço faz a volta do
   "Experimentar" cair no mesmo recurso.
-- **Conheça o site** abre no navegador o [Passeio pelo site](#site-e-página-de-apresentação)
-  (`passeio/?de=app`; na lite, `../passeio/`).
+- **Passeio pelo site ↗** abre no navegador o [Passeio pelo site](#site-e-página-de-apresentação):
+  no app, botão no último recurso do Conheça o app (`passeio/?de=app`) e no Sobre
+  (`?de=sobre`); na lite, só no Sobre (o fim do Conheça o app já convida para a Play).
 
 ### Conte sobre você: perguntas, jeito dos horários e ordem
 
@@ -1386,7 +1390,7 @@ Quatro coisas para o app crescer pelo uso, sem anúncio:
   usuários › origem) mostra quantas instalações vieram de cada mensagem. No app,
   `ShareArrival.footer(origin)` e `ShareArrival.pass()`; na lite,
   `rodapeLinks(origem)` em `app.js` — mudar os dois juntos.
-- **Passar o app para alguém** (último item do Mais, no lugar de "Compartilhar
+- **Passar o app para alguém** (botão no rodapé do Mais desde a 1.142; antes, último item, no lugar de "Compartilhar
   o app"): abre o QR code grande, para a outra pessoa apontar a câmera ali
   mesmo, e embaixo "Mandar o link por mensagem": desde a 1.126, duas frases e o
   link da `/play/?de=app-passar` (lite: `lite-passar`), que serve ao Android e ao
