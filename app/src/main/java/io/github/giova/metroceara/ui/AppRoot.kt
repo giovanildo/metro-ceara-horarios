@@ -268,6 +268,8 @@ fun AppRoot() {
     var profileOpen by rememberSaveable { mutableStateOf(false) }
     var profileJustFinished by rememberSaveable { mutableStateOf(false) }
     var fineSettingsOpen by rememberSaveable { mutableStateOf(false) }
+    // Uma das 4 telas dos Ajustes finos (nome do FinePage), aberta por cima da lista.
+    var finePage by rememberSaveable { mutableStateOf<String?>(null) }
     var styleOpen by rememberSaveable { mutableStateOf(false) }
     var orderOpen by rememberSaveable { mutableStateOf(false) }
     // Aba da barra de baixo (Início, Rotas, Linhas): volta a ela depois de abrir uma linha.
@@ -1713,11 +1715,20 @@ fun AppRoot() {
                 )
             }
 
+            fineSettingsOpen && finePage != null -> {
+                BackHandler { finePage = null }
+                FineSettingsPage(
+                    page = FinePage.valueOf(finePage!!),
+                    settings = settings,
+                    onChange = { SettingsStore.save(context, it) },
+                    onBack = { finePage = null },
+                )
+            }
+
             fineSettingsOpen -> {
                 BackHandler { fineSettingsOpen = false }
                 FineSettingsScreen(
-                    settings = settings,
-                    onChange = { SettingsStore.save(context, it) },
+                    onOpen = { finePage = it.name },
                     onReset = { SettingsStore.reset(context) },
                     onBack = { fineSettingsOpen = false },
                 )
