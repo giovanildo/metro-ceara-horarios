@@ -80,7 +80,7 @@ estação em destaque pode vir de duas fontes:
   some e o GPS volta. Como Sua ida e volta, "Para onde você vai?" e a distância
   até a partida saem dessa estação, melhoram juntos. Só as 18 estações da Linha
   Sul com rede na tabela; segue a chave **Wi-Fi das estações** (Configurações →
-  Sensores da viagem). Eventos `home_wifi` e `home_gps_skip` com `kept=wifi` no
+  Ajustes finos → Sensores e localização). Eventos `home_wifi` e `home_gps_skip` com `kept=wifi` no
   registro de testes.
 - **Uma estação fixada à mão**, pela estrela na tela de partidas. Não exige
   permissão nenhuma, e ganha da localização quando existe, porque é uma escolha
@@ -829,7 +829,7 @@ Por trás da tela, o serviço segue a viagem assim:
   atalho de Casa/Trabalho), lê uma vez; fora disso, nada. Sem a rede (estação sem
   Wi-Fi, como Juscelino Kubitscheck, Padre Cícero e o VLT Nordeste, ou Wi-Fi
   desligado), vale a distância do GPS como antes. Segue a chave **Wi-Fi das
-  estações** de Configurações › Sensores da viagem. Evento `wifi_here` (estações
+  estações** de Configurações → Ajustes finos → Sensores e localização. Evento `wifi_here` (estações
   vistas) e `trip_wifi_here` (viagem liberada pelo Wi-Fi) no registro de testes.
 - **Ir sentado pelo terminal.** Perto de um terminal (até 3 estações,
   ajustável; 0 desliga), indo no sentido contrário a ele, o app pergunta "Como
@@ -949,7 +949,7 @@ sair apressado ou esquecer alguma coisa. Ele não acompanha a viagem.
   viagem": **Avisar antes de descer em X**. X é onde a pessoa desce primeiro:
   numa viagem com integração, a estação de troca (descer em Parangaba, por
   exemplo); depois da troca, ela aperta de novo no trecho seguinte. Só aparece
-  em trecho de pelo menos 20 min (Configurações → "Modo alarme a partir de").
+  em trecho de pelo menos 20 min (Configurações → Ajustes finos → Modo alarme → "Aparece a partir de").
 - **O esforço fica no começo.** Ao apertar, os sensores ligam só até perceber
   a partida do metrô (`ArrivalAlarmService`, com uma notificação "Percebendo a
   partida…"):
@@ -965,7 +965,7 @@ sair apressado ou esquecer alguma coisa. Ele não acompanha a viagem.
   Wi-Fi de outra estação do caminho, ou o GPS já longe (≥ 500 m), rápido e em
   cima da linha (a pessoa apertou dentro do metrô: a posição vira o minuto da
   tabela entre as duas estações). O microfone não entra. O acelerômetro e o
-  Wi-Fi podem ser desligados em **Configurações → Sensores da viagem** (abaixo);
+  Wi-Fi podem ser desligados em **Configurações → Ajustes finos → Sensores e localização** (abaixo);
   sem eles sobram o GPS (longe e rápido) e a tabela.
 - **Depois, só a tabela ajustada.** Não importa qual metrô da tabela a pessoa
   pegou: vale a **hora real da partida + o tempo de percurso da tabela** (isso
@@ -975,7 +975,7 @@ sair apressado ou esquecer alguma coisa. Ele não acompanha a viagem.
   do horário (Configurações), o aviso fica pela tabela, e a notificação diz isso.
 - **Conferência antes do aviso (05/12/2026).** O atraso medido na partida
   deriva 3–4 min numa viagem longa (campo de 02/12). Por isso, **8 min antes do
-  aviso** (Configurações → "Modo alarme: conferir antes do aviso"; 0 desliga) o
+  aviso** (Configurações → Ajustes finos → Modo alarme → "Conferir antes do aviso"; 0 desliga) o
   relógio do sistema liga os sensores de novo **por até 3 min** ("conferir por
   até"). Aqui uma leitura basta, e o metrô pode estar parado: o **Wi-Fi de uma
   estação do caminho** vale o horário dela, e a **posição do GPS** em cima da linha
@@ -1002,7 +1002,7 @@ sair apressado ou esquecer alguma coisa. Ele não acompanha a viagem.
   vier primeiro (Configurações). Em minutos porque as estações não têm o mesmo
   espaçamento: no túnel são coladas, e uma via expressa ou veículos mais rápidos
   mudariam tudo.
-- **O som do aviso** (05/12/2026, Configurações → "Modo alarme: som do aviso"):
+- **O som do aviso** (05/12/2026, Configurações → Avisos → "Som do aviso de descida, no modo alarme"):
   **Discreto** (padrão: som curto de notificação e dois toques leves; no modo
   vibrar, só vibra), **Só vibrar** (sem som, três vibrações médias) ou
   **Alarme** (o toque de alarme do celular, que soa mesmo no vibrar, para quem
@@ -1436,14 +1436,20 @@ rodada: em minutos ou horas os celulares recebem. Um arquivo com erro no
 espelho é ignorado: o app segue com a última cópia boa e, sem nenhuma, com a do
 APK. Com tudo ilegível, segue sem avisos de bike e de passagem, em vez de fechar.
 
-**Mais → Configurações** abre o que muda o dia a dia em cinco seções (Aparência,
-Avisos, Sensores da viagem, Como você se desloca, Seus dados); o que quase ninguém mexe (distâncias,
-modo viagem e GPS) fica em **Ajustes finos**, no fim dela (`FineSettingsScreen`), com
-Restaurar padrões. São as distâncias
+**Mais → Configurações** abre o que muda o dia a dia em cinco seções (Aparência;
+Avisos — sair, destino, pertences e o som do aviso do modo alarme; Notícias do Metrofor;
+Como você se desloca; Seus dados — viagens recentes, registro de viagens e redes Wi-Fi
+aprendidas). O que quase ninguém mexe fica em **Ajustes finos**, no fim dela
+(`FineSettingsScreen`): uma lista com quatro telas curtas (`FinePage` →
+`FineSettingsPage`), cada uma com uma frase no topo e até 7 valores — **Modo alarme**
+(7), **Modo viagem** (6), **Telas e distâncias** (segunda estação, Bicicletar,
+caminhada, atrasado, próximo demora) e **Sensores e localização** (as duas chaves
+abaixo e o GPS da tela inicial) — e Restaurar padrões. Reorganizada em 08/12/2026
+(variante B das prévias): antes a seção Avisos tinha 13 ajustes, 7 deles do modo alarme. São as distâncias
 e os tempos que antes eram fixos no código (`data/Settings.kt`; padrões entre
 parênteses):
 
-Na seção **Sensores da viagem** (04/12/2026), duas chaves ligadas por padrão, para
+Em **Sensores e localização** (04/12/2026; até a 1.141 era a seção Sensores da viagem da tela principal), duas chaves ligadas por padrão, para
 comparar em campo ou economizar bateria; o GPS fica sempre, porque sem ele não há
 viagem: **Wi-Fi das estações** (`useStationWifi`: o modo viagem e o modo alarme
 reconhecem a estação pelas redes do Metrofor, o Planeje sua viagem libera o modo
@@ -1722,7 +1728,7 @@ Detalhes que valem saber:
 
   **Todas as notícias (opcional, desde a 1.122).** O padrão continua sendo só a
   notícia que muda o horário. Quem quiser escolhe **Todas as notícias**: no app,
-  em Configurações → Avisos → Notícias do Metrofor; na lite, em Mais → Notícias
+  em Configurações → Notícias do Metrofor; na lite, em Mais → Notícias
   do Metrofor (guardado no navegador, em `config.noticias`). Com essa opção, a
   tela inicial mostra também as outras notícias do site dos últimos 7 dias, até
   3, da mais nova para a mais antiga: "Metrofor, 26/11: manchete ›", e o toque
@@ -2258,7 +2264,7 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
     com redes aprendidas ainda não enviadas, o convite "Ajude a reconhecer as
     estações" (no máximo 1 por semana; para depois de 2 "Agora não" ou um "Não
     perguntar mais"). **Ver e enviar** mostra o texto inteiro, como vai no e-mail;
-    o mesmo em Configurações → Sensores da viagem → **Redes aprendidas neste
+    o mesmo em Configurações → Seus dados → **Redes aprendidas neste
     celular** (com Esquecer). O texto:
 
     ```
