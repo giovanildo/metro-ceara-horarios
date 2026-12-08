@@ -70,6 +70,8 @@ class TourActions(
     val onCommute: () -> Unit,
     val onJourney: () -> Unit,
     val onRoutines: () -> Unit,
+    /** O Passeio pelo site, no navegador: botão do último recurso. */
+    val onSite: () -> Unit = {},
 )
 
 private enum class TourTry { COMMUTE, JOURNEY, ROUTINES, WIDGET }
@@ -148,6 +150,10 @@ fun TourScreen(
                     }) {
                         Text(stringResource(if (t == TourTry.WIDGET) R.string.tour_widget_add else R.string.tour_try))
                     }
+                }
+                // No fim, o passeio pelo site (antes era item do Mais).
+                if (last && item.tryIt == null) {
+                    TextButton(onClick = actions.onSite) { Text(stringResource(R.string.menu_site_button)) }
                 }
                 Spacer(Modifier.weight(1f))
                 Button(onClick = { if (last) onBack() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }) {

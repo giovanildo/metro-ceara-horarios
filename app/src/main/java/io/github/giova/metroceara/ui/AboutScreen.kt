@@ -88,7 +88,7 @@ private const val SITE_URL = "https://giovanildo.github.io/metro-ceara-horarios/
 /** Sobre o app: aviso de não oficial, fontes dos dados, licença e doação. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AboutScreen(onBack: () -> Unit, onOpenSources: () -> Unit = {}) {
+fun AboutScreen(onBack: () -> Unit, onOpenSources: () -> Unit = {}, onOpenSite: () -> Unit = {}) {
     val context = LocalContext.current
     var versionTaps by remember { mutableIntStateOf(0) }
     val devUnlocked by DevLog.unlocked.collectAsState()
@@ -157,6 +157,11 @@ fun AboutScreen(onBack: () -> Unit, onOpenSources: () -> Unit = {}) {
             Section(R.string.about_privacy_title, R.string.about_privacy)
             OutlinedButton(onClick = { open(context, PRIVACY_URL) }) {
                 Text(stringResource(R.string.about_privacy_link))
+            }
+            // O passeio pelo site (antes era item do Mais).
+            Section(R.string.menu_site, R.string.about_site)
+            OutlinedButton(onClick = onOpenSite) {
+                Text(stringResource(R.string.menu_site_button))
             }
             Section(R.string.about_license_title, R.string.about_license)
             // O endereço por extenso: dá para ler, tocar para abrir ou copiar e mandar.

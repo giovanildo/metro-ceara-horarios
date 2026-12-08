@@ -1,7 +1,5 @@
 package io.github.giova.metroceara.ui
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -10,7 +8,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.SwapHoriz
@@ -29,32 +26,33 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.giova.metroceara.R
 import kotlinx.coroutines.launch
 
 /**
  * O que a lista do Mais abre. Item sem ação (null) não aparece: Passagem sem
- * guia no regras.json, Nina longe das linhas da Super NINA.
+ * guia no regras.json; Nina longe das linhas da Super NINA (vale para a barra).
  */
 class HomeMenuActions(
-    /** Caça-estações e Cruzadinha (o primeiro item, com destaque). */
+    /** Caça-estações e Cruzadinha, em "Para a viagem". */
     val onPassatempos: () -> Unit = {},
     val onFareGuide: (() -> Unit)? = null,
-    /** Abre direto o WhatsApp da Super NINA. */
+    /** Abre direto o WhatsApp da Super NINA. Fica só na barra de baixo, não na lista. */
     val onNina: (() -> Unit)? = null,
     val onRoutines: () -> Unit = {},
     val onCommute: () -> Unit = {},
@@ -64,8 +62,6 @@ class HomeMenuActions(
     val onAbout: () -> Unit = {},
     /** "Conheça o app": o tour, um recurso por vez. */
     val onTour: () -> Unit = {},
-    /** "Conheça o site": o Passeio pelo site, no navegador. */
-    val onSite: () -> Unit = {},
     val onShare: () -> Unit = {},
 )
 
@@ -78,6 +74,11 @@ class HomeMenuActions(
 fun HomeMoreSheet(actions: HomeMenuActions, onDismiss: () -> Unit) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val version = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+            .getOrNull().orEmpty()
+    }
     // Fecha a lista e depois abre o destino, para a volta cair na tela inicial.
     fun go(action: () -> Unit) {
         scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
@@ -95,39 +96,13 @@ fun HomeMoreSheet(actions: HomeMenuActions, onDismiss: () -> Unit) {
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(start = 16.dp, bottom = 4.dp),
             )
-            // Passatempos primeiro, com fundo de destaque: o jogo do dia para a viagem.
-            MenuRowContent(
-                icon = { Icon(Icons.Outlined.Extension, contentDescription = null) },
-                title = R.string.menu_passatempos,
-                subtitle = R.string.menu_passatempos_sub,
-                modifier = Modifier
-                    .padding(top = 6.dp)
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
-                onClick = { go(actions.onPassatempos) },
-            )
-            // Passagem e Nina podem faltar: sem nenhuma, o título não fica sozinho.
-            if (actions.onFareGuide != null || actions.onNina != null) MenuGroup(R.string.menu_group_trip)
+            // Passatempos entra no grupo da viagem (o jogo é para o metrô), sem destaque.
+            // A Nina não aparece aqui: já está na barra de baixo.
+            MenuGroup(R.string.menu_group_trip)
             actions.onFareGuide?.let {
                 MenuRow(Icons.Outlined.ConfirmationNumber, R.string.menu_fare, R.string.menu_fare_sub) { go(it) }
             }
-            actions.onNina?.let { onNina ->
-                // Só o nome, de propósito: a explicação fica para quem usa leitor de tela.
-                val description = stringResource(R.string.menu_nina_desc)
-                MenuRowContent(
-                    icon = {
-                        // Cores próprias do desenho: sem tingir.
-                        Image(
-                            painter = painterResource(R.drawable.ic_nina),
-                            contentDescription = null,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    },
-                    title = R.string.menu_nina,
-                    modifier = Modifier.semantics { contentDescription = description },
-                    onClick = { go(onNina) },
-                )
-            }
+            MenuRow(Icons.Outlined.Extension, R.string.menu_passatempos, R.string.menu_passatempos_sub) { go(actions.onPassatempos) }
             MenuGroup(R.string.menu_group_daily)
             MenuRow(Icons.Outlined.SwapHoriz, R.string.menu_commute, R.string.menu_commute_sub) { go(actions.onCommute) }
             MenuRow(Icons.Outlined.Repeat, R.string.routines_title, R.string.menu_routines_sub) { go(actions.onRoutines) }
@@ -136,10 +111,25 @@ fun HomeMoreSheet(actions: HomeMenuActions, onDismiss: () -> Unit) {
             MenuRow(Icons.Outlined.Settings, R.string.settings_title, R.string.menu_settings_sub) { go(actions.onSettings) }
             MenuGroup(R.string.menu_group_app)
             MenuRow(Icons.Outlined.Explore, R.string.menu_tour, R.string.menu_tour_sub) { go(actions.onTour) }
-            MenuRow(Icons.Outlined.Map, R.string.menu_site, R.string.menu_site_sub) { go(actions.onSite) }
             MenuRow(Icons.Outlined.TravelExplore, R.string.sources_title) { go(actions.onSources) }
-            MenuRow(Icons.Outlined.Info, R.string.menu_about) { go(actions.onAbout) }
-            MenuRow(Icons.Outlined.QrCode2, R.string.menu_share, R.string.menu_share_sub) { go(actions.onShare) }
+            MenuRow(Icons.Outlined.Info, R.string.menu_about, R.string.menu_about_sub) { go(actions.onAbout) }
+            // Rodapé: passar o app sempre à vista e a versão (ajuda quando mandam print).
+            HorizontalDivider(modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp))
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            ) {
+                FilledTonalButton(onClick = { go(actions.onShare) }) {
+                    Icon(Icons.Outlined.QrCode2, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.menu_share), modifier = Modifier.padding(start = 8.dp))
+                }
+                Text(
+                    text = stringResource(R.string.menu_version, version),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
         }
     }
 }

@@ -736,6 +736,8 @@
     <string name="menu_passatempos_sub">caça-palavras e cruzadinha, um novo por dia</string>
     <string name="menu_fare">Passagem</string>
     <string name="menu_about">Sobre o app</string>
+    <string name="menu_about_sub">versão, privacidade, versão lite e o site</string>
+    <string name="menu_version">Versão %1$s · app não oficial</string>
     <string name="menu_group_trip">Para a viagem</string>
     <string name="menu_group_daily">Seu dia a dia</string>
     <string name="menu_group_mine">Do seu jeito</string>
@@ -751,7 +753,6 @@
     <string name="routes_lines">Linhas</string>
     <string name="lines_subtitle">Toque numa linha para ver as estações</string>
     <string name="menu_share">Passar o app para alguém</string>
-    <string name="menu_share_sub">QR code na tela ou link por mensagem</string>
     <!-- Tela inicial no domingo sem operação: o único dia em que ela convida a passar o app. -->
     <string name="sunday_share_text">Hoje o metrô não roda. Conhece alguém que pega metrô durante a semana?</string>
     <string name="review_invite_title">Ajude o app a chegar a mais gente</string>
@@ -818,9 +819,10 @@
     <string name="menu_profile_sub">o visual, a ordem da tela e o que você usa</string>
     <!-- "Conheça o app" (TourScreen) e "Conheça o site" (abre o Passeio pelo site no navegador). -->
     <string name="menu_tour">Conheça o app</string>
-    <string name="menu_tour_sub">o que ele faz além do horário, com exemplos</string>
+    <string name="menu_tour_sub">o que ele faz, com exemplos, e o passeio pelo site</string>
     <string name="menu_site">Conheça o site</string>
-    <string name="menu_site_sub">passeio pelas estações, nomes e histórias ↗</string>
+    <string name="menu_site_button">Passeio pelo site ↗</string>
+    <string name="about_site">Passeio pelas estações, os nomes e as histórias de cada uma, no navegador.</string>
     <string name="tour_title">Conheça o app</string>
     <string name="tour_position">%1$d de %2$d</string>
     <string name="tour_try">Experimentar</string>

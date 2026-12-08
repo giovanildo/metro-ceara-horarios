@@ -1747,7 +1747,11 @@ fun AppRoot() {
 
             showAbout -> {
                 BackHandler { showAbout = false }
-                AboutScreen(onBack = { showAbout = false }, onOpenSources = { sourcesOpen = true })
+                AboutScreen(
+                    onBack = { showAbout = false },
+                    onOpenSources = { sourcesOpen = true },
+                    onOpenSite = { openSiteTour(context, "sobre") },
+                )
             }
 
             fareGuideOpen && Regras.current.fareGuide != null -> {
@@ -1894,6 +1898,7 @@ fun AppRoot() {
                             journeyOpen = true
                         },
                         onRoutines = { routinesOpen = true },
+                        onSite = { openSiteTour(context, "app") },
                     ),
                     onBack = { tourOpen = false },
                 )
@@ -2008,11 +2013,6 @@ fun AppRoot() {
                         tourPage = 0
                         tourOpen = true
                     },
-                    onSite = {
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ShareArrival.SITE + "passeio/?de=app")))
-                        }
-                    },
                 ),
                 blocks = homeBlocks(homeLayout),
                 block = { HomeBlockContent(it, homeLayout) },
@@ -2020,5 +2020,12 @@ fun AppRoot() {
             )
         }
         }
+    }
+}
+
+/** O Passeio pelo site, no navegador; [from] diz de onde veio (fim do Conheça o app ou Sobre). */
+private fun openSiteTour(context: android.content.Context, from: String) {
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ShareArrival.SITE + "passeio/?de=" + from)))
     }
 }
