@@ -2320,7 +2320,7 @@ function primeiraVisita() {
     { ic: "📍", titulo: "Por que a localização?", localizar: true,
       texto: "Com ela, a lite abre direto na estação mais perto de você. Sem ela, é só escolher a estação na lista." },
     ...(linkNina() ? [{ ic: ROSTO_NINA.replace("<svg ", '<svg width="96" height="96" '), titulo: "Nina",
-      texto: "Passou por importunação no metrô ou no VLT de Fortaleza e região, ou viu acontecer? Na hora, procure um funcionário do Metrofor. Depois, a Nina recebe a denúncia pelo WhatsApp. Na lite, ela aparece só com o nome Nina." }] : []),
+      texto: "A Nina escuta você pelo WhatsApp. Se alguém passar dos limites com você no metrô ou no VLT de Fortaleza e região, ou se você vir isso acontecer com outra pessoa, é só tocar em Nina. Na hora, um funcionário do Metrofor também pode ajudar." }] : []),
   ];
 }
 
