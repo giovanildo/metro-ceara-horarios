@@ -1005,24 +1005,25 @@ const ROSTO_NINA = `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48"
 /** O Mais da barra de baixo: sobe de baixo; fecha tocando fora, num item ou no voltar. */
 function abrirMais() {
   const folha = document.getElementById("mais");
-  const nina = linkNina();
   const passagem = estado.dados.regras?.guia_passagem;
-  // Passatempos primeiro, com destaque (como no app): o jogo do dia para a viagem.
+  // Como no app: Passatempos em "Para a viagem" (o jogo é para o metrô); a Nina fica só na
+  // barra de baixo; o passeio pelo site, no Sobre (o fim do Conheça o app já convida para a
+  // Play); passar o app
+  // é o botão do rodapé.
   folha.innerHTML = `<div class="alca"></div><h3>Mais</h3>
-    <a href="../passatempos/" class="item-destaque"><span class="ic">🧩</span><span>Passatempos<small>caça-palavras e cruzadinha, um novo por dia</small></span></a>
-    ${passagem || nina ? `<h4>Para a viagem</h4>` : ""}
+    <h4>Para a viagem</h4>
     ${passagem ? `<a href="#/passagem"><span class="ic">🎫</span><span>Passagem<small>valores, meia, o que pode levar, ouvidoria</small></span></a>` : ""}
-    ${nina ? `<a href="${nina}" target="_blank" rel="noopener" aria-label="Nina: abre o WhatsApp da Super NINA"><span class="ic">${ROSTO_NINA}</span>Nina</a>` : ""}
+    <a href="../passatempos/"><span class="ic">🧩</span><span>Passatempos<small>caça-palavras e cruzadinha, um novo por dia</small></span></a>
     <h4>Do seu jeito</h4>
     <a href="#/ida-volta"><span class="ic">⇄</span><span>Sua ida e volta<small>casa, trabalho ou faculdade e seus horários</small></span></a>
     <a href="#/sobre-voce"><span class="ic">🙋</span><span>Conte sobre você<small>o visual e o que você usa</small></span></a>
     <a href="#/noticias"><span class="ic">📰</span><span>Notícias do Metrofor<small>só as que mudam o horário ou todas</small></span></a>
     <h4>O app</h4>
     <a href="#/conheca"><span class="ic">🧭</span><span>Conheça o app<small>o que ele faz além do horário, com exemplos</small></span></a>
-    <a href="../passeio/"><span class="ic">🗺️</span><span>Conheça o site<small>passeio pelas estações, nomes e histórias</small></span></a>
     <a href="#/fontes"><span class="ic">🔎</span>De onde vem cada informação</a>
-    <a href="#/sobre"><span class="ic">ⓘ</span>Sobre o app</a>
-    <button type="button" class="item" id="mais-divulgar"><span class="ic">▦</span><span>Passar o app para alguém<small>QR code na tela ou link por mensagem</small></span></button>`;
+    <a href="#/sobre"><span class="ic">ⓘ</span><span>Sobre o app<small>o app completo, privacidade e o site</small></span></a>
+    <div class="folha-rodape"><button type="button" class="botao secundario" id="mais-divulgar">▦ Passar o app para alguém</button>
+      <p>Versão lite · app não oficial</p></div>`;
   folha.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => folha.close()));
   folha.querySelector("#mais-divulgar").addEventListener("click", () => {
     folha.close();
@@ -1034,7 +1035,7 @@ function abrirMais() {
 }
 document.getElementById("abrir-mais").addEventListener("click", () => estado.dados && abrirMais());
 
-/** A Nina também na barra de baixo (e no Mais); some onde a Super NINA não atende. */
+/** A Nina na barra de baixo (só nela, não no Mais); some onde a Super NINA não atende. */
 function abaNina() {
   const a = document.getElementById("aba-nina");
   const link = estado.dados ? linkNina() : null;
@@ -2162,6 +2163,10 @@ function telaSobre() {
       que o GTFS põe no lugar errado: © colaboradores do OpenStreetMap. Lugares da busca e de "Perto desta estação",
       com a caminhada pelas ruas: © colaboradores do OpenStreetMap.</p>
     <a class="botao secundario" href="#/fontes">De onde vem cada informação</a>
+
+    <h2>Conheça o site</h2>
+    <p>Passeio pelas estações, os nomes e as histórias de cada uma.</p>
+    <a class="botao secundario" href="../passeio/?de=sobre">Passeio pelo site ↗</a>
 
     <h2>Privacidade</h2>
     <p>Sem anúncios, sem cadastro e sem rastreadores. Sua localização é usada só no celular, para achar a estação mais
