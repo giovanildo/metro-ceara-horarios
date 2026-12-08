@@ -24,8 +24,8 @@ android {
         // fica em 36 de proposito: subir o targetSdk muda comportamento em
         // tempo de execucao, e o app ainda nao foi testado em aparelho.
         targetSdk = 36
-        versionCode = 142
-        versionName = "1.141"
+        versionCode = 143
+        versionName = "1.142"
     }
 
     signingConfigs {

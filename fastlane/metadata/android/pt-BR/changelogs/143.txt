@@ -1,0 +1,2 @@
+• Menu Mais mais organizado: 9 itens em vez de 12. A Nina fica na barra de baixo, e "Passar o app para alguém" virou um botão no fim da lista, com a versão do app. O passeio pelo site está no fim do Conheça o app e no Sobre.
+• Configurações mais simples: na primeira tela, só o que se muda no dia a dia. Os números do modo alarme, do modo viagem, das distâncias e dos sensores ficam em Ajustes finos, cada assunto na sua tela.
