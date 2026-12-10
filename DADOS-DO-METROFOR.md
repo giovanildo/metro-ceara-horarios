@@ -183,6 +183,29 @@ Sobral 98,25, Nordeste 99,77 (carta anual 2023). O acompanhamento da operação
   cadeiras, peixe e carne) e a tabela de eletrônicos que cabem (TV 32" = 144 cm,
   micro-ondas 25 L = 140, ventilador de coluna = 144).
 
+## Acolhimento e emergências
+
+Notícia do Metrofor de 09/12/2026, [Empatia no transporte público melhora rotina de passageiros e salva vidas](https://www.ce.gov.br/metrofor/2026/12/09/empatia-no-transporte-publico-melhora-rotina-de-passageiros-e-salva-vidas/).
+Fala só do metrô de Fortaleza e região (Sul, Oeste, Nordeste), não de Sobral nem do Cariri.
+
+- Quem precisa de ajuda (o exemplo é um casal com deficiência visual): o
+  funcionário recebe na entrada, leva ao elevador, espera o metrô junto e a
+  equipe ajuda no desembarque. Seguranças e agentes de estação se falam pelo
+  rádio e acompanham a pessoa no trajeto. Dentro do trem, os agentes pedem que
+  liberem o assento preferencial.
+- Quem passa mal no trem é levado a uma estação, numa sala reservada, com água
+  e acompanhamento; a equipe oferece ambulância. **160 casos** de jan a out/2026.
+- Equipes treinadas em primeiros socorros e prevenção ao suicídio; **8 casos**
+  de prevenção de jan a out/2026, todos com bom desfecho.
+- Números gerais da reportagem: 59 km e 43 estações (bate com a soma das linhas
+  Sul, Oeste, Nordeste e Aeroporto), 16 milhões de embarques por ano e 52,8 mil
+  por dia. O 52,8 mil fica abaixo dos 56,6 mil por dia útil do painel; parece
+  média que inclui o sábado (não conferido).
+- No site (10/12/2026): "Precisa de ajuda para embarcar?" nas estações de
+  Fortaleza e região e no FAQ; "Se passar mal" na página do vagão feminino; FAQ
+  "Passei mal ou preciso de ajuda", com o CVV (188). Os 8 casos de prevenção
+  ficaram de fora de propósito. O app não mudou.
+
 ## Outros canais de informação
 
 - **Portal de horários e planejamento de viagens** do Metrofor (2025), em
