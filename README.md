@@ -335,6 +335,12 @@ opcional:
 Sem regra (`UNKNOWN`) o app não fala de passagem, para não informar errado.
 Quando a Nordeste ou o VLT Aeroporto começarem a cobrar, basta trocar as entradas que citam o motivo.
 
+Na Parangaba, a catraca da Linha Sul depende do sentido: "Sentido Centro" e
+"Sentido Maracanaú" ficam em lados diferentes. Quem entra do lado errado pode pedir
+ao segurança para passar sem pagar de novo (detalhes em
+[DADOS-DO-METROFOR.md](DADOS-DO-METROFOR.md#passagem-e-bilhetagem)). O app ainda
+não avisa isso.
+
 ### "Para onde você vai?" (roteiro na mesma linha ou com integração)
 
 O jeito de ir de uma estação a outra é um só, como num app de corrida: a barra
