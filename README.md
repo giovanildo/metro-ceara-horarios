@@ -2461,7 +2461,10 @@ Google já conhece, em pastas próprias — a lite em `docs/app/` não é tocada
   (`docs/linhas/<linha>/`, 7), mais as listas `docs/estacoes/` (com filtro;
   aceita `?q=`) e `docs/linhas/`. A estação traz próximas partidas, primeiro
   e último horário (dia útil, sábado, domingo), intervalo típico, vizinhas na
-  linha, passagem, integração com a passagem em cada sentido, acessibilidade,
+  linha, passagem, integração com a passagem em cada sentido, acessibilidade
+  (nas de Fortaleza e região, também "Precisa de ajuda para embarcar?": o
+  funcionário acompanha da entrada ao desembarque; `ajuda_funcionario` no
+  `site.py`, fonte na notícia do Metrofor de 09/12/2026),
   lugares a até 1 km a pé e links para a lite e o Google Maps; título,
   descrição e dados estruturados (`TrainStation`, `BreadcrumbList`) para o
   Google. Parangaba e Expedicionários (duas linhas na mesma estação) são uma
@@ -2487,7 +2490,8 @@ Google já conhece, em pastas próprias — a lite em `docs/app/` não é tocada
 - **[Vagão feminino e Nina](docs/mulheres/index.html)** (desde 06/12,
   `docs/mulheres/`, `pagina_nina` no `site.py`, dados em
   [`tools/site_nina.json`](tools/site_nina.json)): o vagão feminino da Linha Sul
-  (regras, fiscalização, números, falas de passageiras) e depois a Super NINA
+  (regras, fiscalização, "Se passar mal" desde 10/12, números, falas de
+  passageiras) e depois a Super NINA
   (o que é, passo a passo, de onde veio, números), a Estação da Mulher na
   Parangaba, 4 vídeos, fotos livres da Linha Sul (as oficiais só por link,
   sem licença livre), a rede de apoio com telefone que liga num toque e todas
@@ -2513,12 +2517,14 @@ Google já conhece, em pastas próprias — a lite em `docs/app/` não é tocada
   (`PLAY_STORE` em `docs/app/app.js`, `?de=lite`, também na mensagem de
   compartilhar) e o botão `#baixar` da página principal (`?de=site`) passam
   por ela; o `downloadUrl` dos dados estruturados segue com a loja direto.
-- **[Perguntas frequentes](docs/perguntas-frequentes/index.html)**: 9 dúvidas
+- **[Perguntas frequentes](docs/perguntas-frequentes/index.html)**: 10 dúvidas
   (domingo e feriado, horários, passagem e meia, integração, bike, elevador,
-  horário exato, instalar/sem internet/iPhone, se é do Metrofor), com a fonte
+  passei mal ou preciso de ajuda, horário exato, instalar/sem internet/iPhone, se é do Metrofor), com a fonte
   de cada resposta (`fontes` do `regras.json`) e dados estruturados `FAQPage`.
   Passagem, integração, bike e horários saem dos dados; o texto das outras
-  fica em `pagina_faq`. Link em "Dúvidas" no menu do computador e no rodapé.
+  fica em `pagina_faq`. A de ajuda (desde 10/12) diz para avisar um
+  funcionário, conta o atendimento a quem passa mal e indica o CVV (188); por
+  cuidado, não traz números de casos de suicídio. Link em "Dúvidas" no menu do computador e no rodapé.
 - **[Passatempos](docs/passatempos/index.html)**: Caça-estações e Cruzadinha
   (ver [Passatempos](#passatempos)). Fora do menu e do sitemap, `noindex`;
   chega-se pelo Mais do app e da lite e pela parada 6 do passeio. Cada jogo é um arquivo único, com os
