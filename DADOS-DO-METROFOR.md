@@ -134,6 +134,14 @@ Sobral 98,25, Nordeste 99,77 (carta anual 2023). O acompanhamento da operação
   bilhetagem dos ônibus em todas as linhas (Vai&Vem, Bilhete Único Metropolitano,
   vale-transporte, estudante, gratuidades), para integração tarifária e operacional
   com os ônibus. Quando entrar em operação, a seção `passagem` do `regras.json` muda.
+- **Parangaba tem bloqueios separados por sentido** (observação de campo, fotos de
+  09/12/2026): placa vermelha "Sentido Centro" (para Chico da Silva) e placa azul
+  "Sentido Maracanaú" (para Carlito Benevides), em lados diferentes da estação. Quem
+  entra pelo lado errado não precisa pagar de novo: pede ao segurança e ele deixa
+  passar para o outro lado. Isso não está escrito em nenhuma fonte oficial que
+  consultamos. Em 02/12/2026, num teste de campo, o erro veio do costume (sentido de
+  sempre trocado): a integração Nordeste → Sul levou ~39 min em vez de 2, com um
+  metrô perdido e passagem paga duas vezes.
 
 ## Tags das notícias do site
 
