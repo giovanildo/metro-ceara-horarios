@@ -177,11 +177,10 @@ terceira tela:
    pedido do Android (o mesmo `permissionLauncher` do "Usar minha localização") e
    já passa para a próxima; **Agora não** só passa. Quem já deu a permissão vê
    só "Próximo";
-3. **Nina**: o rostinho e um texto leve sobre o que ela é (um canal no
-   WhatsApp para contar quando alguém "passa dos limites", para quem sofreu e
-   para quem viu; se for na hora, chamar também um funcionário da estação),
-   vista uma vez só. Sem "importunação", "denúncia", 190, polícia nem o nome do
-   Metrofor (08/12). O mesmo texto em `first_nina_text` e em `primeiraVisita()`
+3. **Nina**: o rostinho e uma frase só, dizendo para que serve o ícone do
+   rodapé (abre o WhatsApp para avisar quando alguém "passar dos limites" no
+   metrô ou no VLT; 09/12, antes era uma explicação longa), vista uma vez só.
+   Sem "importunação", "denúncia", 190, polícia nem o nome do Metrofor (08/12). O mesmo texto em `first_nina_text` e em `primeiraVisita()`
    da lite. Só aparece se o `regras.json` tem o bloco "nina";
 4. **Vamos deixar o app do seu jeito?**, com **Personalizar** (as perguntas do
    Conte sobre você começam direto na primeira; voltar dela retorna a essa tela)

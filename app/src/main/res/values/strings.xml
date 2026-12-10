@@ -873,7 +873,7 @@
     <string name="first_location_later">Agora não</string>
     <!-- Nina: tela vista uma vez, na instalação. Sem "190" nem polícia (decisão de 08/11). -->
     <string name="first_nina_title">Nina</string>
-    <string name="first_nina_text">A Nina é um canal no WhatsApp para contar quando alguém passa dos limites com você no metrô ou no VLT de Fortaleza e região, ou quando você vê isso acontecer com outra pessoa. É só tocar em Nina. Se for na hora, chame também um funcionário da estação.</string>
+    <string name="first_nina_text">O ícone da Nina, no rodapé, abre o WhatsApp para avisar quando alguém passar dos limites no metrô ou no VLT.</string>
     <string name="profile_intro_title">Vamos deixar o app do seu jeito?</string>
     <string name="profile_intro_text">São 6 perguntas rápidas. Com elas, o app mostra primeiro o que você mais usa.</string>
     <string name="profile_intro_later">Você pode mudar depois em Mais › Conte sobre você.</string>

@@ -2320,7 +2320,7 @@ function primeiraVisita() {
     { ic: "📍", titulo: "Por que a localização?", localizar: true,
       texto: "Com ela, a lite abre direto na estação mais perto de você. Sem ela, é só escolher a estação na lista." },
     ...(linkNina() ? [{ ic: ROSTO_NINA.replace("<svg ", '<svg width="96" height="96" '), titulo: "Nina",
-      texto: "A Nina é um canal no WhatsApp para contar quando alguém passa dos limites com você no metrô ou no VLT de Fortaleza e região, ou quando você vê isso acontecer com outra pessoa. É só tocar em Nina. Se for na hora, chame também um funcionário da estação." }] : []),
+      texto: "O ícone da Nina, no rodapé, abre o WhatsApp para avisar quando alguém passar dos limites no metrô ou no VLT." }] : []),
   ];
 }
 
