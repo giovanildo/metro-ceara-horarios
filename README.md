@@ -962,6 +962,11 @@ sair apressado ou esquecer alguma coisa. Ele não acompanha a viagem.
   numa viagem com integração, a estação de troca (descer em Parangaba, por
   exemplo); depois da troca, ela aperta de novo no trecho seguinte. Só aparece
   em trecho de pelo menos 20 min (Configurações → Ajustes finos → Modo alarme → "Aparece a partir de").
+- **Um modo de cada vez** (10/12/2026): o modo alarme e o modo viagem nunca ficam
+  ligados juntos. Ligar um com o outro ativo pergunta antes ("O modo alarme está
+  ligado… Cancelar o alarme e iniciar" ou "Encerrar o modo viagem e usar o
+  alarme"); o registro de testes guarda `mode_swap`. Motivo: na viagem de 09/12 os
+  dois rodaram juntos e misturaram os avisos e o teste.
 - **O esforço fica no começo.** Ao apertar, os sensores ligam só até perceber
   a partida do metrô (`ArrivalAlarmService`, com uma notificação "Percebendo a
   partida…"):

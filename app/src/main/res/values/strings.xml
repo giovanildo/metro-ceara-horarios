@@ -363,6 +363,12 @@
     <string name="trip_log_arrival_error">chegada %1$s min diferente da prevista</string>
     <string name="trip_log_gps_silent">até %1$s min sem GPS</string>
     <string name="trip_station_text">%1$s para %2$s.</string>
+    <string name="mode_swap_to_trip_title">O modo alarme está ligado</string>
+    <string name="mode_swap_to_trip_text">O modo viagem e o modo alarme não funcionam juntos. Para iniciar o modo viagem, o aviso marcado no modo alarme será cancelado.</string>
+    <string name="mode_swap_to_trip_ok">Cancelar o alarme e iniciar</string>
+    <string name="mode_swap_to_alarm_title">O modo viagem está ligado</string>
+    <string name="mode_swap_to_alarm_text">O modo viagem e o modo alarme não funcionam juntos. Para usar o modo alarme, o modo viagem será encerrado.</string>
+    <string name="mode_swap_to_alarm_ok">Encerrar o modo viagem e usar o alarme</string>
     <string name="trip_far_title">Longe da estação de partida</string>
     <string name="trip_far_warning">Você está a %1$s de %2$s. Quer só simular a viagem, seguindo a tabela de horários, ou esperar o GPS te encontrar na linha?</string>
     <string name="trip_far_simulate">Simular a viagem</string>

@@ -622,7 +622,20 @@ fun AppRoot() {
         }
     }
 
-    fun launchTrip(plan: TripPlan) {
+    // Modo viagem e modo alarme nunca juntos (pedido de 10/12/2026: os dois na mesma
+    // viagem confundem o teste e o aviso). Ligar um com o outro ativo pergunta antes de trocar.
+    var modeSwap by remember { mutableStateOf<Pair<Boolean, () -> Unit>?>(null) }
+
+    // [swapped]: o outro modo acabou de ser desligado (o estado lido aqui ainda pode não ter mudado).
+    fun launchTrip(plan: TripPlan, swapped: Boolean = false) {
+        if (!swapped && arrivalAlarm != null) {
+            modeSwap = true to {
+                DevLog.log("mode_swap", "to" to "trip")
+                ArrivalAlarmReceiver.cancel(context)
+                launchTrip(plan, swapped = true)
+            }
+            return
+        }
         val needed = buildList {
             addAll(LocationSource.PERMISSIONS)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
@@ -701,7 +714,15 @@ fun AppRoot() {
 
     // Modo alarme (03/12/2026): avisar antes de descer, sem acompanhar a viagem.
     // Mede a partida com os sensores e marca o aviso; um trecho por vez.
-    fun startArrivalAlarm(origin: Station, view: RouteView) {
+    fun startArrivalAlarm(origin: Station, view: RouteView, swapped: Boolean = false) {
+        if (!swapped && activeTrip != null) {
+            modeSwap = false to {
+                DevLog.log("mode_swap", "to" to "alarm")
+                TripTracker.stop(context)
+                startArrivalAlarm(origin, view, swapped = true)
+            }
+            return
+        }
         val first = view.itinerary.legs.first()
         val route = repo.route(first.routeId) ?: return
         val stops = leg(first.routeId, first.directionId, first.fromStop, first.toStop, repo.tripTimes(first.tripId, first.routeId))
@@ -1215,6 +1236,21 @@ fun AppRoot() {
             return
         }
         confirmAndLaunch(plan)
+    }
+
+    modeSwap?.let { (toTrip, swap) ->
+        AlertDialog(
+            onDismissRequest = { modeSwap = null },
+            title = { Text(stringResource(if (toTrip) R.string.mode_swap_to_trip_title else R.string.mode_swap_to_alarm_title)) },
+            text = { Text(stringResource(if (toTrip) R.string.mode_swap_to_trip_text else R.string.mode_swap_to_alarm_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    modeSwap = null
+                    swap()
+                }) { Text(stringResource(if (toTrip) R.string.mode_swap_to_trip_ok else R.string.mode_swap_to_alarm_ok)) }
+            },
+            dismissButton = { TextButton(onClick = { modeSwap = null }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 
     tripChoice?.let { (direct, seated) ->
@@ -1862,7 +1898,7 @@ fun AppRoot() {
                         alarm = AlarmOffer(
                             minMinutes = settings.alarmMinTripMinutes,
                             active = arrivalAlarm,
-                            onStart = ::startArrivalAlarm,
+                            onStart = { origin, view -> startArrivalAlarm(origin, view) },
                             onCancel = { ArrivalAlarmReceiver.cancel(context) },
                             onCheck = { ArrivalAlarmService.check(context) },
                         ),
