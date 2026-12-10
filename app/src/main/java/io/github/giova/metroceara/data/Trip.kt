@@ -318,6 +318,8 @@ class TripEstimator(
     private var lastWifi: Double? = null
     /** A estação (índice) dessa última rede. */
     private var wifiIndex: Int? = null
+    /** A estação (índice) cujo atraso já foi medido pela 1ª leitura do Wi-Fi nela. */
+    private var wifiMeasured: Int? = null
     /** Uma estação para trás vista pelo Wi-Fi uma vez, e quando: espera a 2ª leitura. */
     private var pendingBack: Pair<Int, Double>? = null
 
@@ -385,6 +387,11 @@ class TripEstimator(
         if (nearest < index && !confident) return
         // Satélite só anda para a frente de uma estação que o Wi-Fi acabou de ver.
         if (nearest < index && wifiWithin(nowMinutes, WIFI_FRESH_MINUTES)) return
+        // Wi-Fi antes do GPS (10/12/2026): com a rede de uma estação à vista agora, o
+        // metrô está nela; o GPS não troca de estação (o raio de 300 m dele pega a
+        // próxima antes da hora). Some a rede (o metrô saiu), o GPS volta a valer.
+        val held = wifiIndex
+        if (held != null && nearest != held && wifiWithin(nowMinutes, WIFI_HOLD_MINUTES)) return
         val arriving = nearest != lastStationFix?.first
         index = nearest
         lastFix = TripFix.GPS
@@ -448,7 +455,10 @@ class TripEstimator(
         pendingBack = null
         val i = ahead
         if (index >= 0 && i - index > WIFI_MAX_AHEAD) return
-        val arriving = i != lastStationFix?.first
+        // Wi-Fi antes do GPS (10/12/2026): a 1ª leitura da rede numa estação mede o
+        // atraso, mesmo que o GPS já tenha posto a pessoa nela pelo raio de 300 m.
+        val arriving = i != wifiMeasured
+        wifiMeasured = i
         index = i
         lastFix = TripFix.WIFI
         seenAtStation = true
@@ -476,6 +486,7 @@ class TripEstimator(
         lastStationFix = i to nowMinutes
         lastWifi = nowMinutes
         wifiIndex = i
+        wifiMeasured = i
         if (i == 0) {
             departedAt = null
             updateDelay((nowMinutes - plan.stops[0].scheduled).coerceAtLeast(0.0))

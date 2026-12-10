@@ -2232,8 +2232,15 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
   - se a grade passou à frente (metrô parado fora do horário, sem GPS), **duas
     leituras seguidas** (até 30 s uma da outra) de uma estação para trás trazem a
     viagem de volta para ela, com o atraso de quem ainda está lá;
-  - o **GPS de satélite continua andando para a frente**: ele vê a estação uns
-    15 s antes do Wi-Fi, e o aviso de descida tem de vir cedo.
+  - o **GPS de satélite continua andando para a frente** quando a rede da estação
+    já sumiu (o metrô saiu dela): ele vê a próxima estação uns 15 s antes do
+    Wi-Fi, e o aviso de descida tem de vir cedo.
+  - **Wi-Fi antes do GPS** (10/12/2026, ordem de confiança Wi-Fi → GPS → tabela
+    com o atraso): com a rede de uma estação à vista agora (até 15 s), o GPS
+    **não troca de estação**, nem para a frente (o raio de 300 m dele pegava a
+    próxima com o metrô ainda parado); e a **1ª leitura da rede numa estação mede
+    o atraso**, mesmo que o GPS já tenha posto a pessoa nela. Testes em
+    `TripWifiTest`.
   Reproduzidas as 4 viagens com GPS ou Wi-Fi, a chegada ao destino ficou igual à
   de antes, e as estações do meio passaram a aparecer quando o metrô deixa a
   anterior (antes a grade as mostrava até 40 s antes, com o metrô ainda parado).

@@ -37,6 +37,39 @@ class TripWifiTest {
     }
 
     @Test
+    fun `com a rede da estacao a vista o GPS nao pula para a proxima`() {
+        val estimator = TripEstimator(plan)
+        estimator.onLocation(stops[0].lat, stops[0].lon, 8f, 1143.0)
+        estimator.onLocation(stops[0].lat, stops[0].lon, 8f, 1144.0)
+        // Parado em Couto Fernandes, rede à vista; o satélite já põe a pessoa no raio
+        // de Porangabussu (posição pulando): o Wi-Fi vale mais (10/12/2026).
+        estimator.onWifiStation("Couto Fernandes", 1148.25)
+        estimator.onLocation(stops[3].lat, stops[3].lon, 8f, 1148.3)
+        estimator.onLocation(stops[3].lat, stops[3].lon, 8f, 1148.35)
+        assertEquals(2, estimator.progress(1148.35).index)
+        assertEquals(TripFix.WIFI, estimator.progress(1148.35).fix)
+        // A rede sumiu (o metrô saiu): o GPS volta a valer.
+        estimator.onLocation(stops[3].lat, stops[3].lon, 8f, 1150.0)
+        assertEquals(3, estimator.progress(1150.0).index)
+    }
+
+    @Test
+    fun `GPS chegou primeiro e a 1a leitura do Wi-Fi mede o atraso`() {
+        val estimator = TripEstimator(plan)
+        estimator.onLocation(stops[0].lat, stops[0].lon, 8f, 1143.0)
+        estimator.onLocation(stops[0].lat, stops[0].lon, 8f, 1144.0)
+        // O raio de 300 m do GPS pega Couto às 19:09 (grade 19:08): +1.
+        estimator.onLocation(stops[2].lat, stops[2].lon, 8f, 1149.0)
+        estimator.onLocation(stops[2].lat, stops[2].lon, 8f, 1149.05)
+        assertEquals(1.0, estimator.progress(1149.05).delayMinutes, 0.01)
+        // A rede aparece às 19:09:45: o Wi-Fi mede (19:09:30 → +1,5) e só uma vez.
+        estimator.onWifiStation("Couto Fernandes", 1149.75)
+        assertEquals(1.5, estimator.progress(1149.75).delayMinutes, 0.01)
+        estimator.onWifiStation("Couto Fernandes", 1150.0)
+        assertEquals(1.5, estimator.progress(1150.0).delayMinutes, 0.01)
+    }
+
+    @Test
     fun `metro adiantado a noite, o Wi-Fi poe a viagem na frente da grade`() {
         val estimator = TripEstimator(plan)
         // Começou já no metrô, sem GPS; Porangabussu pelo Wi-Fi 3 min antes da grade.
