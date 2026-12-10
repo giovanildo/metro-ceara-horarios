@@ -1,0 +1,2 @@
+• Modo viagem e modo alarme agora funcionam um de cada vez. Se você ligar um com o outro já ativo, o app pergunta antes de trocar.
+• Modo viagem: nas estações com Wi-Fi do Metrofor, o app confia primeiro no Wi-Fi para saber em que estação o metrô está, e só depois no GPS. Assim ele não pula para a próxima estação antes da hora.
