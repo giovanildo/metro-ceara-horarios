@@ -3,6 +3,7 @@ package io.github.giova.metroceara.data
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /** Uma estação no caminho da viagem, com o horário programado nela. */
 data class TripStop(
@@ -318,6 +319,50 @@ class TripEstimator(
     private var lastWifi: Double? = null
     /** A estação (índice) dessa última rede. */
     private var wifiIndex: Int? = null
+    /**
+     * Por que a estimativa mudou ou ignorou uma leitura (registro de testes, 10/12/2026):
+     * recebe o tipo (`station`, `delay`, `ignored`) e os campos. Nulo = não anota.
+     */
+    var onDecision: ((String, List<Pair<String, Any?>>) -> Unit)? = null
+    /** Estação e atraso da última anotação, para anotar só quando mudam. */
+    private var notedIndex = -1
+    private var notedDelay = 0.0
+    /** O último motivo de leitura ignorada: a mesma em sequência sai uma vez. */
+    private var notedIgnore: String? = null
+
+    /** O que cada fonte dizia agora: Wi-Fi (estação, idade), satélite (idade), grade. */
+    private fun others(nowMinutes: Double): List<Pair<String, Any?>> {
+        fun ageS(t: Double?) = t?.let { ((nowMinutes - it) * 60).roundToInt() }
+        val grade = plan.stops.indices.lastOrNull { plan.stops[it].scheduled + delay <= nowMinutes }
+        return listOf(
+            "wifi" to wifiIndex?.let { plan.stops[it].name }, "wifi_age_s" to ageS(lastWifi),
+            "sat_age_s" to ageS(lastSatellite), "grade" to grade?.let { plan.stops[it].name },
+        )
+    }
+
+    /** Anota a mudança de estação ou de atraso feita por [source], se houve. */
+    private fun noteChange(source: String, nowMinutes: Double, vararg extra: Pair<String, Any?>) {
+        val listener = onDecision ?: return
+        val moved = index != notedIndex
+        if (!moved && kotlin.math.abs(delay - notedDelay) < DECISION_DELAY_STEP) return
+        val fields = listOf(
+            "source" to source, "from" to plan.stops.getOrNull(notedIndex)?.name,
+            "to" to plan.stops.getOrNull(index)?.name, "delay_min" to "%.1f".format(java.util.Locale.US, delay),
+        ) + extra + others(nowMinutes)
+        notedIndex = index
+        notedDelay = delay
+        notedIgnore = null
+        listener(if (moved) "station" else "delay", fields)
+    }
+
+    /** Anota uma leitura que não mudou nada, e por quê (uma vez por sequência). */
+    private fun noteIgnored(reason: String, nowMinutes: Double, vararg extra: Pair<String, Any?>) {
+        val listener = onDecision ?: return
+        if (reason == notedIgnore) return
+        notedIgnore = reason
+        listener("ignored", listOf("reason" to reason, "at" to plan.stops.getOrNull(index)?.name) + extra + others(nowMinutes))
+    }
+
     /** A estação (índice) cujo atraso já foi medido pela 1ª leitura do Wi-Fi nela. */
     private var wifiMeasured: Int? = null
     /** Uma estação para trás vista pelo Wi-Fi uma vez, e quando: espera a 2ª leitura. */
@@ -348,10 +393,15 @@ class TripEstimator(
      */
     fun onLocation(lat: Double, lon: Double, accuracyMeters: Float, nowMinutes: Double, fromNetwork: Boolean = false) {
         if (plan.simulated) return
+        val src = if (fromNetwork) "network" else "gps"
         if (accuracyMeters > MAX_ACCURACY_METERS) {
             // Sem satélite (túnel), a rede de celular imprecisa ainda serve para
             // andar para a frente: em Benfica ela acertou a estação com 200 m.
-            if (fromNetwork && accuracyMeters <= LOOSE_ACCURACY_METERS) onLooseNetwork(lat, lon, nowMinutes)
+            if (fromNetwork && accuracyMeters <= LOOSE_ACCURACY_METERS) {
+                onLooseNetwork(lat, lon, nowMinutes)
+            } else {
+                noteIgnored("${src}_imprecise", nowMinutes, "acc" to accuracyMeters.roundToInt())
+            }
             return
         }
         // A posição pela rede erra até ~150 m e já pôs a pessoa na estação
@@ -362,7 +412,7 @@ class TripEstimator(
             if (satellite != null && nowMinutes - satellite <= PREFER_SATELLITE_MINUTES) return
             lastGoodGps = nowMinutes
             // A rede de celular erra ~150 m; com o Wi-Fi da estação recente, não muda nada.
-            if (wifiWithin(nowMinutes, WIFI_FRESH_MINUTES)) return
+            if (wifiWithin(nowMinutes, WIFI_FRESH_MINUTES)) return noteIgnored("network_wifi", nowMinutes)
         } else {
             val previous = lastSatellite
             satelliteRun = if (previous != null && nowMinutes - previous < gpsLostMinutes) satelliteRun + 1 else 1
@@ -384,14 +434,17 @@ class TripEstimator(
         // estação um trem atrasado, enquanto a grade já "andou" sozinha.
         val confident = accuracyMeters <= CONFIDENT_ACCURACY_METERS && distance <= CONFIDENT_RADIUS_METERS &&
             (fromNetwork || satelliteRun >= 2)
-        if (nearest < index && !confident) return
+        val seenAt = "seen" to plan.stops[nearest].name
+        if (nearest < index && !confident) return noteIgnored("${src}_back_unsure", nowMinutes, seenAt)
         // Satélite só anda para a frente de uma estação que o Wi-Fi acabou de ver.
-        if (nearest < index && wifiWithin(nowMinutes, WIFI_FRESH_MINUTES)) return
+        if (nearest < index && wifiWithin(nowMinutes, WIFI_FRESH_MINUTES)) return noteIgnored("${src}_back_wifi", nowMinutes, seenAt)
         // Wi-Fi antes do GPS (10/12/2026): com a rede de uma estação à vista agora, o
         // metrô está nela; o GPS não troca de estação (o raio de 300 m dele pega a
         // próxima antes da hora). Some a rede (o metrô saiu), o GPS volta a valer.
         val held = wifiIndex
-        if (held != null && nearest != held && wifiWithin(nowMinutes, WIFI_HOLD_MINUTES)) return
+        if (held != null && nearest != held && wifiWithin(nowMinutes, WIFI_HOLD_MINUTES)) {
+            return noteIgnored("${src}_wifi_hold", nowMinutes, seenAt)
+        }
         val arriving = nearest != lastStationFix?.first
         index = nearest
         lastFix = TripFix.GPS
@@ -406,6 +459,7 @@ class TripEstimator(
         } else if (arriving) {
             updateDelay(nowMinutes - plan.stops[nearest].scheduled)
         }
+        noteChange(src, nowMinutes, "dist_m" to distance.roundToInt(), "acc" to accuracyMeters.roundToInt())
     }
 
     private fun onLooseNetwork(lat: Double, lon: Double, nowMinutes: Double) {
@@ -423,6 +477,7 @@ class TripEstimator(
         lastFix = TripFix.SCHEDULE
         lastStationFix = ahead.index to nowMinutes
         updateDelay(nowMinutes - ahead.value.scheduled)
+        noteChange("network_tunnel", nowMinutes)
     }
 
     /**
@@ -446,15 +501,17 @@ class TripEstimator(
             val pending = pendingBack
             if (pending == null || pending.first != back || nowMinutes - pending.second > WIFI_BACK_CONFIRM_MINUTES) {
                 pendingBack = back to nowMinutes
+                noteIgnored("wifi_back_wait", nowMinutes, "seen" to plan.stops[back].name)
                 return
             }
             pendingBack = null
             goBack(back, nowMinutes)
+            noteChange("wifi_back", nowMinutes)
             return
         }
         pendingBack = null
         val i = ahead
-        if (index >= 0 && i - index > WIFI_MAX_AHEAD) return
+        if (index >= 0 && i - index > WIFI_MAX_AHEAD) return noteIgnored("wifi_too_far", nowMinutes, "seen" to plan.stops[i].name)
         // Wi-Fi antes do GPS (10/12/2026): a 1ª leitura da rede numa estação mede o
         // atraso, mesmo que o GPS já tenha posto a pessoa nela pelo raio de 300 m.
         val arriving = i != wifiMeasured
@@ -472,6 +529,7 @@ class TripEstimator(
         } else if (arriving) {
             updateDelay(at - plan.stops[i].scheduled)
         }
+        noteChange("wifi", nowMinutes)
     }
 
     /**
@@ -563,6 +621,16 @@ class TripEstimator(
             index = capped
             lastFix = if (plan.simulated) TripFix.SIMULATED else TripFix.SCHEDULE
         }
+        // Mudou aqui: a grade andou (com o atraso), ou o atraso cresceu parado (Wi-Fi ou GPS).
+        noteChange(
+            when {
+                wifiHold != null -> "wifi_stall"
+                holding -> "gps_hold"
+                else -> "schedule"
+            },
+            nowMinutes,
+            "capped_by_wifi" to (wifiHold != null && bySchedule > wifiHold), "tunnel_early" to (early > 0),
+        )
         if (departedAt == null && index >= 1) departedAt = plan.stops[0].scheduled + delay
         val silent = if (plan.simulated) 0.0 else nowMinutes - since
         val lost = silent >= lostLimit
@@ -623,6 +691,8 @@ class TripEstimator(
         const val WIFI_STALL_MINUTES = 1.5
         /** Wi-Fi visto há menos que isto: o túnel não adianta ([TUNNEL_EARLY_MINUTES]). */
         const val WIFI_TRUST_MINUTES = 5.0
+        /** Registro de testes: o atraso tem de mudar ao menos isto para ser anotado sozinho. */
+        const val DECISION_DELAY_STEP = 0.3
         /** Posição de satélite com menos que isso faz a da rede ser ignorada. */
         private const val PREFER_SATELLITE_MINUTES = 0.25
     }

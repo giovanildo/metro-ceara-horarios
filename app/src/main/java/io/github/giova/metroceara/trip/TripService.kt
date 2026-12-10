@@ -127,7 +127,11 @@ class TripService : Service() {
         var plan: TripPlan = started0
         TripNotifications.createChannels(this)
         val settings = SettingsStore.get(this)
-        var estimator = TripEstimator(plan, gpsLostMinutes = settings.gpsLostSeconds / 60.0)
+        // Por que a viagem andou, voltou ou ignorou uma leitura: só no registro de testes.
+        fun estimatorFor(p: TripPlan) = TripEstimator(p, gpsLostMinutes = settings.gpsLostSeconds / 60.0).apply {
+            if (DevLog.isEnabled) onDecision = { kind, fields -> DevLog.log("decision", "kind" to kind, *fields.toTypedArray()) }
+        }
+        var estimator = estimatorFor(plan)
         TripLog.begin()
         review = TripReview()
         DeviceStateLog.snapshot(this, "trip_start")
@@ -192,7 +196,7 @@ class TripService : Service() {
             // Troca para outro trecho (o próximo, ou o mesmo com o trem seguinte).
             fun switchTo(next: TripPlan, reason: String) {
                 plan = next
-                estimator = TripEstimator(next, gpsLostMinutes = settings.gpsLostSeconds / 60.0)
+                estimator = estimatorFor(next)
                 announced = 0
                 trip = ActiveTrip(next, estimator.progress(nowMinutes()), alerted = false, arrived = false,
                     departedMinutes = trip.departedMinutes, locationOff = trip.locationOff)

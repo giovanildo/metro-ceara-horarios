@@ -2194,6 +2194,15 @@ estação. Agora:
   `arrived`, `missed`, `alert`, `review`, `motion_goal`, `alarm_set`, `alarm_fire`;
   o mesmo texto repetido sai uma vez), `voice` (cada frase falada), `screen`
   (tela acesa, apagada, desbloqueada) e `app_visible` (app na tela ou não).
+- **Por que a viagem mudou** (`TripEstimator.onDecision`): `decision` com `kind` =
+  `station` (mudou de estação), `delay` (só o atraso mudou, 0,3 min ou mais) ou
+  `ignored` (leitura que não mudou nada, com `reason`: `gps_wifi_hold`,
+  `gps_back_unsure`, `gps_back_wifi`, `network_wifi`, `gps_imprecise`,
+  `wifi_back_wait`, `wifi_too_far`…; a mesma em sequência sai uma vez). Leva a
+  fonte (`wifi`, `gps`, `network`, `network_tunnel`, `wifi_back`, `wifi_stall`,
+  `gps_hold`, `schedule`), de onde para onde, o atraso e o que as outras diziam:
+  estação do último Wi-Fi e a idade dele, idade do último satélite e a estação em
+  que a grade com o atraso estaria.
 
 ### Wi-Fi, modo alarme e o que foi testado em campo
 

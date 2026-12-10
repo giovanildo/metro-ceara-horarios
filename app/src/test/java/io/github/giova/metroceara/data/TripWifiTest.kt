@@ -54,6 +54,24 @@ class TripWifiTest {
     }
 
     @Test
+    fun `registro de testes anota quem mudou a estacao e o que foi ignorado`() {
+        val estimator = TripEstimator(plan)
+        val notes = mutableListOf<Pair<String, Map<String, Any?>>>()
+        estimator.onDecision = { kind, fields -> notes += kind to fields.toMap() }
+        estimator.onWifiStation("Couto Fernandes", 1148.25)
+        estimator.onLocation(stops[3].lat, stops[3].lon, 8f, 1148.3)
+        estimator.onLocation(stops[3].lat, stops[3].lon, 8f, 1148.35)
+        val station = notes.first { it.first == "station" }.second
+        assertEquals("wifi", station["source"])
+        assertEquals("Couto Fernandes", station["to"])
+        val ignored = notes.filter { it.first == "ignored" }
+        assertEquals("a mesma leitura ignorada em sequência sai uma vez", 1, ignored.size)
+        assertEquals("gps_wifi_hold", ignored[0].second["reason"])
+        assertEquals("Porangabussu", ignored[0].second["seen"])
+        assertEquals("Couto Fernandes", ignored[0].second["wifi"])
+    }
+
+    @Test
     fun `GPS chegou primeiro e a 1a leitura do Wi-Fi mede o atraso`() {
         val estimator = TripEstimator(plan)
         estimator.onLocation(stops[0].lat, stops[0].lon, 8f, 1143.0)
