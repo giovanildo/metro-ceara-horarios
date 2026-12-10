@@ -771,6 +771,16 @@ Por trás da tela, o serviço segue a viagem assim:
   horários)"; sem GPS, a chegada diz "presumida", mesmo que a última estação
   tenha vindo dele. A tabela é a "média" da viagem: os horários programados do
   Metrofor, deslocados pelo atraso que o GPS mediu na última estação vista.
+- **Localização desligada** (desde a 1.145, 10/12/2026). Sem a localização do
+  celular ligada, o Android não dá o GPS **nem mostra o Wi-Fi** ao app, e a
+  viagem segue só pela tabela. Numa viagem real de 10/12 isso deu erros e
+  atrasos sem nenhum aviso. Agora o `TripService` percebe na hora quando a
+  localização é desligada ou religada (aviso do sistema e a cada atualização),
+  e o trilho troca o quadro "Sem GPS" por "**Localização desligada** — Sem ela
+  o celular não mostra o GPS nem o Wi-Fi ao app, e a viagem segue só pela
+  tabela de horários.", com o botão **Ligar**, que abre o ajuste de
+  localização do celular (`ActiveTrip.locationOff`). O registro ganha
+  `trip_location` (`on`).
 - **Aviso duas estações antes do destino**, com notificação e vibração:
   "**Benfica: prepare-se para descer** · Faltam 2 estações." O
   botão de alto-falante na tela da viagem liga ou desliga o **som**; com som,
@@ -2104,7 +2114,9 @@ horários; o `sync_ok` resume viagens e horários por linha), `loc_request`/
 `home_gps` (posição exata e estação mais próxima na tela inicial),
 `home_gps_skip` (posição recusada por ser menos precisa, com a mantida),
 `trip_start` (linha, paradas e horários previstos, aviso), `trip_gps` (cada
-posição durante a viagem), `trip_progress` (mudança de estação, se veio do GPS
+posição durante a viagem; `ignored` com o teste "Ignorar o GPS"),
+`trip_location` (desde a 1.145: localização do celular desligada ou religada
+durante a viagem), `trip_progress` (mudança de estação, se veio do GPS
 ou da tabela, atraso, GPS sem sinal), `trip_alert`, `trip_station`,
 `trip_turnaround`, `trip_option` (som do aviso ou "Avisar cada estação" ligado
 ou desligado durante a viagem), `trip_review` (desde a 1.56: problemas da
@@ -2262,6 +2274,12 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
     (`WifiLearning.visitsToLearn`) e a pergunta volta em 2 min, também depois de
     "Não perguntar mais" (`askEvery`). Só no celular de quem ligou; o convite de
     enviar continua só para as redes que o GPS confirmou. Evento `wifi_quick_option`.
+    **Ignorar o GPS nas viagens** (desde a 1.145, 10/12/2026, área de testes dos 7
+    toques, `DevLog.ignoreGps`): para testar o túnel sem desligar a localização
+    (desligada, o Android também esconde o Wi-Fi), o modo viagem deixa de usar as
+    posições de satélite e de rede e anda só pelo Wi-Fi das estações e pela tabela.
+    As posições continuam no registro, com `ignored`, para comparar depois. Vale na
+    hora, até numa viagem em andamento. Evento `ignore_gps_option`.
   - **Para todo mundo, se a pessoa quiser.** Na **tela de chegada** do modo viagem,
     com redes aprendidas ainda não enviadas, o convite "Ajude a reconhecer as
     estações" (no máximo 1 por semana; para depois de 2 "Agora não" ou um "Não
