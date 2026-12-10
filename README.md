@@ -2189,6 +2189,11 @@ estação. Agora:
   bateria da localização, app liberado da otimização de bateria, nível da bateria e
   carregador. Sai no `log_on`, no começo de cada viagem e de cada alarme (`why`) e a
   cada mudança (`why` = o aviso do sistema, ou `net`).
+- **O que a pessoa viu e ouviu** (`trip/NoticeLog.kt`): `notice` (tipo, título e
+  texto de cada aviso da viagem e do modo alarme: `station`, `turnaround`,
+  `arrived`, `missed`, `alert`, `review`, `motion_goal`, `alarm_set`, `alarm_fire`;
+  o mesmo texto repetido sai uma vez), `voice` (cada frase falada), `screen`
+  (tela acesa, apagada, desbloqueada) e `app_visible` (app na tela ou não).
 
 ### Wi-Fi, modo alarme e o que foi testado em campo
 

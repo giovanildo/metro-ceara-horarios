@@ -228,7 +228,7 @@ class ArrivalAlarmService : Service() {
 
     private fun notifySet(alarm: ArrivalAlarm) {
         NotificationManagerCompat.from(this).let { nm ->
-            if (nm.areNotificationsEnabled()) runCatching { nm.notify(ArrivalAlarmNotifications.STATUS_ID, ArrivalAlarmNotifications.set(this, alarm)) }
+            if (nm.areNotificationsEnabled()) runCatching { nm.notify(ArrivalAlarmNotifications.STATUS_ID, ArrivalAlarmNotifications.set(this, alarm).also { NoticeLog.notice("alarm_set", it) }) }
         }
     }
 
@@ -435,7 +435,7 @@ class ArrivalAlarmReceiver : BroadcastReceiver() {
         DevLog.log("alarm_fire", "at" to alarm.stops[alarm.alertIndex].name, "snoozes" to alarm.snoozes)
         val nm = NotificationManagerCompat.from(context)
         nm.cancel(ArrivalAlarmNotifications.STATUS_ID)
-        if (nm.areNotificationsEnabled()) runCatching { nm.notify(ArrivalAlarmNotifications.ALERT_ID, ArrivalAlarmNotifications.alert(context, alarm)) }
+        if (nm.areNotificationsEnabled()) runCatching { nm.notify(ArrivalAlarmNotifications.ALERT_ID, ArrivalAlarmNotifications.alert(context, alarm).also { NoticeLog.notice("alarm_fire", it) }) }
     }
 
     private fun snooze(context: Context, alarm: ArrivalAlarm) {

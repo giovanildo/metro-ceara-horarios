@@ -29,12 +29,17 @@ internal class TripVoice(context: Context) : TextToSpeech.OnInitListener {
                 .build(),
         )
         ready = true
-        pending.forEach(::speak)
+        pending.forEach(::say)
         pending.clear()
     }
 
     /** Fala [text] depois de uma pausa curta, para não encavalar com o som da notificação. */
     fun speak(text: String) {
+        NoticeLog.voice(text)
+        say(text)
+    }
+
+    private fun say(text: String) {
         if (!ready) {
             pending += text
             return

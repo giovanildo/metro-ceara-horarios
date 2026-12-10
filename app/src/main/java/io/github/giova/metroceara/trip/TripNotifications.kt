@@ -153,7 +153,7 @@ internal object TripNotifications {
             .setContentIntent(openApp(context))
             .build()
         runCatching {
-            context.getSystemService(NotificationManager::class.java).notify(STATION_ID, notification)
+            context.getSystemService(NotificationManager::class.java).notifyLogged(STATION_ID, notification, "station")
         }
     }
 
@@ -178,7 +178,7 @@ internal object TripNotifications {
             .setContentIntent(openApp(context))
             .build()
         runCatching {
-            context.getSystemService(NotificationManager::class.java).notify(STATION_ID, notification)
+            context.getSystemService(NotificationManager::class.java).notifyLogged(STATION_ID, notification, "turnaround")
         }
         return "$title. $text"
     }
@@ -203,7 +203,7 @@ internal object TripNotifications {
             .setContentIntent(openApp(context))
             .build()
         runCatching {
-            context.getSystemService(NotificationManager::class.java).notify(STATION_ID, notification)
+            context.getSystemService(NotificationManager::class.java).notifyLogged(STATION_ID, notification, "arrived")
         }
         return text
     }
@@ -262,7 +262,7 @@ internal object TripNotifications {
             .apply { if (sound) setSound(softUri(), AudioManager.STREAM_NOTIFICATION) }
             .build()
         // Espaço próprio: o aviso de descida do trecho novo (logo em seguida, num trecho curto) não o apaga.
-        runCatching { context.getSystemService(NotificationManager::class.java).notify(MISSED_ID, notification) }
+        runCatching { context.getSystemService(NotificationManager::class.java).notifyLogged(MISSED_ID, notification, "missed") }
         return "$title. $text"
     }
 
@@ -406,7 +406,7 @@ internal object TripNotifications {
             .apply { if (sound) setSound(softUri(), AudioManager.STREAM_NOTIFICATION) }
             .build()
         runCatching {
-            context.getSystemService(NotificationManager::class.java).notify(ALERT_ID, notification)
+            context.getSystemService(NotificationManager::class.java).notifyLogged(ALERT_ID, notification, "alert")
         }
     }
 
@@ -436,7 +436,7 @@ internal object TripNotifications {
             .addAction(0, context.getString(R.string.trip_review_send), open)
             .build()
         runCatching {
-            context.getSystemService(NotificationManager::class.java).notify(REVIEW_ID, notification)
+            context.getSystemService(NotificationManager::class.java).notifyLogged(REVIEW_ID, notification, "review")
         }
     }
 
@@ -452,7 +452,7 @@ internal object TripNotifications {
             .setContentIntent(openApp(context))
             .build()
         runCatching {
-            context.getSystemService(NotificationManager::class.java).notify(MOTION_GOAL_ID, notification)
+            context.getSystemService(NotificationManager::class.java).notifyLogged(MOTION_GOAL_ID, notification, "motion_goal")
         }
     }
 
