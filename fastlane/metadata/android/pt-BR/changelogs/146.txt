@@ -1,0 +1,1 @@
+• Modo viagem: se a localização do celular for desligada no meio da viagem, o app agora avisa na tela, com um botão para ligar de novo. Sem a localização, o celular não deixa o app ver o GPS nem o Wi-Fi das estações, e a viagem fica só pela tabela de horários.
