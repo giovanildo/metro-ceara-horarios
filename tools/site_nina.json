@@ -22,6 +22,7 @@
     "gcmais_2026_10_21": {"texto": "GCMais, 21/10/2026: homem se recusa a deixar vagão feminino", "link": "https://gcmais.com.br/noticias/2026/10/21/homem-se-recusa-a-deixar-vagao-feminino-no-metro-de-fortaleza"},
     "rf_2026_10_28": {"texto": "Revista Ferroviária, 28/10/2026: 1,3 milhão de embarques em três meses", "link": "https://revistaferroviaria.com.br/2026/10/vagoes-femininos-no-metro-de-fortaleza-registram-13-milhao-de-embarques-em-tres-meses/"},
     "tvceara_2026_10": {"texto": "TV Ceará, out/2026: vídeo sobre o vagão exclusivo (0:37 e 1:02)", "link": "https://www.youtube.com/watch?v=EAvBIQW1gQg"},
+    "metrofor_2026_12_09": {"texto": "Metrofor, 09/12/2026: empatia no transporte público", "link": "https://www.ce.gov.br/metrofor/2026/12/09/empatia-no-transporte-publico-melhora-rotina-de-passageiros-e-salva-vidas/"},
     "lei_13718": {"texto": "Lei 13.718, de 24/09/2018 (Planalto)", "link": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13718.htm"}
   },
 
@@ -81,6 +82,10 @@
     "falas": [
       {"trecho": "Sente a paz desse lugar", "quem": "Laisa Costa, 22 anos, passageira", "fonte": "metrofor_2026_10_21"},
       {"trecho": "Para além de mim e da minha filha, o benefício vai para todas as mulheres", "quem": "Amélia Lima, professora, passageira da Linha Sul desde 2012", "fonte": "metrofor_2026_10_21"}
+    ],
+    "passou_mal": [
+      {"texto": "Passou mal na viagem? Peça ajuda a um segurança ou a qualquer funcionário do Metrofor. A equipe leva a passageira até uma estação, para uma sala reservada, com água e alguém junto até ela melhorar, e oferece ambulância se precisar.", "fonte": "metrofor_2026_12_09"},
+      {"texto": "De janeiro a outubro de 2026, as equipes do Metrofor deram esse apoio em 160 casos de mal-estar nos trens e nas estações.", "fonte": "metrofor_2026_12_09"}
     ],
     "onde_nao": {"texto": "Só a Linha Sul tem vagão feminino. Na Linha Nordeste, na Oeste, no VLT do Aeroporto, em Sobral e no Cariri não há.", "fonte": "metrofor_2026_07_03"},
     "no_app": "O app e a versão lite mostram o aviso do vagão feminino na tela de cada estação da Linha Sul."

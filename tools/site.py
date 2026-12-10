@@ -88,6 +88,22 @@ PERTO_M = 1000           # como a lite: em "Perto desta estação", só caminhad
 METROS_POR_MINUTO = 75   # como a lite e o app
 WHATSAPP = "https://wa.me/5585997619295?text="
 
+# Notícia do Metrofor de 09/12/2026 sobre o acolhimento das equipes (linhas Sul, Oeste e Nordeste).
+# Vale só para Fortaleza e região: a reportagem não fala de Sobral nem do Cariri.
+NOTICIA_ACOLHIMENTO = ("https://www.ce.gov.br/metrofor/2026/12/09/empatia-no-transporte-publico-melhora-rotina-de-passageiros-e-salva-vidas/",
+                       "Metrofor, 09/12/2026: empatia no transporte público")
+
+
+def fonte_acolhimento():
+    link, texto = NOTICIA_ACOLHIMENTO
+    return f'<span class="dica">Fonte: <a href="{link}" target="_blank" rel="noopener">{texto}</a></span>'
+
+
+def ajuda_funcionario(veic="o metrô ou o VLT", onde=""):
+    return ("<p><strong>Precisa de ajuda para embarcar?</strong> " + (onde + "procure" if onde else "Procure") + " um funcionário na entrada da estação. "
+            f"Ele acompanha você até o elevador, espera {veic} junto e avisa a equipe para ajudar no desembarque. "
+            "Lá dentro, os agentes pedem que liberem o assento preferencial. ")
+
 
 # ---------- utilidades
 
@@ -494,6 +510,8 @@ def pagina_estacao(d, grupo):
         h.append("<p>Ainda não temos os dados de elevador e rampa desta estação.</p>")
     if info.get("subterranea"):
         h.append("<p>Estação subterrânea: fica debaixo da terra, e o sinal do celular costuma falhar lá dentro.</p>")
+    if grupo["sistema"] == "Fortaleza":
+        h.append(ajuda_funcionario("o metrô ou o VLT" if " e " in veic else "o " + veic) + fonte_acolhimento() + "</p>")
     h.append(f'<p class="dica">Todos os metrôs e VLTs têm espaço para cadeira de rodas. Encontrou algo diferente? '
              f'<a href="{esc(WHATSAPP + "Metrô Ceará · acessibilidade da estação " + nome + ": ")}">Conte pelo WhatsApp</a>.</p></section>')
 
@@ -1348,6 +1366,7 @@ def pagina_nina(d):
     h.append(f'<p>{esc(va["no_app"])} Os horários da bike estão na página de cada estação, como a de '
              f'<a href="{raiz}estacoes/parangaba/">Parangaba</a>.</p>')
     h.append("<h3>Na prática</h3>" + varios_com_fonte(n, va["fiscalizacao"]))
+    h.append("<h3>Se passar mal</h3>" + varios_com_fonte(n, va["passou_mal"]))
     h.append("<h3>Números</h3>" + numeros_com_fonte(n, va["numeros"])
              + f'<p class="dica">{esc(va["numeros_aviso"])} Fonte: {fonte_link(n, va["numeros_aviso_fonte"])}.</p>')
     h.append('<div class="grade-citacoes">')
@@ -1770,9 +1789,21 @@ def pagina_faq(d):
         ("acessibilidade", "As estações têm elevador e rampa?",
          f'<p>Depende da estação. A <a href="{raiz}estacoes/">página de cada estação</a> mostra quantos elevadores, rampas e escadas ela tem '
          f"(temos os dados de {com_dados} das {len(d.estacoes)} estações). Todos os metrôs e VLTs têm espaço para cadeira de rodas.</p>"
+         + ajuda_funcionario(onde="No metrô e no VLT de Fortaleza e região, ") + fonte_acolhimento() + "</p>"
          "<p>Os números vêm de tabelas do Metrofor de 2015, e um elevador pode estar parado para manutenção. "
          f'Encontrou algo diferente? <a href="{esc(WHATSAPP + "Metrô Ceará · acessibilidade: ")}">Conte pelo WhatsApp</a>.</p>',
          ["acessibilidade"]),
+        ("ajuda", "Passei mal ou preciso de ajuda na viagem. O que faço?",
+         "<p><strong>Avise um funcionário</strong>: o segurança do vagão, o agente da estação ou quem estiver mais perto. "
+         "Se não conseguir, peça a outro passageiro que avise. No metrô e no VLT de Fortaleza e região, as equipes falam entre si pelo rádio "
+         "e acompanham a pessoa do embarque ao desembarque.</p>"
+         "<p>Quem passa mal no trem é levado até uma estação, para uma sala reservada, com água e alguém junto até melhorar. "
+         "Se precisar, a equipe oferece ambulância. De janeiro a outubro de 2026, foram 160 atendimentos assim.</p>"
+         "<p>Os funcionários também são treinados para acolher quem está passando por um momento difícil. "
+         "Se for o seu caso, pode falar com qualquer um deles. Fora do metrô, o CVV conversa de graça, a qualquer hora, "
+         'pelo <a href="tel:188">188</a> ou pelo chat em <a href="https://cvv.org.br" target="_blank" rel="noopener">cvv.org.br</a>.</p>'
+         f"<p>{fonte_acolhimento()}</p>",
+         []),
         ("exato", "O horário é exato? Por que às vezes muda?",
          "<p>São os horários programados, que o Metrofor publica para cada dia. Eles não mostram onde o metrô está agora, "
          "então um atraso não aparece.</p>"
