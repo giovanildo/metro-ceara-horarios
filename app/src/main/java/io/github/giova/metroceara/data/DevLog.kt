@@ -82,6 +82,17 @@ object DevLog {
     private val _wifiQuickFlow = MutableStateFlow(false)
     val wifiQuickFlow: StateFlow<Boolean> = _wifiQuickFlow.asStateFlow()
 
+    /**
+     * Teste do túnel (10/12/2026): o modo viagem ignora o GPS (satélite e rede) e anda só
+     * pelo Wi-Fi das estações e pela tabela, com a localização do celular ligada (sem ela
+     * o Android não mostra o Wi-Fi ao app). As posições continuam no registro, marcadas
+     * `ignored`, para comparar depois. Não depende do registro.
+     */
+    @Volatile var ignoreGps = false
+        private set
+    private val _ignoreGpsFlow = MutableStateFlow(false)
+    val ignoreGpsFlow: StateFlow<Boolean> = _ignoreGpsFlow.asStateFlow()
+
     fun init(context: Context) {
         val app = context.applicationContext
         appContext = app
@@ -98,6 +109,8 @@ object DevLog {
         _radioFlow.value = radio
         wifiQuick = prefs.getBoolean(KEY_WIFI_QUICK, false)
         _wifiQuickFlow.value = wifiQuick
+        ignoreGps = prefs.getBoolean(KEY_IGNORE_GPS, false)
+        _ignoreGpsFlow.value = ignoreGps
         _motionCount.value = prefs.getInt(KEY_MOTION_TRIPS, 0) to prefs.getInt(KEY_MOTION_TUNNEL, 0)
     }
 
@@ -153,6 +166,14 @@ object DevLog {
         prefs(context).edit { putBoolean(KEY_WIFI_QUICK, on) }
         _wifiQuickFlow.value = on
         log("wifi_quick_option", "on" to on)
+    }
+
+    /** Liga ou desliga o teste do túnel ([ignoreGps]); vale já, na viagem em andamento. */
+    fun setIgnoreGps(context: Context, on: Boolean) {
+        ignoreGps = on
+        prefs(context).edit { putBoolean(KEY_IGNORE_GPS, on) }
+        _ignoreGpsFlow.value = on
+        log("ignore_gps_option", "on" to on)
     }
 
     fun unlock(context: Context) {
@@ -307,6 +328,7 @@ object DevLog {
     private const val KEY_MOTION = "motion"
     private const val KEY_RADIO = "radio"
     private const val KEY_WIFI_QUICK = "wifi_quick"
+    private const val KEY_IGNORE_GPS = "ignore_gps"
     private const val KEY_SENSORS_LOGGED = "sensors_logged"
     private const val KEY_MOTION_TRIPS = "motion_trips"
     private const val KEY_MOTION_TUNNEL = "motion_tunnel"

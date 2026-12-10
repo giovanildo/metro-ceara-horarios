@@ -372,6 +372,9 @@
     <string name="trip_too_far">Você está a %1$s de %2$s. O modo viagem só fica disponível a até %3$s da estação de partida.</string>
     <string name="trip_gps_lost_title">Sem GPS há %1$d min</string>
     <string name="trip_gps_lost_body">Posição estimada pela tabela de horários. Confira o nome das estações pela janela.</string>
+    <string name="trip_location_off_title">Localização desligada</string>
+    <string name="trip_location_off_body">Sem ela o celular não mostra o GPS nem o Wi-Fi ao app, e a viagem segue só pela tabela de horários.</string>
+    <string name="trip_location_off_action">Ligar</string>
     <string name="trip_gps_lost_short">sem GPS há %1$d min</string>
     <string name="trip_presumed_prefix">Pela tabela de horários</string>
     <string name="trip_station_presumed">Provavelmente %1$s</string>
@@ -560,6 +563,8 @@
     <string name="dev_motion_count">Gravadas: %1$d viagem(ns), %2$d pelo túnel (meta: %3$d pelo túnel). Conta quem gravou 5 min ou mais. O celular guarda só 7 dias: deixe a cópia na nuvem ligada.</string>
     <string name="dev_radio">Gravar torres e redes nas viagens</string>
     <string name="dev_wifi_quick">Aprender o Wi-Fi com 1 visita</string>
+    <string name="dev_ignore_gps">Ignorar o GPS nas viagens</string>
+    <string name="dev_ignore_gps_desc">Para testar o túnel com a localização ligada: o modo viagem anda só pelo Wi-Fi das estações e pela tabela. As posições do GPS continuam no registro. Vale já, na viagem em andamento. Só neste celular.</string>
     <string name="dev_wifi_quick_desc">Para testar uma estação nova: com o app aberto na estação, a pergunta \"Em que estação você está?\" volta em 2 min (não em 6 h, mesmo depois de \"Não perguntar mais\") e a resposta já vale na 1ª vez, em vez de 5. Só neste celular.</string>
     <string name="dev_radio_desc">Torres de celular a cada 5 s e redes Wi-Fi a cada 30 s durante o modo viagem, para ver se cada estação subterrânea tem uma assinatura. As redes ficam como um código de 8 letras; o nome só se parecer do metrô ou pública. Não conecta a nada. Vale a partir da próxima viagem.</string>
     <string name="dev_motion_reset">Zerar a contagem</string>

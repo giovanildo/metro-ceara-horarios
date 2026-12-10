@@ -25,6 +25,11 @@ data class ActiveTrip(
      * com integração), corrigido pelo GPS; `null` = ainda não saiu.
      */
     val departedMinutes: Double? = null,
+    /**
+     * A localização do celular está desligada: sem ela o Android não dá GPS nem mostra
+     * o Wi-Fi ao app, e a viagem segue só pela tabela (10/12/2026).
+     */
+    val locationOff: Boolean = false,
 )
 
 /** A viagem que acabou de chegar ao destino, para a tela de chegada. */

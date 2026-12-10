@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.GpsOff
+import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Train
@@ -147,7 +148,11 @@ fun TripRailScreen(
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
             RailHeader(trip, rail, finalName, arrival, soundEnabled, onToggleSound, stationAlerts, onToggleStationAlerts)
-            progress.gpsSilentMinutes?.let { GpsLostBanner(it.toInt().coerceAtLeast(1)) }
+            if (trip.locationOff) {
+                LocationOffBanner()
+            } else {
+                progress.gpsSilentMinutes?.let { GpsLostBanner(it.toInt().coerceAtLeast(1)) }
+            }
 
             val currentNote = when {
                 waiting -> stringResource(if ((journey?.current ?: 0) > 0) R.string.trip_rail_go_platform else R.string.trip_rail_wait_platform)
@@ -299,6 +304,37 @@ private fun GpsLostBanner(minutes: Int) {
                 Text(stringResource(R.string.trip_gps_lost_title, minutes), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.trip_gps_lost_body), style = MaterialTheme.typography.bodySmall)
             }
+        }
+    }
+}
+
+/**
+ * Localização do celular desligada: o Android não dá GPS nem mostra o Wi-Fi ao app, e a
+ * viagem segue só pela tabela (viagem de 10/12/2026). "Ligar" abre o ajuste do celular.
+ */
+@Composable
+private fun LocationOffBanner() {
+    val context = LocalContext.current
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp)) {
+            Icon(Icons.Filled.LocationOff, contentDescription = null, modifier = Modifier.size(22.dp))
+            Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(stringResource(R.string.trip_location_off_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.trip_location_off_body), style = MaterialTheme.typography.bodySmall)
+            }
+            TextButton(onClick = {
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            }) { Text(stringResource(R.string.trip_location_off_action), fontWeight = FontWeight.Bold) }
         }
     }
 }

@@ -2,12 +2,17 @@ package io.github.giova.metroceara.trip
 
 import android.app.NotificationManager
 import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.location.LocationManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import io.github.giova.metroceara.R
 import io.github.giova.metroceara.data.LocationSource
 import kotlin.math.roundToInt
@@ -69,6 +74,37 @@ class TripService : Service() {
             .map { it.first }
         if (unknown.isNotEmpty()) runCatching { WifiLearning.observe(this, station, unknown, sure = true) }
     }
+    /** A localização do celular foi ligada ou desligada (o [update] confere na hora). */
+    private val locationChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private var locationReceiver: BroadcastReceiver? = null
+
+    /** Localização do celular ligada: sem ela não há GPS nem Wi-Fi para o app. */
+    private fun locationEnabled(): Boolean = runCatching {
+        LocationManagerCompat.isLocationEnabled(getSystemService(LocationManager::class.java))
+    }.getOrDefault(true)
+
+    private fun watchLocation() {
+        if (locationReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                locationChanges.tryEmit(Unit)
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(LocationManager.PROVIDERS_CHANGED_ACTION)
+            addAction(LocationManager.MODE_CHANGED_ACTION)
+        }
+        runCatching {
+            ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
+            locationReceiver = receiver
+        }
+    }
+
+    private fun unwatchLocation() {
+        locationReceiver?.let { runCatching { unregisterReceiver(it) } }
+        locationReceiver = null
+    }
+
     /** A viagem com movimento gravado entrou ou saiu do túnel (para a contagem). */
     private var motionTunnel = false
     private var motionSimulated = false
@@ -138,6 +174,9 @@ class TripService : Service() {
         } else null
         motionTunnel = false
         motionSimulated = plan.simulated
+        if (!plan.simulated) watchLocation()
+        // Localização desligada no começo também conta: o registro mostra desde quando.
+        var locationWasOn: Boolean? = null
 
         job?.cancel()
         if (voice == null) voice = TripVoice(this)
@@ -154,7 +193,7 @@ class TripService : Service() {
                 estimator = TripEstimator(next, gpsLostMinutes = settings.gpsLostSeconds / 60.0)
                 announced = 0
                 trip = ActiveTrip(next, estimator.progress(nowMinutes()), alerted = false, arrived = false,
-                    departedMinutes = trip.departedMinutes)
+                    departedMinutes = trip.departedMinutes, locationOff = trip.locationOff)
                 review?.onLeg()
                 DevLog.log(
                     "trip_leg", "reason" to reason, "line" to next.routeName, "from" to next.origin.name,
@@ -174,6 +213,14 @@ class TripService : Service() {
             }
 
             fun update() {
+                // Localização desligada: sem GPS e sem Wi-Fi, a viagem segue só pela tabela.
+                // O trilho avisa e o registro guarda quando (trip_location).
+                val locationOn = plan.simulated || locationEnabled()
+                if (locationOn != locationWasOn) {
+                    if (locationWasOn != null || !locationOn) DevLog.log("trip_location", "on" to locationOn)
+                    locationWasOn = locationOn
+                    trip = trip.copy(locationOff = !locationOn)
+                }
                 // Depois de uma integração, o GPS ainda vê a pessoa na plataforma 3 min depois
                 // da partida: ela perdeu o trem. Refaz o roteiro com o seguinte.
                 val journey = plan.journey
@@ -266,6 +313,9 @@ class TripService : Service() {
             }
 
             launch {
+                locationChanges.collect { update() }
+            }
+            launch {
                 wifiStations.collect { station ->
                     estimator.onWifiStation(station, nowMinutes())
                     update()
@@ -287,7 +337,13 @@ class TripService : Service() {
                             "nearest" to nearest.name,
                             "dist_m" to distanceMeters(location.latitude, location.longitude, nearest.lat, nearest.lon).toInt(),
                             "age_s" to ageSeconds.toInt(),
+                            "ignored" to (DevLog.ignoreGps && !plan.simulated).takeIf { it },
                         )
+                    }
+                    // Teste do túnel: a posição fica só no registro; a viagem anda pelo Wi-Fi e pela tabela.
+                    if (DevLog.ignoreGps && !plan.simulated) {
+                        update()
+                        return@collect
                     }
                     // Satélite bom e colado numa estação: as redes vistas agora são dela ([learnWifi]).
                     if (!plan.simulated && location.provider == LocationManager.GPS_PROVIDER &&
@@ -389,6 +445,7 @@ class TripService : Service() {
      * era simulação); ao chegar à meta de viagens pelo túnel, avisa uma vez.
      */
     private fun stopMotion() {
+        unwatchLocation()
         radio?.stop()
         radio = null
         val recorder = motion ?: return
