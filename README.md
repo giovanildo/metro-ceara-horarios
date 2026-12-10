@@ -2626,6 +2626,15 @@ Google já conhece, em pastas próprias — a lite em `docs/app/` não é tocada
   ```bash
   python3 tools/site_fotos.py && python3 tools/site.py
   ```
+- **Visto em campo** (desde 10/12): o que quem faz o guia observou na estação,
+  com fotos dele, fica em `EM_CAMPO` no [`tools/site.py`](tools/site.py) e vira a
+  seção "visto em campo" da página da estação. A página sempre diz que a fonte é
+  o próprio autor, em campo, e não um aviso do Metrofor. As fotos ficam em
+  `docs/img/guia/<estação>/`, fora de `docs/img/estacoes/` (que o `site_fotos.py`
+  limpa), em WebP de 960×720, sem os metadados da câmera e com rostos borrados.
+  Os originais ficam em `referencias/`, fora do git. A primeira é a
+  Parangaba: bloqueios separados por sentido e o pedido ao segurança se entrar do
+  lado errado (fotos de 09/12/2026).
 - **Vídeos do YouTube** (desde 15/11): 33 vídeos públicos, escolhidos à mão,
   em [`tools/site_videos.json`](tools/site_videos.json). Cada vídeo tem `linhas`
   (slug da página da linha onde aparece, na seção "Vídeos") e `capitulos`

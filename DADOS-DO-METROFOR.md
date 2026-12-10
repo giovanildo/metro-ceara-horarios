@@ -141,7 +141,8 @@ Sobral 98,25, Nordeste 99,77 (carta anual 2023). O acompanhamento da operação
   passar para o outro lado. Isso não está escrito em nenhuma fonte oficial que
   consultamos. Em 02/12/2026, num teste de campo, o erro veio do costume (sentido de
   sempre trocado): a integração Nordeste → Sul levou ~39 min em vez de 2, com um
-  metrô perdido e passagem paga duas vezes.
+  metrô perdido e passagem paga duas vezes. Está no site, na página da estação
+  (seção "visto em campo", com as fotos e a fonte dita).
 
 ## Tags das notícias do site
 
