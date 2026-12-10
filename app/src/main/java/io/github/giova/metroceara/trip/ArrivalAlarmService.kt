@@ -30,6 +30,7 @@ import io.github.giova.metroceara.data.ArrivalAlarmMath
 import io.github.giova.metroceara.data.ArrivalAlarmStore
 import io.github.giova.metroceara.data.DepartureDetector
 import io.github.giova.metroceara.data.DevLog
+import io.github.giova.metroceara.data.DeviceStateLog
 import io.github.giova.metroceara.data.LeaveScheduler
 import io.github.giova.metroceara.data.LocationSource
 import io.github.giova.metroceara.data.PositionCheck
@@ -241,6 +242,7 @@ class ArrivalAlarmService : Service() {
             "line" to alarm.routeName, "alert_at" to alarm.stops[alarm.alertIndex].name,
             "use_wifi" to settings.useStationWifi, "use_motion" to settings.useMotion,
         )
+        DeviceStateLog.snapshot(this, "alarm")
         // GPS (e rede), uma posição por segundo.
         val source = LocationSource(this)
         scope.launch {

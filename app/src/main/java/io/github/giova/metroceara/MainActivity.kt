@@ -14,6 +14,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import io.github.giova.metroceara.data.DevLog
 import io.github.giova.metroceara.data.AppSettings
 import io.github.giova.metroceara.data.TripLog
 import io.github.giova.metroceara.data.SettingsStore
@@ -47,6 +48,17 @@ class MainActivity : ComponentActivity() {
                 AppRoot()
             }
         }
+    }
+
+    // App na tela ou não, no registro de testes (o que a pessoa via, 10/12/2026).
+    override fun onStart() {
+        super.onStart()
+        DevLog.log("app_visible", "on" to true)
+    }
+
+    override fun onStop() {
+        DevLog.log("app_visible", "on" to false)
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {

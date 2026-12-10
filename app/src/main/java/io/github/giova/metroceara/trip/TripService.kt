@@ -21,6 +21,7 @@ import io.github.giova.metroceara.data.distanceMeters
 import io.github.giova.metroceara.data.satellites
 import io.github.giova.metroceara.data.TripFix
 import io.github.giova.metroceara.data.DevLog
+import io.github.giova.metroceara.data.DeviceStateLog
 import io.github.giova.metroceara.data.TripLog
 import io.github.giova.metroceara.data.SettingsStore
 import io.github.giova.metroceara.data.TripEstimator
@@ -129,6 +130,7 @@ class TripService : Service() {
         var estimator = TripEstimator(plan, gpsLostMinutes = settings.gpsLostSeconds / 60.0)
         TripLog.begin()
         review = TripReview()
+        DeviceStateLog.snapshot(this, "trip_start")
         DevLog.log(
             "trip_start", "line" to plan.routeName, "headsign" to plan.headsign,
             "from" to plan.origin.name, "to" to plan.destination.name,

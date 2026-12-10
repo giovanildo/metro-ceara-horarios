@@ -2178,6 +2178,18 @@ o tipo — `lte`, `nr`, `wcdma`, `gsm` —, se é a que está em uso (`reg`), `c
 e `radio_option`. As torres usam a permissão de localização que o app já tem; o
 Wi-Fi vem abaixo.
 
+**Mais dados para entender a viagem** (10/12/2026, só com o registro ligado; nada
+muda no app de quem não liga). Na análise de 09/12 não dava para saber os
+liga/desliga do celular, o que a pessoa viu e ouviu, nem por que o app mudou de
+estação. Agora:
+- **O estado do celular** (`data/DeviceStateLog.kt`): `device_state` com
+  localização (geral, GPS e rede), Wi-Fi, modo avião, dados móveis (null quando o
+  Android pede permissão de telefone), conexão em uso (`wifi`, `cell`, `none`,
+  `…-sem-internet`), economia de bateria, modo soneca do Android, economia de
+  bateria da localização, app liberado da otimização de bateria, nível da bateria e
+  carregador. Sai no `log_on`, no começo de cada viagem e de cada alarme (`why`) e a
+  cada mudança (`why` = o aviso do sistema, ou `net`).
+
 ### Wi-Fi, modo alarme e o que foi testado em campo
 
 De 27/11 a 04/12/2026 houve um APK de teste à parte (build `campo`, "Metrô Ceará

@@ -186,6 +186,7 @@ object DevLog {
             enabled = true
             log("log_on", *deviceInfo(context))
             logSensors(context, force = true)
+            DeviceStateLog.snapshot(context, "log_on")
         } else if (!on && enabled) {
             log("log_off")
             enabled = false
