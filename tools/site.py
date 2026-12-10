@@ -352,7 +352,7 @@ CABECA = """<!doctype html>
 RODAPE = """<footer class="rodape"><div class="largura">
   <p><strong>Metrô Ceará</strong> é um guia independente, feito por um passageiro. <strong>Não é o site oficial do Metrofor</strong>
   nem do Governo do Ceará. Os horários vêm do GTFS que o Metrofor publica; endereços, passagem e acessibilidade, do site
-  do Metrofor (conferidos em {conferido}). Lugares por perto: © colaboradores do OpenStreetMap. Fotos das estações: Wikimedia Commons, com o autor e a licença em cada uma. Vídeos: YouTube, com o canal de cada um.</p>
+  do Metrofor (conferidos em {conferido}). Lugares por perto: © colaboradores do OpenStreetMap. Fotos das estações: Wikimedia Commons, com o autor e a licença em cada uma; as marcadas “foto do guia, em campo” são de quem faz este guia. Vídeos: YouTube, com o canal de cada um.</p>
   <p>Viu algo errado? <a href="{whats}">Conte pelo WhatsApp</a> · <a href="{raiz}perguntas-frequentes/">Perguntas frequentes</a> · <a href="{raiz}">Sobre o app</a> · <a href="{raiz}historia/">História do app</a> · <a href="{raiz}literatura/">Literatura e artes</a> · <a href="{raiz}nomes-das-estacoes/">Nomes das estações</a> · <a href="{raiz}mulheres/">Vagão feminino e Nina</a> · <a href="{raiz}privacidade.html">Privacidade</a></p>
   <p class="gerado">Página gerada em {gerado}.</p>
 </div></footer>
@@ -493,6 +493,7 @@ def pagina_estacao(d, grupo):
     h.append("</ul>")
     h.append(texto_integracoes(d, grupo, raiz))
     h.append(f'<p class="dica"><a href="{raiz}app/#/passagem">Meia passagem, gratuidades e como pagar ›</a></p></section>')
+    h.append(visto_em_campo(grupo["slug"], raiz))
 
     # Acessibilidade
     a = info.get("acesso")
@@ -558,6 +559,46 @@ def pagina_estacao(d, grupo):
                   descricao=descricao, corpo="\n".join(h), tema=cor, extra=extra,
                   scripts=f'<script type="module" src="{raiz}site/agora.js"></script>\n' + (SCRIPT_VIDEO.format(raiz=raiz) if videos else ""),
                   imagem=SITE + "img/estacoes/" + fotos[0].get("capa_jpg", fotos[0]["arquivo"]) if fotos else None)
+
+
+# O que quem faz o guia viu na estação, com fotos dele (docs/img/guia/, fora do site_fotos.py, que apaga o que
+# não é do Commons; 960×720 em WebP, sem os metadados da câmera). A fonte é dita na página: observação de campo, não informação oficial.
+EM_CAMPO = {
+    "parangaba": {
+        "titulo": "Entrada por sentido",
+        "texto": [
+            "Na Parangaba, a Linha Sul tem bloqueios separados para cada sentido, em lados diferentes da estação. "
+            "Antes de pagar, olhe a placa em cima do bloqueio:",
+            ["<strong>Sentido Centro</strong> (placa vermelha): para Benfica, José de Alencar e Chico da Silva.",
+             "<strong>Sentido Maracanaú</strong> (placa azul): para Mondubim, Esperança e Carlito Benevides."],
+            "<strong>Entrou do lado errado? Não pague de novo.</strong> Peça ao segurança da estação: ele deixa você "
+            "passar para o outro lado. Vale também para quem chega do VLT da Linha Nordeste e vai seguir na Linha Sul.",
+        ],
+        "fonte": "Fonte: eu mesmo, o passageiro que faz este guia, em campo. Não é um aviso do Metrofor. "
+                 "Em 02/12/2026, na integração do VLT para a Linha Sul, entrei pelo lado do costume, que era o errado, "
+                 "e com pressa paguei a passagem de novo. Depois o segurança explicou que bastava ter pedido a ele. "
+                 "As fotos são minhas, de 09/12/2026.",
+        "fotos": [("parangaba/bloqueios-sentido-centro.webp", "Bloqueios do sentido Centro, com placa vermelha"),
+                  ("parangaba/bloqueios-sentido-maracanau.webp", "Bloqueios do sentido Maracanaú, com placa azul")],
+        "data": "09/12/2026",
+    },
+}
+
+
+def visto_em_campo(est, raiz):
+    c = EM_CAMPO.get(est)
+    if not c:
+        return ""
+    h = [f'<section id="em-campo"><h2>{esc(c["titulo"])} <span class="dica">· visto em campo</span></h2>']
+    for parte in c["texto"]:
+        h.append('<ul class="lista">' + "".join(f"<li>{i}</li>" for i in parte) + "</ul>" if isinstance(parte, list) else f"<p>{parte}</p>")
+    h.append('<div class="grade-fotos">')
+    for arquivo, legenda in c["fotos"]:
+        src = f"{raiz}img/guia/{arquivo}"
+        h.append(f'<figure><a href="{src}"><img src="{src}" alt="{esc(legenda)}" width="960" height="720" loading="lazy" decoding="async"></a>'
+                 f'<figcaption>{esc(legenda)} · foto do guia, em campo · {c["data"][3:]}</figcaption></figure>')
+    h.append(f'</div><p class="dica">{esc(c["fonte"])}</p></section>')
+    return "".join(h)
 
 
 def galeria(fotos, nome, raiz, *, inicio=0, titulo="Fotos", ident="fotos", rodape=""):
