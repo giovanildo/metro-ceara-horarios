@@ -131,6 +131,16 @@ def nome_estacao(nome_gtfs):
     return NOMES.get(nome, nome)
 
 
+# Nome do sentido como as placas da estação dizem (bloqueios da Parangaba), só na Linha Sul.
+# O mesmo no app (DirectionNames.kt) e na lite (dados.js).
+SENTIDOS = {"Linha Sul": {"Carlito Benevides": "Maracanaú", "Chico da Silva": "Centro"}}
+
+
+def nome_sentido(linha, destino):
+    nome = nome_estacao(destino)
+    return SENTIDOS.get(linha["nome"].strip(), {}).get(nome, nome)
+
+
 def nome_linha(nome):
     return nome.replace(" - ", " · ")
 
@@ -433,7 +443,7 @@ def pagina_estacao(d, grupo):
     for linha, stop in grupo["linhas"]:
         sentidos = d.sentidos_de_partida(linha, stop)
         paradas.append({"linha": linha["id"], "stop": stop, "nome": nome_linha(linha["nome"]), "cor": d.cor(linha),
-                        "sentidos": [{"id": s["id"], "destino": nome_estacao(s["destino"])} for s in sentidos]})
+                        "sentidos": [{"id": s["id"], "destino": nome_sentido(linha, s["destino"])} for s in sentidos]})
     h.append(f'<section class="agora" data-paradas="{esc(json.dumps(paradas, ensure_ascii=False))}">'
              '<h2>Próximas partidas</h2><div class="agora-lista"><p class="dica">Carregando os horários de hoje…</p></div>'
              f'<noscript><p>Veja as próximas partidas na <a href="{raiz}app/">versão lite</a>.</p></noscript></section>')
@@ -460,7 +470,7 @@ def pagina_estacao(d, grupo):
             iv = texto_intervalo(util)
             h.append(f'<article class="cartao" style="--cor:{d.cor(linha)};--cor-escuro:{d.cor(linha, True)}">'
                      f'<p class="cartao-linha">{esc(nome_linha(linha["nome"]))}</p>'
-                     f'<h3>Sentido {esc(nome_estacao(s["destino"]))}</h3>'
+                     f'<h3>Sentido {esc(nome_sentido(linha, s["destino"]))}</h3>'
                      f'<table class="horarios"><thead><tr><th></th><th>Primeiro</th><th>Último</th></tr></thead><tbody>{"".join(linhas_tab)}</tbody></table>'
                      + (f'<p class="dica">Nos dias úteis, passa {esc(iv)}.</p>' if iv else "")
                      + f'<p class="dica"><a href="{raiz}app/#/estacao/{linha["id"]}/{stop}/{s["id"]}">Ver todos os horários ›</a></p></article>')
@@ -1509,7 +1519,7 @@ def neste_site(d, grupo, raiz):
     if 0 <= j < len(ordem) and j != i:
         vizinha = d.por_stop[ordem[j]]
         ponta = d.por_stop[ordem[-1] if j > i else ordem[0]]["nome"]
-        itens.append(("🚉", f"Estação vizinha: {vizinha['nome']}", f"na {nome_linha(linha['nome'])}, sentido {ponta}",
+        itens.append(("🚉", f"Estação vizinha: {vizinha['nome']}", f"na {nome_linha(linha['nome'])}, sentido {nome_sentido(linha, ponta)}",
                       f"estacoes/{vizinha['slug']}/"))
     outras = sorted(s for s in d.nomes if s != grupo["slug"] and s in {g["slug"] for g in d.estacoes})
     if outras:
@@ -1602,7 +1612,7 @@ def pagina_linha(d, linha):
         util = d.partidas(d.util, linha["id"], s["id"], origem)
         sab = d.partidas(d.sabado, linha["id"], s["id"], origem)
         iv = texto_intervalo(util)
-        h.append(f'<article class="cartao" style="--cor:{cor};--cor-escuro:{cor_e}"><h3>Sentido {esc(nome_estacao(s["destino"]))}</h3>'
+        h.append(f'<article class="cartao" style="--cor:{cor};--cor-escuro:{cor_e}"><h3>Sentido {esc(nome_sentido(linha, s["destino"]))}</h3>'
                  f'<p class="dica">Saindo de {esc(d.por_stop[origem]["nome"])}</p><table class="horarios"><thead><tr><th></th><th>Primeiro</th><th>Último</th></tr></thead><tbody>'
                  + (f"<tr><th>Segunda a sexta</th><td>{hora(util[0])}</td><td>{hora(util[-1])}</td></tr>" if util else
                     '<tr><th>Segunda a sexta</th><td colspan="2">sem viagens publicadas</td></tr>')
