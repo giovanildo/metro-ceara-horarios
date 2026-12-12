@@ -407,8 +407,8 @@ internal fun StylePreview(style: HomeStyle, modifier: Modifier = Modifier) {
     val now = 480
     val station = Station(stopId = "exemplo", stopName = "Benfica", routeId = "exemplo", routeName = "Linha Sul", routeColor = "CE0F2E", lat = 0.0, lon = 0.0)
     val departures = listOf(
-        HomeDeparture("Carlito Benevides", 0, Departure(now + 5, tomorrow = false), via = "Padre Cícero"),
-        HomeDeparture("Chico da Silva", 1, Departure(now + 4, tomorrow = false), via = "São Benedito"),
+        HomeDeparture("Maracanaú", 0, Departure(now + 5, tomorrow = false), via = "Padre Cícero"),
+        HomeDeparture("Centro", 1, Departure(now + 4, tomorrow = false), via = "São Benedito"),
     )
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
