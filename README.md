@@ -35,7 +35,10 @@ terminais, só o sentido em que dá para partir (o que termina ali só teria
 chegadas). A tela de horários de um terminal também mostra só esse sentido.
 Cada sentido aparece com "sentido" pequeno em cima do nome da ponta da linha (no
 app e na lite; o widget mantém a seta, por falta de espaço), para não parecer o
-nome de uma estação de destino. Na tela da estação, as abas são um trilho na cor
+nome de uma estação de destino. Na Linha Sul, o nome é o das placas das estações:
+"sentido Maracanaú" (no GTFS, Carlito Benevides) e "sentido Centro" (no GTFS, Chico
+da Silva). A troca é feita na leitura, igual no app (`data/DirectionNames.kt`), na
+lite (`nomeSentido` em `dados.js`) e no site (`nome_sentido` em `tools/site.py`). Na tela da estação, as abas são um trilho na cor
 da linha: a estação é a bolinha no meio (no terminal, na ponta) e cada aba tem
 um metrô indo para a sua ponta. O sentido 0 da linha fica sempre à esquerda. Nos
 cartões do início e das integrações, uma seta curva com o metrô de frente vira
@@ -424,7 +427,7 @@ mesma tela saindo dali.
   toque. Se o primeiro metrô é de outra linha, a viagem fica na faixa, com "Integração
   aqui em Parangaba".
 - **"via"** (`viaStation`; na lite, `escolherVia`): a próxima estação do sentido, de
-  referência ("sentido Carlito Benevides, via Padre Cícero"). Sem "via" se a próxima já
+  referência ("sentido Maracanaú, via Padre Cícero"). Sem "via" se a próxima já
   for o terminal. Nunca aparece no sentido da viagem da pessoa: ali é "Para X" ou
   "Desça em X".
 - **Resultado**, numa folha que sobe por baixo:
@@ -443,7 +446,7 @@ mesma tela saindo dali.
     linha de 10 min ou mais). Sem filtros nem km: nos trilhos quase sempre há
     um caminho só e as opções diferem no horário;
   - o cartão tocado abre com o **roteiro**: cada trecho na cor da linha ("13:02
-    Carlito Benevides · Metrô da Linha Sul, sentido Chico da Silva. Desça em
+    Carlito Benevides · Metrô da Linha Sul, sentido Centro. Desça em
     Parangaba às 13:26."), a integração com o tempo de troca da pessoa, a
     passagem e um selo (**Dá tempo** ou **Integração justa**, com o próximo
     caso perca), a chegada, a dica "o metrô das 07:32 chega no mesmo horário,
@@ -475,7 +478,7 @@ mesma tela saindo dali.
   localização: só sai do celular o texto que a pessoa escolhe enviar. Desde a
   1.113, a mensagem traz as estações com o horário do lado:
   ```
-  🚇 Vou pegar o metrô das 07:00 na estação Carlito Benevides (Linha Sul, sentido Chico da Silva).
+  🚇 Vou pegar o metrô das 07:00 na estação Carlito Benevides (Linha Sul, sentido Centro).
 
   07:00 · Carlito Benevides
   07:08 · Raquel de Queiroz
@@ -1540,7 +1543,7 @@ que saíram para simplificar.
   confere a grade do dia (domingo sem operação, linha que o Metrofor avisou que
   parou, horário que sumiu numa operação especial: vale o seguinte) e mostra,
   **mesmo com a tela bloqueada**, "Hora de sair: metrô das 12:14 · São Benedito,
-  sentido Carlito Benevides. Se perder, o próximo é às 12:44", com a **contagem
+  sentido Maracanaú. Se perder, o próximo é às 12:44", com a **contagem
   até a partida** ("parte em 24:40", atualizada pelo próprio Android) e os botões
   **Iniciar viagem** (com destino: abre o roteiro calculado) ou **Ver horários**,
   **Mais 5 min** e **Cancelar**. A notificação some 2 min depois da partida. Para
