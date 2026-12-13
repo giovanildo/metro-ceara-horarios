@@ -10,7 +10,7 @@ import qrcode
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BASE = "https://giovanildo.github.io/metro-ceara-horarios/play/?de="
+BASE = "https://metrocearahorarios.com.br/play/?de="
 
 
 def qr(url, size):

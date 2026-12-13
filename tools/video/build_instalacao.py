@@ -22,7 +22,7 @@ OUT = S + "/instalacao"
 os.makedirs(OUT, exist_ok=True)
 FINAL = os.path.join(fr.ROOT, "divulgacao", "metro-ceara-como-instalar.mp4")
 SITE = os.path.join(fr.ROOT, "docs", "video", "como-instalar-android")
-LITE = "giovanildo.github.io/metro-ceara-horarios/app"
+LITE = "metrocearahorarios.com.br/app"
 SPEED = 1.3
 
 fr.PH_W = round(1080 * fr.PH_H / 2400 / 2) * 2
@@ -32,7 +32,7 @@ m = fr.marks(S + "/marcas-instalacao.txt")
 # (trechos, passo, título, subtítulo). Os deslocamentos cobrem a demora dos toques e das janelas.
 STEPS = [
     ([(m["pagina"] + 0.5, m["pagina"] + 4), (m["baixar"] + 0.5, m["baixar"] + 5)], 1,
-     "Na página do app, toque em Baixar o app completo", "giovanildo.github.io/metro-ceara-horarios"),
+     "Na página do app, toque em Baixar o app completo", "metrocearahorarios.com.br"),
     ([(m["abrir"] - 1.5, m["abrir"] + 3.5)], 2, "Quando o download terminar, toque em Abrir", None),
     ([(m["abrir"] + 4, m["configuracoes"] + 2)], 3, "Toque em Configurações",
      "O Android bloqueia apps de fora da Play Store. É normal."),

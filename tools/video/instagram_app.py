@@ -25,10 +25,10 @@ WORK = os.path.join(os.environ.get("VIDEO_WORK", "/tmp/metro-video"), "insta")
 FF = os.environ.get("FFMPEG", "ffmpeg")
 os.makedirs(OUT, exist_ok=True)
 os.makedirs(WORK, exist_ok=True)
-SITE = "giovanildo.github.io/metro-ceara-horarios"
+SITE = "metrocearahorarios.com.br"
 
 PLAY = "https://play.google.com/store/apps/details?id=io.github.giova.metroceara&referrer=utm_source%3Dinstagram"
-LITE = "https://giovanildo.github.io/metro-ceara-horarios/app/?utm_source=instagram"
+LITE = "https://metrocearahorarios.com.br/app/?utm_source=instagram"
 
 W, H = 1080, 1350
 WHITE = (255, 255, 255)

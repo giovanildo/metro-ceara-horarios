@@ -116,7 +116,7 @@ def final_site(name, n, total):
 from PIL import Image, ImageDraw  # noqa: E402
 
 PLAY_TXT = "Google Play · Android 7 ou mais novo"
-LITE_URL = "giovanildo.github.io/metro-ceara-horarios/app"
+LITE_URL = "metrocearahorarios.com.br/app"
 
 
 def plataforma(name, title, publico, piece, itens, onde, n, total, tema=ig.AZUL):

@@ -16,7 +16,7 @@ cd "$(dirname "$0")/../.."
 VIDEO_WORK=${VIDEO_WORK:-/tmp/metro-video}
 mkdir -p "$VIDEO_WORK"
 PKG=io.github.giova.metroceara
-SITE=https://giovanildo.github.io/metro-ceara-horarios/
+SITE=https://metrocearahorarios.com.br/
 MARCAS=$VIDEO_WORK/marcas-instalacao.txt
 marca() { echo "$1 $(python3 -c "import time; print(round(time.time() - $T0, 2))")" >> "$MARCAS"; echo "· $1"; }
 

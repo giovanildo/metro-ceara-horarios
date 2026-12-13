@@ -76,14 +76,14 @@ informação de governo):
 - **Categoria:** Mapas e navegação
 - **Tags:** transporte público, horários
 - **E-mail:** giovanildos@gmail.com
-- **Site:** https://giovanildo.github.io/metro-ceara-horarios/
+- **Site:** https://metrocearahorarios.com.br/
 - **Telefone:** deixar em branco (opcional)
 
 ## Conteúdo do app (Política > Conteúdo do app)
 
 | Formulário | Resposta |
 |---|---|
-| **Política de privacidade** | https://giovanildo.github.io/metro-ceara-horarios/privacidade.html |
+| **Política de privacidade** | https://metrocearahorarios.com.br/privacidade.html |
 | **Acesso ao app** | Todas as funcionalidades estão disponíveis sem restrições de acesso (sem login). |
 | **Anúncios** | Não, o app não contém anúncios. |
 | **Classificação do conteúdo** | Categoria: "Referência, notícias ou educação" (ou "Utilitário/produtividade"). Responder **não** a violência, sexo, linguagem, drogas, jogos de azar, interação entre usuários, compartilhamento de localização com outros usuários e compras. Resultado esperado: Livre. |
@@ -154,7 +154,7 @@ Sobre o botão de localização: hoje o app é destinado ao Android 16 (API 36).
 
 O app não pede localização em segundo plano (ACCESS_BACKGROUND_LOCATION). A posição é usada só no aparelho e não é enviada a servidores nem a terceiros. A única exceção é quando a própria pessoa decide mandar por e-mail o registro de uma viagem, que ela confere antes de enviar.
 
-Política de privacidade: https://giovanildo.github.io/metro-ceara-horarios/privacidade.html
+Política de privacidade: https://metrocearahorarios.com.br/privacidade.html
 ```
 
 ## Assinatura (Configuração > Integridade do app)

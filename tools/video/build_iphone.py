@@ -14,7 +14,7 @@ S = os.environ.get("VIDEO_WORK", "/tmp/metro-video")
 FF = os.environ.get("FFMPEG", "ffmpeg")
 OUT = S + "/ios/out"
 os.makedirs(OUT, exist_ok=True)
-URL = "giovanildo.github.io/metro-ceara-horarios/app"
+URL = "metrocearahorarios.com.br/app"
 ICON = os.path.join(fr.ROOT, "docs", "app", "icon-180.png")
 PAGE_BG = (251, 248, 253)
 BLUE = (10, 122, 255)
@@ -47,7 +47,7 @@ def screen_safari(content):
     status_bar(d)
     d.rectangle((0, 2000, SW, SH), fill=(246, 246, 248))
     d.rounded_rectangle((40, 2018, SW - 40, 2108), radius=26, fill=(228, 228, 233))
-    t = "giovanildo.github.io"
+    t = "metrocearahorarios.com.br"
     d.text((SW / 2 - d.textlength(t, font=f(R, 40)) / 2, 2038), t, font=f(R, 40), fill=(20, 20, 20))
     # Barra de ferramentas: voltar, avançar, compartilhar, favoritos, abas.
     y = 2180
@@ -92,7 +92,7 @@ def screen_share_sheet(base):
     im.paste(ic, (60, top + 60), ic)
     d = ImageDraw.Draw(im)
     d.text((220, top + 70), "Metrô Ceará", font=f(B, 44), fill=(0, 0, 0))
-    d.text((220, top + 128), "giovanildo.github.io", font=f(R, 36), fill=(120, 120, 128))
+    d.text((220, top + 128), "metrocearahorarios.com.br", font=f(R, 36), fill=(120, 120, 128))
     for i in range(5):  # contatos/apps (genéricos)
         cx = 120 + i * 210
         d.ellipse((cx - 75, top + 260, cx + 75, top + 410), fill=(205, 205, 212))
@@ -127,7 +127,7 @@ def screen_add():
     im.paste(ic, (80, 410))
     d.text((300, 430), "Metrô Ceará", font=f(R, 50), fill=(0, 0, 0))
     d.line((300, 510, SW - 80, 510), fill=(225, 225, 230), width=2)
-    d.text((300, 535), "giovanildo.github.io", font=f(R, 38), fill=(120, 120, 128))
+    d.text((300, 535), "metrocearahorarios.com.br", font=f(R, 38), fill=(120, 120, 128))
     d.rounded_rectangle((40, 700, SW - 40, 830), radius=30, fill=(255, 255, 255))
     d.text((80, 740), "Abrir como app web", font=f(R, 46), fill=(0, 0, 0))
     d.rounded_rectangle((SW - 230, 730, SW - 80, 800), radius=35, fill=(52, 199, 89))

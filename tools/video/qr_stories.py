@@ -11,8 +11,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import frames as fr  # noqa: E402
 
 OUT = os.path.join(fr.ROOT, "divulgacao")
-URL = "https://giovanildo.github.io/metro-ceara-horarios/app/"
-LINHA1, LINHA2 = "giovanildo.github.io/", "metro-ceara-horarios/app"
+URL = "https://metrocearahorarios.com.br/app/"
+LINHA1, LINHA2 = "metrocearahorarios.com.br", "/app"
 PINK = (253, 236, 237)
 GRAY = (95, 95, 102)
 f = fr.font
