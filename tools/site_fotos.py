@@ -24,7 +24,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PASTA = os.path.join(RAIZ, "docs", "img", "estacoes")
 SAIDA = os.path.join(RAIZ, "tools", "site_fotos.json")
 API = "https://commons.wikimedia.org/w/api.php?"
-UA = {"User-Agent": "metro-ceara-site/1.0 (https://giovanildo.github.io/metro-ceara-horarios/)"}
+UA = {"User-Agent": "metro-ceara-site/1.0 (https://metrocearahorarios.com.br/)"}
 LARGURA = 960
 QUALIDADE = 72
 

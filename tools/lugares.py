@@ -33,7 +33,7 @@ import urllib.request
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REGRAS = os.path.join(RAIZ, "app", "src", "main", "assets", "regras.json")
 BANCO = os.path.join(RAIZ, "app", "src", "main", "assets", "metrofor.db")
-AGENTE = "metro-ceara-horarios/1.0 (giovanildo.github.io/metro-ceara-horarios)"
+AGENTE = "metro-ceara-horarios/1.0 (metrocearahorarios.com.br)"
 ROTA = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/{},{};{},{}?overview=false"
 REVERSO = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&accept-language=pt-BR&lat={}&lon={}"
 ORDEM = ["nome", "tipo", "busca", "bairro", "cidade", "posicao", "estacao", "a_pe_m", "osm"]
