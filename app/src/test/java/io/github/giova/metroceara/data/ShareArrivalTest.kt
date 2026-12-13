@@ -106,7 +106,7 @@ class ShareArrivalTest {
         val leg = ShareArrival.Leg("Linha Sul", "Carlito Benevides", "Benfica", "Parangaba", 9 * 60, 9 * 60 + 10)
         assertTrue(ShareArrival.text(listOf(leg), onBoard = false).endsWith(
             "Metrô Ceará, horários do metrô e do VLT (Android e iPhone):\n" +
-                "https://giovanildo.github.io/metro-ceara-horarios/play/?de=app-avisar",
+                "https://metrocearahorarios.com.br/play/?de=app-avisar",
         ))
     }
 

@@ -11,11 +11,11 @@ import java.text.Normalizer
 object ShareArrival {
 
     const val PLAY_STORE = "https://play.google.com/store/apps/details?id=io.github.giova.metroceara"
-    const val LITE = "https://giovanildo.github.io/metro-ceara-horarios/app/"
-    const val SITE = "https://giovanildo.github.io/metro-ceara-horarios/"
+    const val LITE = "https://metrocearahorarios.com.br/app/"
+    const val SITE = "https://metrocearahorarios.com.br/"
 
     /** A página que escolhe pelo celular: Android → Play Store, iPhone → lite, computador → loja na web. */
-    const val PASS = "https://giovanildo.github.io/metro-ceara-horarios/play/"
+    const val PASS = "https://metrocearahorarios.com.br/play/"
 
     /**
      * O fim da mensagem: um link só, a página /play/, que manda o Android para a

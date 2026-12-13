@@ -91,7 +91,7 @@ class ShareTextsTest {
         val story = NameStory("chico-da-silva", "Homenageia o pintor Chico da Silva.", "Wikipédia", null)
         assertEquals(
             "🚉 Por que esse nome? Estação Chico da Silva\n\nHomenageia o pintor Chico da Silva.\n\n" +
-                "Fonte: Wikipédia\nNa página da estação: https://giovanildo.github.io/metro-ceara-horarios/estacoes/chico-da-silva/\n\n" +
+                "Fonte: Wikipédia\nNa página da estação: https://metrocearahorarios.com.br/estacoes/chico-da-silva/\n\n" +
                 ShareArrival.footer("nome"),
             ShareTexts.nameStory("Chico da Silva", story),
         )

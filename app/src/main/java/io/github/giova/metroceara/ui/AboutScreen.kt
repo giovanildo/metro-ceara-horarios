@@ -77,13 +77,13 @@ import androidx.compose.material3.Switch
 private const val REPO_URL = "https://github.com/giovanildo/metro-ceara-horarios"
 
 /** A política de privacidade: a Play Store exige o link também dentro do app. */
-private const val PRIVACY_URL = "https://giovanildo.github.io/metro-ceara-horarios/privacidade.html"
+private const val PRIVACY_URL = "https://metrocearahorarios.com.br/privacidade.html"
 
 /**
  * O link para divulgar: a versão lite (no navegador), porta de entrada que
  * abre na hora, sem os avisos de instalação; de lá a pessoa chega ao app.
  */
-private const val SITE_URL = "https://giovanildo.github.io/metro-ceara-horarios/app/"
+private const val SITE_URL = "https://metrocearahorarios.com.br/app/"
 
 /** Sobre o app: aviso de não oficial, fontes dos dados, licença e doação. */
 @OptIn(ExperimentalMaterial3Api::class)

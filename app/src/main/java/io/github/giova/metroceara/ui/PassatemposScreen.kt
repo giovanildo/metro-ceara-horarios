@@ -31,7 +31,7 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
-private const val SITE = "https://giovanildo.github.io/metro-ceara-horarios/"
+private const val SITE = "https://metrocearahorarios.com.br/"
 private const val BASE = SITE + "passatempos/"
 
 /**
