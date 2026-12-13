@@ -52,7 +52,7 @@ NINA = os.path.join(RAIZ, "tools", "site_nina.json")
 CHANGELOGS = os.path.join(RAIZ, "fastlane", "metadata", "android", "pt-BR", "changelogs")
 FOTOS_NO_TOPO = 4  # as outras fotos da estação ficam no fim da página e só carregam ao rolar
 RAW = "https://raw.githubusercontent.com/giovanildo/metro-ceara-horarios/dados/"
-SITE = "https://giovanildo.github.io/metro-ceara-horarios/"
+SITE = "https://metrocearahorarios.com.br/"
 FORTALEZA = timezone(timedelta(hours=-3))
 
 # Páginas fixas que continuam no sitemap (feitas à mão).
