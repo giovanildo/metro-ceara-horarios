@@ -788,10 +788,10 @@ function telaPersonalizar() {
   const m = agora().minutos;
   const linha = grade.linhas.find((l) => l.nome === "Linha Sul") ?? grade.linhas[0];
   const s = (id, destino) => ({ id, destino, naoPublicado: false });
-  const sul = s(0, "Maracanaú");
+  const sul = s(0, "Carlito Benevides");
   const c = {
     linha, estacao: "", minutos: m, aqui: "Você está aqui",
-    filas: [{ s: sul, p: { m: m + 5 }, fim: "", via: "Padre Cícero" }, { s: s(1, "Centro"), p: { m: m + 4 }, fim: "", via: "São Benedito" }],
+    filas: [{ s: sul, p: { m: m + 5 }, fim: "", via: "Padre Cícero" }, { s: s(1, "Chico da Silva"), p: { m: m + 4 }, fim: "", via: "São Benedito" }],
     // Sem viagem de exemplo: desde a 1.124 a tela inicial não mostra a última viagem.
     viagens: [],
   };

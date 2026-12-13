@@ -129,10 +129,6 @@ export const nomeOficial = (nome) => RENOMEADAS[(nome || "").trim()] ?? nome;
 /** O nome antigo de uma estação renomeada ("Jereissati"), ou undefined. */
 export const nomeAntigo = (nome) => ANTIGOS[(nome || "").replace(/\s+-\s+(AE|NE)$/i, "").trim()];
 
-// Nome do sentido como as placas da estação dizem (bloqueios da Parangaba), só na Linha Sul. O mesmo no app (DirectionNames.kt).
-const SENTIDOS = { "Linha Sul": { "Carlito Benevides": "Maracanaú", "Chico da Silva": "Centro" } };
-export const nomeSentido = (linha, destino) => SENTIDOS[(linha || "").trim()]?.[(destino || "").trim()] ?? destino;
-
 // ---------- a grade de um dia
 
 export class Grade {
@@ -151,7 +147,6 @@ export class Grade {
         linha.sentidos.push({ id: 1 - so.id, destino: this.estacoes[so.estacoes[0]]?.nome ?? "", estacoes: [...so.estacoes].reverse(),
           viagens: [], naoPublicado: true });
       }
-      for (const s of linha.sentidos) s.destino = nomeSentido(linha.nome, s.destino);
     }
     /** stopId -> [{ linha, sentido, pos }] */
     this.passagens = new Map();
