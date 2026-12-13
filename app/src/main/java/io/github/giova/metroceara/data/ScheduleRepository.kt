@@ -53,14 +53,13 @@ class ScheduleRepository(context: Context) {
 
     fun directions(routeId: String): List<Direction> = db.rawQuery(
         """
-        SELECT d.direction_id, d.headsign, r.name
-        FROM direction d
-        LEFT JOIN route r ON r.route_id = d.route_id
-        WHERE d.route_id = ?
-        ORDER BY d.direction_id
+        SELECT direction_id, headsign
+        FROM direction
+        WHERE route_id = ?
+        ORDER BY direction_id
         """.trimIndent(),
         arrayOf(routeId),
-    ).map { Direction(it.getInt(0), DirectionNames.shown(it.getString(2), it.getString(1))) }
+    ).map { Direction(it.getInt(0), it.getString(1)) }
 
     /**
      * Os sentidos em que dá para embarcar em [stopId]: o que termina ali só tem
@@ -72,7 +71,7 @@ class ScheduleRepository(context: Context) {
         val listed = directions(routeId)
         val missing = listed.singleOrNull()?.let { only ->
             stops(routeId, only.id).takeIf { it.size >= 2 && it.first().id != stopId }
-                ?.let { Direction(1 - only.id, DirectionNames.shown(route(routeId)?.name, it.first().name), published = false) }
+                ?.let { Direction(1 - only.id, it.first().name, published = false) }
         }
         // Pelo número do sentido: o 0 fica sempre à esquerda no trilho das abas.
         return (listed.filterNot { endsAt(stopId, routeId, it.id) } + listOfNotNull(missing)).ifEmpty { listed }
