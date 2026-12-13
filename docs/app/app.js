@@ -13,11 +13,11 @@ const PERTO_METROS = 3000; // a segunda estação mais perto aparece até esta d
 /** O texto de "Compartilhar o app": o link vem logo depois (o mesmo texto do app). */
 const TEXTO_DIVULGAR = "🚇 Quando passa o próximo metrô? O Metrô Ceará mostra os horários do metrô e do VLT de Fortaleza, do Cariri e de Sobral. Grátis, sem anúncios e sem cadastro. App não oficial.\n\nO link abre a Play Store no Android e o app no navegador no iPhone:";
 /** O link que vai com TEXTO_DIVULGAR: a /play/ escolhe pelo celular de quem recebe. */
-const LINK_DIVULGAR = "https://giovanildo.github.io/metro-ceara-horarios/play/?de=lite-passar";
+const LINK_DIVULGAR = "https://metrocearahorarios.com.br/play/?de=lite-passar";
 // O app completo está na Play Store desde 11/11/2026. Os convites passam pela página /play/
 // (23/11): aberta dentro do Instagram, a lite não consegue abrir play.google.com no Android;
 // a /play/ chama a loja por intent://. Endereço completo: o link também vai em mensagens.
-const PLAY_STORE = "https://giovanildo.github.io/metro-ceara-horarios/play/?de=lite";
+const PLAY_STORE = "https://metrocearahorarios.com.br/play/?de=lite";
 /**
  * O fim dos textos de compartilhar, o mesmo do app (ShareArrival.footer): um link só, a /play/,
  * que manda o Android para a loja e o iPhone para a lite (quem manda não sabe o celular de quem
@@ -26,7 +26,7 @@ const PLAY_STORE = "https://giovanildo.github.io/metro-ceara-horarios/play/?de=l
  */
 const rodapeLinks = (origem) => [
   "Metrô Ceará, horários do metrô e do VLT (Android e iPhone):",
-  `https://giovanildo.github.io/metro-ceara-horarios/play/?de=lite-${origem}`,
+  `https://metrocearahorarios.com.br/play/?de=lite-${origem}`,
 ].join("\n");
 const PIX = "giovanildos@gmail.com";
 const ANDROID = /Android/i.test(navigator.userAgent);
@@ -1957,7 +1957,7 @@ async function compartilharCartao(stopId) {
   if (!n) return;
   const nome = semSufixo(grade.nome(stopId)).replace(/\s*\(.*\)$/, "");
   const legenda = [`🚉 Por que esse nome? Estação ${nome}`, "", n.texto, "", `Fonte: ${n.fonte}`,
-    `Na página da estação: https://giovanildo.github.io/metro-ceara-horarios/estacoes/${slug}/`, "", rodapeLinks("nome")].join("\n");
+    `Na página da estação: https://metrocearahorarios.com.br/estacoes/${slug}/`, "", rodapeLinks("nome")].join("\n");
   try {
     const blob = await desenharCartao(nome, n.texto);
     const arquivo = blob && new File([blob], "por-que-esse-nome.png", { type: "image/png" });
