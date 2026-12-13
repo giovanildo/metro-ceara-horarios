@@ -8,7 +8,7 @@ caso, com a grade que vem no APK.
 
 ## Baixar
 
-**Página do app, para divulgar:** <https://giovanildo.github.io/metro-ceara-horarios/>
+**Página do app, para divulgar:** <https://metrocearahorarios.com.br/>
 — o guia das estações e linhas, com a apresentação do app (o que faz e como
 instalar, para quem não é programador); gera uma prévia bonita ao colar o link
 no WhatsApp.
@@ -494,8 +494,8 @@ mesma tela saindo dali.
 
   Metrô Ceará, horários do metrô e do VLT:
   Android: https://play.google.com/store/apps/details?id=io.github.giova.metroceara
-  iPhone: https://giovanildo.github.io/metro-ceara-horarios/app/
-  Site: https://giovanildo.github.io/metro-ceara-horarios/
+  iPhone: https://metrocearahorarios.com.br/app/
+  Site: https://metrocearahorarios.com.br/
   ```
   **Quais estações entram** (`ShareArrival.pick()`, por trecho): com 4 ou
   menos, todas; senão a primeira, depois uma a cada 4, e a de descida sempre.
@@ -1587,7 +1587,7 @@ qualquer celular"** (para quem tem iPhone ou não quer instalar: o que ela faz,
 que só o modo viagem é exclusivo do app, o endereço e os botões "Abrir a
 versão lite" e "Copiar link"), um botão **"Divulgar o app"** que
 abre o compartilhamento do Android (WhatsApp etc.) com uma mensagem pronta e o
-link da [versão lite](https://giovanildo.github.io/metro-ceara-horarios/app/),
+link da [versão lite](https://metrocearahorarios.com.br/app/),
 um **QR code** para outra pessoa abrir o app apontando a câmera para a tela
 (`res/drawable-nodpi/qr_passar.png`, sempre sobre fundo branco: Play Store no
 Android, lite no iPhone; ver [Boca a boca](#boca-a-boca-origem-nos-links-passar-o-app-e-convite-para-avaliar-1115)). **Não há
@@ -2425,7 +2425,7 @@ páginas —, então os horários chegam prontos:
 Para gerar localmente: `python3 tools/build_web_data.py /tmp/dados`.
 
 A versão web em si fica em [`docs/app/`](docs/app/) e é publicada pelo mesmo
-GitHub Pages da página do app, em `giovanildo.github.io/metro-ceara-horarios/app/`.
+GitHub Pages da página do app, em `metrocearahorarios.com.br/app/`.
 É HTML, CSS e JavaScript puros, sem framework nem etapa de build:
 
 - `dados.js` — download dos JSON (com a última cópia guardada no aparelho, para
@@ -2488,7 +2488,7 @@ HHMM` (barra de status limpa) e `shot nome`. Uso: `. tools/emulador/ui.sh`.
 ## Site e página de apresentação
 
 `docs/` é o site público (GitHub Pages, publicado a partir de
-`main`/`docs`): `giovanildo.github.io/metro-ceara-horarios`. Desde 07/11 é
+`main`/`docs`): `metrocearahorarios.com.br`. Desde 07/11 é
 também um **guia das estações e linhas**, o oposto da lite: a lite é enxuta e
 serve a quem está na plataforma; o site é "maximalista", para quem planeja ou
 chega pelo Google ("horário metrô Parangaba"). Tudo no mesmo endereço, que o
@@ -2555,7 +2555,7 @@ Google já conhece, em pastas próprias — a lite em `docs/app/` não é tocada
 - **Passagem para a Play Store** (`docs/play/`, feita à mão, `noindex`): o
   link da Play na bio do Instagram não abre no Android (o toque não faz nada,
   23/11; o navegador do Instagram não entrega `play.google.com` ao app da
-  loja). Use `giovanildo.github.io/metro-ceara-horarios/play/?de=instagram`:
+  loja). Use `metrocearahorarios.com.br/play/?de=instagram`:
   no Android a página chama a loja por `intent://` (com a loja na web como
   reserva) e mostra o botão "Abrir na Play Store"; no iPhone vai direto à lite; no
   computador, à loja na web, com "Tem iPhone? Use a versão lite" embaixo (desde
@@ -2711,13 +2711,25 @@ Google já conhece, em pastas próprias — a lite em `docs/app/` não é tocada
   (`python3 tools/site_previa.py`). O WhatsApp guarda a prévia antiga por um
   tempo; para ver a nova logo, mande o link com algo no fim (`?v=2`).
 - **Google Search Console** (desde 07/11): propriedade "Prefixo do URL"
-  `https://giovanildo.github.io/metro-ceara-horarios/`, verificada pelo arquivo
+  `https://giovanildo.github.io/metro-ceara-horarios/` (o endereço antigo;
+  o domínio novo precisa de propriedade própria), verificada pelo arquivo
   [`docs/googlee146230595bf6c09.html`](docs/googlee146230595bf6c09.html) —
   **não apague esse arquivo**: sem ele, o Google desfaz a verificação. O
   `sitemap.xml` foi enviado lá; o relatório Desempenho mostra por quais
   pesquisas as pessoas chegam às páginas.
 
-O endereço antigo, `giovanildo.github.io/metro-fortaleza-horarios/`, é servido
+**Domínio próprio (13/12/2026):** o site e a lite ficam em
+`metrocearahorarios.com.br`, registrado no registro.br (vence em 11/12/2027;
+renovar antes). O DNS é o do próprio Registro.br: quatro registros A e quatro
+AAAA para os IPs do GitHub Pages, `www` em CNAME para `giovanildo.github.io` e
+um TXT `_github-pages-challenge-giovanildo` que prova ao GitHub que o domínio é
+da conta (não apague). O arquivo [`docs/CNAME`](docs/CNAME) diz ao GitHub Pages
+qual domínio servir; o endereço `giovanildo.github.io/metro-ceara-horarios/`
+redireciona (301) para o mesmo caminho no domínio novo, então QR codes e links
+antigos continuam valendo. A lite no domínio novo é outra origem para o
+navegador: o que estava salvo nela (Casa, Trabalho, recentes) não vem junto.
+
+O endereço mais antigo, `giovanildo.github.io/metro-fortaleza-horarios/`, é servido
 pelo repositório [`metro-fortaleza-horarios`](https://github.com/giovanildo/metro-fortaleza-horarios),
 que só leva ao endereço novo: qualquer caminho (inclusive `/app/` e as âncoras)
 vai para o mesmo caminho aqui, e o service worker de quem instalou a versão
