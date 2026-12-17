@@ -234,6 +234,9 @@ def operacoes_das_noticias(out, manuais, saude):
                                if not d.startswith("_") and "link" in o}
         except (OSError, ValueError):
             automaticas = {}
+    # "_sobre" e "_fonte..." explicam o arquivo, não são datas: a lite compara as
+    # chaves com a data de hoje ("_" vem depois dos dígitos) e mostraria um aviso vazio.
+    manuais = {d: o for d, o in manuais.items() if not d.startswith("_")}
     return {**automaticas, **manuais}
 
 
