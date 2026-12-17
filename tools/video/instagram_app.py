@@ -28,7 +28,7 @@ os.makedirs(WORK, exist_ok=True)
 SITE = "metrocearahorarios.com.br"
 
 PLAY = "https://play.google.com/store/apps/details?id=io.github.giova.metroceara&referrer=utm_source%3Dinstagram"
-LITE = "https://metrocearahorarios.com.br/app/?utm_source=instagram"
+LITE = "https://metrocearahorarios.com.br/horarios/?utm_source=instagram"
 
 W, H = 1080, 1350
 WHITE = (255, 255, 255)

@@ -11,7 +11,7 @@ import java.text.Normalizer
 object ShareArrival {
 
     const val PLAY_STORE = "https://play.google.com/store/apps/details?id=io.github.giova.metroceara"
-    const val LITE = "https://metrocearahorarios.com.br/app/"
+    const val LITE = "https://metrocearahorarios.com.br/horarios/"
     const val SITE = "https://metrocearahorarios.com.br/"
 
     /** A página que escolhe pelo celular: Android → Play Store, iPhone → lite, computador → loja na web. */

@@ -29,11 +29,11 @@
 </head>
 <body>
 <main>
-  <img src="../app/icon-192.png" alt="">
+  <img src="../horarios/icon-192.png" alt="">
   <h1>Metrô Ceará</h1>
   <p>Horários do metrô e do VLT. Grátis, sem anúncios · app não oficial</p>
   <a class="botao" id="loja" href="https://play.google.com/store/apps/details?id=io.github.giova.metroceara">Abrir na Play Store</a>
-  <p id="iphone" hidden>No iPhone, use a <a class="link" href="../app/">versão lite</a>: abre no navegador, sem instalar.</p>
+  <p id="iphone" hidden>No iPhone, use a <a class="link" href="../horarios/">versão lite</a>: abre no navegador, sem instalar.</p>
 </main>
 <script>
   const PACOTE = "io.github.giova.metroceara";
@@ -52,8 +52,8 @@
     // o botão fica para quem voltar a esta página.
     document.getElementById("iphone").hidden = false;
     loja.textContent = "Abrir a versão lite";
-    loja.href = "../app/";
-    location.replace("../app/");
+    loja.href = "../horarios/";
+    location.replace("../horarios/");
   } else {
     // Computador (WhatsApp Web, por exemplo): a loja na web e, para quem tem iPhone, a lite.
     loja.href = web;

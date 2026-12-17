@@ -11,8 +11,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import frames as fr  # noqa: E402
 
 OUT = os.path.join(fr.ROOT, "divulgacao")
-URL = "https://metrocearahorarios.com.br/app/"
-LINHA1, LINHA2 = "metrocearahorarios.com.br", "/app"
+URL = "https://metrocearahorarios.com.br/horarios/"
+LINHA1, LINHA2 = "metrocearahorarios.com.br", "/horarios"
 PINK = (253, 236, 237)
 GRAY = (95, 95, 102)
 f = fr.font
@@ -83,7 +83,7 @@ def story_qr_link():
 
 
 def qr_simples():
-    """O QR sozinho, para a lite: em divulgacao/ e em docs/app/qr.png (o do Mais e do Sobre é tools/qr_passar.py)."""
+    """O QR sozinho, para a lite: em divulgacao/ e em docs/horarios/qr.png (o do Mais e do Sobre é tools/qr_passar.py)."""
     q = fr.qr_image(URL, 390)
     q.save(os.path.join(OUT, "qrcode.png"), optimize=True)
     q.save(os.path.join(fr.ROOT, "docs", "app", "qr.png"), optimize=True)

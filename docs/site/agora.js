@@ -1,7 +1,7 @@
 // "Próximas partidas" na página da estação do site. Usa o mesmo código e os mesmos
-// dados da lite (docs/app/dados.js, ramo "dados"): domingo sem operação, operação
+// dados da lite (docs/horarios/dados.js, ramo "dados"): domingo sem operação, operação
 // especial e linha parada seguem as mesmas regras.
-import { carregar, agora, hora, falta, proximas, minutosAte, linhaParada, somarDias, voltaDaSegunda } from "../app/dados.js";
+import { carregar, agora, hora, falta, proximas, minutosAte, linhaParada, somarDias, voltaDaSegunda } from "../horarios/dados.js";
 
 const quadro = document.querySelector(".agora");
 const lista = quadro?.querySelector(".agora-lista");
@@ -76,7 +76,7 @@ async function iniciar() {
   try {
     dados = await carregar();
   } catch {
-    lista.innerHTML = `<p class="dica">Não deu para baixar os horários agora. Tente a <a href="../../app/">versão lite</a>.</p>`;
+    lista.innerHTML = `<p class="dica">Não deu para baixar os horários agora. Tente a <a href="../../horarios/">versão lite</a>.</p>`;
     return;
   }
   desenhar();

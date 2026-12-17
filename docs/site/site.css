@@ -1,5 +1,5 @@
 /* Site (guia das estações e linhas), gerado por tools/site.py. A lite tem o
-   próprio estilo (docs/app/app.css); este é o "maximalista": cara de guia de cidade. */
+   próprio estilo (docs/horarios/app.css); este é o "maximalista": cara de guia de cidade. */
 :root {
   --fundo: #fbf8f4; --papel: #ffffff; --texto: #1b1a1f; --suave: #5d5965; --linha: #e7e1da;
   --destaque: #CE0F2E; --sombra: 0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(40,20,10,.07);

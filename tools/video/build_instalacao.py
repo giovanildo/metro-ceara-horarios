@@ -22,7 +22,7 @@ OUT = S + "/instalacao"
 os.makedirs(OUT, exist_ok=True)
 FINAL = os.path.join(fr.ROOT, "divulgacao", "metro-ceara-como-instalar.mp4")
 SITE = os.path.join(fr.ROOT, "docs", "video", "como-instalar-android")
-LITE = "metrocearahorarios.com.br/app"
+LITE = "metrocearahorarios.com.br/horarios"
 SPEED = 1.3
 
 fr.PH_W = round(1080 * fr.PH_H / 2400 / 2) * 2

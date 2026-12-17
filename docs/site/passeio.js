@@ -2,9 +2,9 @@
 // A faixa do passeio pelo site: só aparece para quem tocou numa parada da página
 // "Passeio pelo site" (fica guardado só neste aparelho). Mostra em que parada a
 // pessoa está, leva à próxima e o ✕ encerra. Carregada pelas páginas do site, pela
-// lite (docs/app/) e pelos passatempos.
+// lite (docs/horarios/) e pelos passatempos.
 (() => {
-  const PARADAS = [["app/", "Horários agora"], ["linhas/", "As linhas"], ["nomes-das-estacoes/", "Por que esses nomes?"], ["fortaleza-de-metro/", "Fortaleza de metrô"], ["literatura/", "Na literatura e nas artes"], ["passatempos/", "Passatempos"], ["conheca-o-app/", "Conheça o app"], ["historia/", "História do app"]];
+  const PARADAS = [["horarios/", "Horários agora"], ["linhas/", "As linhas"], ["nomes-das-estacoes/", "Por que esses nomes?"], ["fortaleza-de-metro/", "Fortaleza de metrô"], ["literatura/", "Na literatura e nas artes"], ["passatempos/", "Passatempos"], ["conheca-o-app/", "Conheça o app"], ["historia/", "História do app"]];
   const CHAVE = "passeio";
   const script = document.currentScript;
   if (!script) return;

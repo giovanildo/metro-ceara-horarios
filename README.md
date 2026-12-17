@@ -491,7 +491,7 @@ mesma tela saindo dali.
 
   Metrô Ceará, horários do metrô e do VLT:
   Android: https://play.google.com/store/apps/details?id=io.github.giova.metroceara
-  iPhone: https://metrocearahorarios.com.br/app/
+  iPhone: https://metrocearahorarios.com.br/horarios/
   Site: https://metrocearahorarios.com.br/
   ```
   **Quais estações entram** (`ShareArrival.pick()`, por trecho): com 4 ou
@@ -604,7 +604,7 @@ botão **"Ir daqui para outra estação"** na estação abrem a tela **Sua viage
 (`#/viagem`): "De" (a estação mais perto, com localização, ou a última usada),
 "Para" com a busca sem acento e a lista por linha, e o mesmo resultado (Sair
 agora / Escolher horário, um cartão por horário, ⇅ Inverter ida e volta), calculado por
-[`docs/app/roteiro.js`](docs/app/roteiro.js) com a mesma regra. "Como você se
+[`docs/horarios/roteiro.js`](docs/horarios/roteiro.js) com a mesma regra. "Como você se
 desloca" fica nessa tela e o navegador lembra. Na lite não há modo viagem: no
 lugar do botão, o **lembrete na agenda** e o convite para o app completo. O
 **Hoje / Amanhã** segue a mesma regra do app; em Amanhã, já aparece "Sair às 07:00",
@@ -617,7 +617,7 @@ localização, a tela inicial não sabe de onde a pessoa sai e os atalhos mostra
 só a estação; com ela, a chegada ou "você está aqui". Na lista do **Para**,
 "Seus lugares" no topo, como no app. Os **lugares** (busca e "Perto desta
 estação") também, pelo mesmo `regras.json`
-([`docs/app/lugares.js`](docs/app/lugares.js)).
+([`docs/horarios/lugares.js`](docs/horarios/lugares.js)).
 
 ### Widget na tela inicial
 
@@ -1075,8 +1075,8 @@ das de bike (`dias_uteis`, `sabado`, `domingo`), as `medidas` da segunda linha e
 a fonte `volumes`. O app lê com `VolumeRule` e decide com `volumeBoarding`, em
 [`BikeBoarding.kt`](app/src/main/java/io/github/giova/metroceara/data/BikeBoarding.kt)
 (testes em `VolumeBoardingTest`), e mostra com `VolumeBoardingNotice`. Na lite,
-o mesmo trabalho é feito por `janelasVolumes` ([`docs/app/dados.js`](docs/app/dados.js))
-e `avisoVolumes` ([`docs/app/app.js`](docs/app/app.js)). O tema "O que pode levar"
+o mesmo trabalho é feito por `janelasVolumes` ([`docs/horarios/dados.js`](docs/horarios/dados.js))
+e `avisoVolumes` ([`docs/horarios/app.js`](docs/horarios/app.js)). O tema "O que pode levar"
 também ganhou o horário.
 
 ### Estação renomeada: Jereissati → Francisco Alves Marinho
@@ -1085,7 +1085,7 @@ A Lei estadual 19.272, de 05/06/2025, deu à estação Jereissati (Linha Sul,
 Maracanaú) o nome de **Francisco Alves Marinho**, agente da estação
 ferroviária de Maracanaú. O GTFS do Metrofor ainda traz "Jereissati". O app
 ([`StationNames.kt`](app/src/main/java/io/github/giova/metroceara/data/StationNames.kt)),
-a lite (`RENOMEADAS` em [`docs/app/dados.js`](docs/app/dados.js)) e o site
+a lite (`RENOMEADAS` em [`docs/horarios/dados.js`](docs/horarios/dados.js)) e o site
 (`NOMES`/`ANTIGOS` em `tools/site.py`) mostram o nome novo e a busca acha
 pelos dois. No app e na lite, desde a 1.108, o nome aparece como
 "Francisco Alves Marinho (Jereissati)", como as pessoas ainda conhecem a
@@ -1422,7 +1422,7 @@ Quatro coisas para o app crescer pelo uso, sem anúncio:
   `/play/?de=qr-app` (app) ou `?de=qr-lite` (lite): no Android abre a Play
   Store, no iPhone vai direto para a lite. O Sobre (app e lite) mostra o mesmo
   QR. Imagens geradas por `python3 tools/qr_passar.py`
-  (`res/drawable-nodpi/qr_passar.png` e `docs/app/qr-passar.png`).
+  (`res/drawable-nodpi/qr_passar.png` e `docs/horarios/qr-passar.png`).
 - **Convite para avaliar** (só app): na tela de chegada do modo viagem, da 3ª
   viagem que chegou ao destino em diante (simulada não conta), um cartão
   "Ajude o app a chegar a mais gente" com **Avaliar na Play Store** e **Agora
@@ -1516,7 +1516,7 @@ sem VLT no meio do dia (Moura Brasil 09:15 → 11:45; Caucaia de 1h30 a 1h45).
 Com 1h30, entram a Oeste e o VLT do Cariri no meio do dia; Sobral (63 min) não.
 O cálculo é `longGaps`/`formatGap` em `data/Clock.kt` (teste em `LongGapTest`);
 o limite é o ajuste `longGapMinutes`. A lite faz o mesmo (`esperasLongas` e
-`ESPERA_LONGA` = 90 em `docs/app/dados.js`, limite fixo). Por enquanto, só na
+`ESPERA_LONGA` = 90 em `docs/horarios/dados.js`, limite fixo). Por enquanto, só na
 tela da estação: não na tela inicial, no widget nem em Sua viagem.
 
 **Avisar a hora de sair:** em qualquer estação, **tocar num horário** que ainda
@@ -1584,7 +1584,7 @@ qualquer celular"** (para quem tem iPhone ou não quer instalar: o que ela faz,
 que só o modo viagem é exclusivo do app, o endereço e os botões "Abrir a
 versão lite" e "Copiar link"), um botão **"Divulgar o app"** que
 abre o compartilhamento do Android (WhatsApp etc.) com uma mensagem pronta e o
-link da [versão lite](https://metrocearahorarios.com.br/app/),
+link da [versão lite](https://metrocearahorarios.com.br/horarios/),
 um **QR code** para outra pessoa abrir o app apontando a câmera para a tela
 (`res/drawable-nodpi/qr_passar.png`, sempre sobre fundo branco: Play Store no
 Android, lite no iPhone; ver [Boca a boca](#boca-a-boca-origem-nos-links-passar-o-app-e-convite-para-avaliar-1115)). **Não há
@@ -1761,8 +1761,8 @@ Detalhes que valem saber:
   publicação anterior), então o app não faz nenhuma conexão nova e nunca vai
   direto ao site do Metrofor. O app usa `Regras.recentNews` (testes em
   `RecentNewsTest`), `MetroforNewsList` e `AppSettings.allNews`. A lite usa
-  `noticiasRecentes` ([`docs/app/dados.js`](docs/app/dados.js)) e
-  `noticiasMetrofor`/`telaNoticias` ([`docs/app/app.js`](docs/app/app.js)).
+  `noticiasRecentes` ([`docs/horarios/dados.js`](docs/horarios/dados.js)) e
+  `noticiasMetrofor`/`telaNoticias` ([`docs/horarios/app.js`](docs/horarios/app.js)).
 - **Sem mais partidas hoje**, além da frase, aparece o último horário de hoje e
   o primeiro do próximo dia com metrô — amanhã, ou a segunda quando amanhã é
   domingo: "Último de hoje: 17:12 · primeiro de segunda: 05:44 (domingo, só em
@@ -2421,8 +2421,8 @@ páginas —, então os horários chegam prontos:
 
 Para gerar localmente: `python3 tools/build_web_data.py /tmp/dados`.
 
-A versão web em si fica em [`docs/app/`](docs/app/) e é publicada pelo mesmo
-GitHub Pages da página do app, em `metrocearahorarios.com.br/app/`.
+A versão web em si fica em [`docs/horarios/`](docs/horarios/) e é publicada pelo mesmo
+GitHub Pages da página do app, em `metrocearahorarios.com.br/horarios/`.
 É HTML, CSS e JavaScript puros, sem framework nem etapa de build:
 
 - `dados.js` — download dos JSON (com a última cópia guardada no aparelho, para
@@ -2473,7 +2473,7 @@ A página do app (`docs/index.html`) aponta para a versão lite no topo ("Tem
 iPhone ou não quer instalar?") e ensina a pô-la na tela inicial do iPhone.
 
 Para testar localmente: `python3 -m http.server -d docs 8000` e abrir
-`http://localhost:8000/app/` (no emulador, `adb reverse tcp:8000 tcp:8000`).
+`http://localhost:8000/horarios/` (no emulador, `adb reverse tcp:8000 tcp:8000`).
 
 ## Emulador
 
@@ -2489,7 +2489,7 @@ HHMM` (barra de status limpa) e `shot nome`. Uso: `. tools/emulador/ui.sh`.
 também um **guia das estações e linhas**, o oposto da lite: a lite é enxuta e
 serve a quem está na plataforma; o site é "maximalista", para quem planeja ou
 chega pelo Google ("horário metrô Parangaba"). Tudo no mesmo endereço, que o
-Google já conhece, em pastas próprias — a lite em `docs/app/` não é tocada.
+Google já conhece, em pastas próprias — a lite em `docs/horarios/` não é tocada.
 
 - **Página principal** (`docs/index.html`, feita à mão): busca de estação,
   mapa de Fortaleza desenhado pelas posições reais das estações (cada ponto
@@ -2526,7 +2526,7 @@ Google já conhece, em pastas próprias — a lite em `docs/app/` não é tocada
   o [`docs/site/passeio.js`](docs/site/passeio.js), **gerado** pelo `site.py`
   a partir do `PASSEIO` (não edite à mão); a parada fica no `localStorage` do
   aparelho. Ele vai no rodapé de todas as páginas geradas e, à mão, na
-  principal, nos passatempos e na lite (`docs/app/index.html`).
+  principal, nos passatempos e na lite (`docs/horarios/index.html`).
 - **[Conheça o app](docs/conheca-o-app/index.html)** (desde 24/11): os mesmos
   recursos do tour do app (`RECURSOS_APP` no `site.py`), cada um dizendo se é
   "Só no Android" ou "Android e versão lite", com as telas de `docs/img/`.
@@ -2558,7 +2558,7 @@ Google já conhece, em pastas próprias — a lite em `docs/app/` não é tocada
   computador, à loja na web, com "Tem iPhone? Use a versão lite" embaixo (desde
   03/12, para quem abre a mensagem no WhatsApp Web). `?de=` vira `utm_source` no referrer da loja.
   Testado na bio em 23/11: abre a Play Store. Desde então os convites da lite
-  (`PLAY_STORE` em `docs/app/app.js`, `?de=lite`, também na mensagem de
+  (`PLAY_STORE` em `docs/horarios/app.js`, `?de=lite`, também na mensagem de
   compartilhar) e o botão `#baixar` da página principal (`?de=site`) passam
   por ela; o `downloadUrl` dos dados estruturados segue com a loja direto.
 - **[Perguntas frequentes](docs/perguntas-frequentes/index.html)**: 10 dúvidas
@@ -2591,7 +2591,7 @@ Google já conhece, em pastas próprias — a lite em `docs/app/` não é tocada
   fixo vai escrito no HTML; as próximas partidas e os avisos cada página busca
   no navegador ([`docs/site/agora.js`](docs/site/agora.js) e
   [`docs/site/inicio.js`](docs/site/inicio.js)) com o **mesmo código da lite**
-  (`docs/app/dados.js`) — mudou esse arquivo, confira o site também. Na página
+  (`docs/horarios/dados.js`) — mudou esse arquivo, confira o site também. Na página
   principal, o gerador só troca os trechos `<!--gerado:nome-->…<!--/gerado:nome-->`
   (mapas, lista da busca, número de estações e linhas). Também reescreve o
   `sitemap.xml`. A tarefa [`site.yml`](.github/workflows/site.yml) roda sozinha
@@ -2747,7 +2747,7 @@ versão lite; o QR (desde a 1.115) passa pela `/play/`: Play Store no Android, l
 baixar o app completo ("No app completo, o celular avisa a hora de descer. Baixe
 na Play Store ›" no Android, com ✕ para fechar; "Tem Android? Baixe o app
 completo na Play Store ›" nos outros aparelhos, sem ✕) e abre a página da loja
-(`PLAY_STORE` em `docs/app/app.js`; a dica de Sua viagem, o Mais e o texto de
+(`PLAY_STORE` em `docs/horarios/app.js`; a dica de Sua viagem, o Mais e o texto de
 compartilhar também levam a ela). Tem
 as marcações que o Google e as redes sociais leem (título, descrição, Open
 Graph com `img/previa.png` de 1200×630 para a prévia do link no WhatsApp,

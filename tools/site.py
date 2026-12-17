@@ -7,7 +7,7 @@ Uso:
     python3 tools/site.py               # baixa a grade do ramo dados (raw.githubusercontent)
     python3 tools/site.py PASTA         # usa indice.json e horarios-*.json de uma pasta local
 
-Gera (e só mexe nestes caminhos; a lite em docs/app/ fica intocada):
+Gera (e só mexe nestes caminhos; a lite em docs/horarios/ fica intocada):
     docs/estacoes/index.html            todas as estações, por cidade e linha
     docs/estacoes/<estacao>/index.html  uma página por estação
     docs/linhas/index.html              todas as linhas
@@ -56,7 +56,7 @@ SITE = "https://metrocearahorarios.com.br/"
 FORTALEZA = timezone(timedelta(hours=-3))
 
 # Páginas fixas que continuam no sitemap (feitas à mão).
-FIXAS = ["", "app/", "privacidade.html"]
+FIXAS = ["", "horarios/", "privacidade.html"]
 
 # Nomes como o GTFS escreve -> como a placa da estação escreve.
 NOMES = {
@@ -345,7 +345,7 @@ CABECA = """<!doctype html>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <nav class="topo"><div class="largura">
   <a class="marca" href="{raiz}"><img src="{raiz}img/icon.png" alt="" width="32" height="32"><span class="marca-nome">Metrô Ceará</span></a>
-  <span class="menu"><a href="{raiz}estacoes/">Estações</a><a href="{raiz}linhas/">Linhas</a><a class="opcional" href="{raiz}perguntas-frequentes/">Dúvidas</a><a class="opcional" href="{raiz}fortaleza-de-metro/">Fortaleza de metrô</a><a class="opcional" href="{raiz}literatura/">Literatura e artes</a><a class="duas-linhas" href="{raiz}mulheres/#vagao">Vagão Feminino</a><a href="{raiz}mulheres/#nina">Nina</a><a class="abrir" href="{raiz}app/">Horários<span class="so-largo"> agora</span></a></span>
+  <span class="menu"><a href="{raiz}estacoes/">Estações</a><a href="{raiz}linhas/">Linhas</a><a class="opcional" href="{raiz}perguntas-frequentes/">Dúvidas</a><a class="opcional" href="{raiz}fortaleza-de-metro/">Fortaleza de metrô</a><a class="opcional" href="{raiz}literatura/">Literatura e artes</a><a class="duas-linhas" href="{raiz}mulheres/#vagao">Vagão Feminino</a><a href="{raiz}mulheres/#nina">Nina</a><a class="abrir" href="{raiz}horarios/">Horários<span class="so-largo"> agora</span></a></span>
 </div></nav>
 """
 
@@ -423,7 +423,7 @@ def pagina_estacao(d, grupo):
     if info.get("endereco"):
         h.append(f'<p class="endereco">📍 {esc(info["endereco"])}</p>')
     lat, lon = grupo["posicao"]
-    h.append(f'<p class="acoes"><a class="botao claro" href="{raiz}app/#/estacao/{linhas[0]["id"]}/{grupo["linhas"][0][1]}">Abrir na versão lite</a>'
+    h.append(f'<p class="acoes"><a class="botao claro" href="{raiz}horarios/#/estacao/{linhas[0]["id"]}/{grupo["linhas"][0][1]}">Abrir na versão lite</a>'
              f'<a class="botao vazado" href="https://www.google.com/maps/dir/?api=1&amp;destination={lat},{lon}" target="_blank" rel="noopener">Como chegar ›</a></p>')
     h.append("</div></header>")
     h.append('<main id="conteudo" class="largura">')
@@ -436,7 +436,7 @@ def pagina_estacao(d, grupo):
                         "sentidos": [{"id": s["id"], "destino": nome_estacao(s["destino"])} for s in sentidos]})
     h.append(f'<section class="agora" data-paradas="{esc(json.dumps(paradas, ensure_ascii=False))}">'
              '<h2>Próximas partidas</h2><div class="agora-lista"><p class="dica">Carregando os horários de hoje…</p></div>'
-             f'<noscript><p>Veja as próximas partidas na <a href="{raiz}app/">versão lite</a>.</p></noscript></section>')
+             f'<noscript><p>Veja as próximas partidas na <a href="{raiz}horarios/">versão lite</a>.</p></noscript></section>')
 
     if info.get("aviso"):
         h.append(f'<p class="aviso">⚠️ {esc(info["aviso"])}</p>')
@@ -463,7 +463,7 @@ def pagina_estacao(d, grupo):
                      f'<h3>Sentido {esc(nome_estacao(s["destino"]))}</h3>'
                      f'<table class="horarios"><thead><tr><th></th><th>Primeiro</th><th>Último</th></tr></thead><tbody>{"".join(linhas_tab)}</tbody></table>'
                      + (f'<p class="dica">Nos dias úteis, passa {esc(iv)}.</p>' if iv else "")
-                     + f'<p class="dica"><a href="{raiz}app/#/estacao/{linha["id"]}/{stop}/{s["id"]}">Ver todos os horários ›</a></p></article>')
+                     + f'<p class="dica"><a href="{raiz}horarios/#/estacao/{linha["id"]}/{stop}/{s["id"]}">Ver todos os horários ›</a></p></article>')
     h.append("</div>")
     h.append('<p class="dica">Em feriado, eleição, ENEM e eventos o Metrofor costuma mudar o horário: as próximas partidas acima já '
              'mostram o aviso quando há operação especial anunciada.</p></section>')
@@ -492,7 +492,7 @@ def pagina_estacao(d, grupo):
         h.append(f"<li>{selo(d, linha, raiz, False)} {esc(p) if p else 'veja no site do Metrofor'}</li>")
     h.append("</ul>")
     h.append(texto_integracoes(d, grupo, raiz))
-    h.append(f'<p class="dica"><a href="{raiz}app/#/passagem">Meia passagem, gratuidades e como pagar ›</a></p></section>')
+    h.append(f'<p class="dica"><a href="{raiz}horarios/#/passagem">Meia passagem, gratuidades e como pagar ›</a></p></section>')
     h.append(visto_em_campo(grupo["slug"], raiz))
 
     # Acessibilidade
@@ -908,7 +908,7 @@ def pagina_turismo(d):
          '<p class="sobretitulo">Guia para quem visita</p><h1>Fortaleza de metrô</h1>',
          '<p class="endereco">Do aeroporto à praia, do Centro histórico à lagoa de Iracema: o que dá para conhecer de metrô e VLT, '
          'quanto custa, quando ir e onde os trilhos não chegam.</p>',
-         f'<p class="acoes"><a class="botao claro" href="#roteiros">Ver os roteiros</a><a class="botao vazado" href="{raiz}app/">Horários agora ›</a></p>',
+         f'<p class="acoes"><a class="botao claro" href="#roteiros">Ver os roteiros</a><a class="botao vazado" href="{raiz}horarios/">Horários agora ›</a></p>',
          '</div></header><main id="conteudo" class="largura">']
     h.append('<section><h2>Antes de sair</h2><div class="tur-cards">'
              '<div class="tur-card tur-alerta"><div class="tur-ico">📅</div><h3>Domingo não tem metrô</h3><p>Metrô e VLT rodam de segunda a sábado. '
@@ -993,7 +993,7 @@ def pagina_roteiro(d, r):
     if partida:
         g, l = por_slug[partida["estacao"]], linha_por_nome(d, partida["linha"])
         stop = next(s for ln, s in g["linhas"] if ln["id"] == l["id"])
-        botao = (f'<p class="acoes"><a class="botao" href="{raiz}app/#/estacao/{l["id"]}/{stop}">Próxima partida agora ›</a>'
+        botao = (f'<p class="acoes"><a class="botao" href="{raiz}horarios/#/estacao/{l["id"]}/{stop}">Próxima partida agora ›</a>'
                  f'<a class="botao vazado-escuro" href="{raiz}estacoes/{g["slug"]}/">Estação {esc(g["nome"])} ›</a></p>')
     h.append(f'<section><h2>Passo a passo</h2><ol class="tur-passos">{"".join(passos)}</ol>{botao}</section>')
     if r.get("leste"):
@@ -1185,7 +1185,7 @@ def pagina_literatura(d):
 # As paradas do passeio, em ordem. Daqui saem a página do passeio e o docs/site/passeio.js
 # (a faixa "3 de 8" que aparece no topo de cada página para quem começou o passeio).
 PASSEIO = [
-    ("app/", "Horários agora", "o próximo metrô ou VLT de qualquer estação, sem instalar nada"),
+    ("horarios/", "Horários agora", "o próximo metrô ou VLT de qualquer estação, sem instalar nada"),
     ("linhas/", "As linhas", "Sul, Oeste, Nordeste, VLT Aeroporto, Cariri e Sobral"),
     ("nomes-das-estacoes/", "Por que esses nomes?", "quem dá nome a cada estação"),
     ("fortaleza-de-metro/", "Fortaleza de metrô", "onde o metrô chega (e onde não chega)"),
@@ -1199,7 +1199,7 @@ PASSEIO_JS = """// Gerado por tools/site.py (PASSEIO): não edite à mão.
 // A faixa do passeio pelo site: só aparece para quem tocou numa parada da página
 // "Passeio pelo site" (fica guardado só neste aparelho). Mostra em que parada a
 // pessoa está, leva à próxima e o ✕ encerra. Carregada pelas páginas do site, pela
-// lite (docs/app/) e pelos passatempos.
+// lite (docs/horarios/) e pelos passatempos.
 (() => {
   const PARADAS = __PARADAS__;
   const CHAVE = "passeio";
@@ -1338,7 +1338,7 @@ def pagina_conheca_app(d):
     h.append("</section>")
     h.append(f'<aside class="chamada"><div><h2>Experimente agora</h2><p>A <strong>versão lite</strong> abre no navegador, em qualquer celular '
              f'(iPhone também). O <strong>app para Android</strong> tem tudo, com o modo viagem (experimental) e o widget.</p></div>'
-             f'<p class="acoes"><a class="botao" href="{raiz}app/">▶ Abrir a versão lite</a>'
+             f'<p class="acoes"><a class="botao" href="{raiz}horarios/">▶ Abrir a versão lite</a>'
              f'<a class="botao vazado-escuro" href="{raiz}play/?de=conheca-o-app">App para Android</a></p></aside>')
     h.append("</main>")
     return pagina(d, caminho="conheca-o-app/", titulo="Conheça o app Metrô Ceará: o que ele faz além do horário",
@@ -1420,7 +1420,7 @@ def pagina_nina(d):
     h.append('<section id="nina"><h2>💜 Super NINA</h2>'
              f'<p class="acoes"><a class="botao" href="https://wa.me/{esc(whats)}" target="_blank" rel="noopener">💬 Abrir a Super NINA no WhatsApp</a></p>')
     h.append(varios_com_fonte(n, ni["o_que_e"] + [ni["tambem_por"]]))
-    h.append(f'<p>No <a href="{raiz}conheca-o-app/">app Metrô Ceará</a> e na <a href="{raiz}app/">versão lite</a>, o item <strong>Nina</strong> '
+    h.append(f'<p>No <a href="{raiz}conheca-o-app/">app Metrô Ceará</a> e na <a href="{raiz}horarios/">versão lite</a>, o item <strong>Nina</strong> '
              '(na barra de baixo e no Mais) abre direto essa conversa no WhatsApp. Aparece só o nome, para ser discreto para quem olha a tela, '
              'e só para quem está perto das linhas de Fortaleza e região. O app não vê nem guarda nada do que você escreve lá: a conversa é com a Super NINA.</p>')
     h.append("</section>")
@@ -1541,7 +1541,7 @@ def surpresas(d):
 def chamada_app(raiz):
     return (f'<aside class="chamada"><div><h2>Leve no bolso</h2><p>Na <strong>versão lite</strong>, a próxima partida da estação mais perto, '
             f'em qualquer celular, sem instalar. No <strong>app para Android</strong>, o modo viagem (experimental) avisa antes da sua estação.</p></div>'
-            f'<p class="acoes"><a class="botao" href="{raiz}app/">Abrir a versão lite</a><a class="botao vazado-escuro" href="{raiz}#baixar">App para Android</a></p></aside>')
+            f'<p class="acoes"><a class="botao" href="{raiz}horarios/">Abrir a versão lite</a><a class="botao vazado-escuro" href="{raiz}#baixar">App para Android</a></p></aside>')
 
 
 # ---------- página da linha
@@ -1758,7 +1758,7 @@ def resposta_passagem(d, raiz):
         h.append("</ul>")
     if "Gratuidade" in temas:
         h.append(f"<p><strong>Quem não paga:</strong> {esc(temas['Gratuidade']['resumo'])}</p>")
-    h.append(f'<p><a href="{raiz}app/#/passagem">Onde tirar o cartão, o que levar e as outras regras ›</a></p>')
+    h.append(f'<p><a href="{raiz}horarios/#/passagem">Onde tirar o cartão, o que levar e as outras regras ›</a></p>')
     return "".join(h)
 
 
@@ -1816,12 +1816,12 @@ def pagina_faq(d):
          "<p><strong>Feriado: costuma ter operação especial, com horário menor.</strong> Nos feriados de 2026, as linhas Sul, Nordeste e Oeste "
          "começaram por volta das 5h30 e foram até o início da noite. Na maioria deles, os VLTs de Sobral e do Cariri não circularam. "
          "O horário muda de um feriado para outro.</p>"
-         f'<p>A <a href="{raiz}app/">versão lite</a> e o app mostram o aviso assim que o Metrofor anuncia.</p>',
+         f'<p>A <a href="{raiz}horarios/">versão lite</a> e o app mostram o aviso assim que o Metrofor anuncia.</p>',
          ["operacoes"]),
         ("horarios", "A que horas começam e terminam o metrô e o VLT?",
          "<p>Da primeira à última partida de cada linha, saindo das pontas:</p>" + tabela_horarios_linhas(d, raiz)
          + f'<p>Na sua estação o horário é outro. Veja em <a href="{raiz}estacoes/">Estações</a> ou nas '
-         f'<a href="{raiz}app/">próximas partidas de agora</a>.</p>'
+         f'<a href="{raiz}horarios/">próximas partidas de agora</a>.</p>'
          + aviso_sabado,
          []),
         ("passagem", "Quanto custa a passagem? Como funciona a meia?", resposta_passagem(d, raiz), ["passagem", "guia_passagem"]),
@@ -1852,7 +1852,7 @@ def pagina_faq(d):
          "Por isso os horários são baixados de novo todo dia.</p>",
          []),
         ("instalar", "Precisa instalar? Funciona sem internet e no iPhone?",
-         f'<p>Para ver os horários, não precisa instalar nada. A <a href="{raiz}app/">versão lite</a> abre no navegador de qualquer celular, '
+         f'<p>Para ver os horários, não precisa instalar nada. A <a href="{raiz}horarios/">versão lite</a> abre no navegador de qualquer celular, '
          "iPhone também, e pode ficar com um ícone na tela inicial. Depois de aberta uma vez, ela funciona sem internet, com os últimos horários guardados.</p>"
          f'<p>O <a href="{raiz}#baixar">app para Android</a> acrescenta o modo viagem (experimental), que avisa antes da sua estação mesmo com a tela desligada. '
          "Ele é grátis e está na Play Store.</p>"

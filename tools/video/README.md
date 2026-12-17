@@ -130,10 +130,10 @@ VIDEO_WORK=/tmp/metro-video python3 tools/video/build_iphone.py
 As telas vêm do emulador Android, com o sistema em pt-BR
 (`adb root; adb shell setprop persist.sys.locale pt-BR; adb shell setprop ctl.restart zygote`):
 
-- **Versão web:** abrir `metrocearahorarios.com.br/app/`
+- **Versão web:** abrir `metrocearahorarios.com.br/horarios/`
   no Chrome (ou, para mostrar mudanças ainda não publicadas,
   `python3 -m http.server 8000 -d docs` + `adb reverse tcp:8000 tcp:8000` e
-  `http://localhost:8000/app/`, que conta como site seguro para a localização) e salvar `adb exec-out screencap -p` em
+  `http://localhost:8000/horarios/`, que conta como site seguro para a localização) e salvar `adb exec-out screencap -p` em
   `$VIDEO_WORK/ios/raw_inicio.png` (antes da localização) e
   `raw_estacoes.png` (depois, com `adb emu geo fix -38.5363 -3.7330`).
 - **Capturas da loja** (`tools/play/imagens/tela-*.png`, refeitas na 1.58):

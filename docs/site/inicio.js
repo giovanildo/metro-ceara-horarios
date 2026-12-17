@@ -1,6 +1,6 @@
 // Página principal: a busca de estação e os avisos do Metrofor dos próximos dias
-// (os mesmos da lite: docs/app/dados.js, regras.json "operacoes").
-import { carregar } from "../app/dados.js";
+// (os mesmos da lite: docs/horarios/dados.js, regras.json "operacoes").
+import { carregar } from "../horarios/dados.js";
 
 const semAcento = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

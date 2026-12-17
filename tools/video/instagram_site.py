@@ -37,7 +37,7 @@ PAGINAS = [
     ("turismo", "fortaleza-de-metro/", 6000),
     ("literatura", "literatura/", 6000),
     ("leste", "linhas/linha-leste/", 5000),
-    ("lite", "app/", 915),
+    ("lite", "horarios/", 915),
 ]
 
 INJ = ('<script>(()=>{const R=Date,off=new R("%s")-R.now();'
@@ -66,7 +66,7 @@ class Pagina(http.server.SimpleHTTPRequestHandler):
         if os.path.isdir(p):
             p = os.path.join(p, "index.html")
         if p.endswith(".html") and os.path.exists(p):
-            extra = INJ_LITE if "/app/" in p.replace(os.sep, "/") else b""
+            extra = INJ_LITE if "/horarios/" in p.replace(os.sep, "/") else b""
             b = open(p, "rb").read().replace(b"<head>", b"<head>" + INJ + extra, 1)
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -116,7 +116,7 @@ def final_site(name, n, total):
 from PIL import Image, ImageDraw  # noqa: E402
 
 PLAY_TXT = "Google Play · Android 7 ou mais novo"
-LITE_URL = "metrocearahorarios.com.br/app"
+LITE_URL = "metrocearahorarios.com.br/horarios"
 
 
 def plataforma(name, title, publico, piece, itens, onde, n, total, tema=ig.AZUL):

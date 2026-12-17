@@ -83,7 +83,7 @@ private const val PRIVACY_URL = "https://metrocearahorarios.com.br/privacidade.h
  * O link para divulgar: a versão lite (no navegador), porta de entrada que
  * abre na hora, sem os avisos de instalação; de lá a pessoa chega ao app.
  */
-private const val SITE_URL = "https://metrocearahorarios.com.br/app/"
+private const val SITE_URL = "https://metrocearahorarios.com.br/horarios/"
 
 /** Sobre o app: aviso de não oficial, fontes dos dados, licença e doação. */
 @OptIn(ExperimentalMaterial3Api::class)

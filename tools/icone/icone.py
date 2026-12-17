@@ -214,8 +214,8 @@ def main():
     escrever(os.path.join(RES, "drawable-anydpi-v26", "ic_launcher.xml"), ADAPTAVEL)
     if "--sem-png" in sys.argv:
         return
-    for lado, destino, modo in [(512, "docs/img/icon.png", "RGB"), (512, "docs/app/icon-512.png", "RGB"),
-                                (192, "docs/app/icon-192.png", "RGB"), (180, "docs/app/icon-180.png", "RGB"),
+    for lado, destino, modo in [(512, "docs/img/icon.png", "RGB"), (512, "docs/horarios/icon-512.png", "RGB"),
+                                (192, "docs/horarios/icon-192.png", "RGB"), (180, "docs/horarios/icon-180.png", "RGB"),
                                 (512, "tools/play/imagens/icone-512.png", "RGBA"),
                                 (512, "fastlane/metadata/android/pt-BR/images/icon.png", "RGB")]:
         png(svg_path, lado, destino, modo)
