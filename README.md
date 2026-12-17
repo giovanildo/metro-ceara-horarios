@@ -1922,6 +1922,17 @@ aí é rodar `tools/build_db.py` e recompilar. Com o download diário no celular
 isso só serve para renovar a reserva do APK; como o conteúdo muda conforme o
 dia da semana, espere avisos quando a checagem não cair num dia útil.
 
+### Painel do dono (fora deste repositório)
+
+Desde 17/12/2026 há um painel de administração num projeto à parte (Firebase,
+repositório privado, só a conta do dono entra). Ele não guarda cópia dos dados
+daqui: lê no navegador o `indice.json` e o `regras.json` do ramo `dados`, as
+issues e a última release pela API do GitHub e o `tools/site_fotos.json`.
+Os limites de "dado atrasado" repetem os do `tools/vigia.py`: quem mudar um
+limite ou acrescentar uma fonte no vigia deve mudar o painel também. Mudar o
+formato desses arquivos (nomes de campos de `saude`, `fontes`, `operacoes`,
+`noticias`) também afeta o painel.
+
 ## Limitações conhecidas dos dados
 
 Estas vêm do feed oficial, não do app:
