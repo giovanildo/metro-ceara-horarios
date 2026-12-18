@@ -1863,9 +1863,9 @@ só no que precisa de gente:
 | Conferência vencendo | fonte do `regras.json` que vence neste mês ou no próximo |
 | Link da loja | link da descrição da loja (`fastlane/metadata/android/`) que o revisor da Play acharia quebrado: erro de certificado, fora do ar, 404, baixa arquivo em vez de abrir página, colado em pontuação, ou descrição sem link de fonte ([`tools/links_da_loja.py`](tools/links_da_loja.py)) |
 
-A parte das notícias também roda na rodada de dados, a cada 30 minutos de dia
+A parte das notícias também roda na rodada de dados, a cada 15 minutos
 (`vigia.py --so-noticias --issues`, sem fechar nada e sem derrubar a rodada se
-falhar): a notícia nova chega por e-mail em meia hora. Foi pedida em 14/11/2026,
+falhar): a notícia nova chega por e-mail em uns 15 minutos. Foi pedida em 14/11/2026,
 quando a notícia de 12/11 ("Segundo domingo de Enem terá metrô e VLT
 gratuitamente") passou sem o leitor entender e ninguém viu.
 
@@ -2446,7 +2446,7 @@ páginas —, então os horários chegam prontos:
   vai o zip original (`gtfs-<tipo>.zip`), que as versões até a 1.75 do app
   Android baixam (desde a 1.76 o app baixa do Metrofor).
 - A tarefa [`dados-web.yml`](.github/workflows/dados-web.yml) roda o script
-  de madrugada, às 10:00, 15:00 e 20:00 e a cada 30 min das 05:17 às 23:47 de Fortaleza, disparada pelo cron-job.org (ou à mão, em Actions → "Dados da versão
+  de madrugada, às 10:00, 15:00 e 20:00 e a cada 30 min das 05:17 às 23:47 de Fortaleza (reserva), e a cada 15 min pelo cron-job.org (ou à mão, em Actions → "Dados da versão
   web" → Run workflow) e publica o resultado no ramo **`dados`**, fora da
   `main`, para não encher o histórico do app. A web lê de
   `raw.githubusercontent.com/giovanildo/metro-ceara-horarios/dados/…`.
