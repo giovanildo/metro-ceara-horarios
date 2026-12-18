@@ -1648,9 +1648,12 @@ dia logo depois da meia-noite e o GitHub chega a atrasar ~5 h), às 10:00, 15:00
 e 20:00 e, desde 04/11, a cada 30 min das 05:17 às 23:47, para a lite
 acompanhar as mudanças do dia. Nada entre 00:00 e 00:40. Um agendador externo
 (cron-job.org) dispara a tarefa pela API do GitHub, sem atraso; o agendamento
-do GitHub fica como reserva. O download do feed tenta três vezes (espera 30 s e
-depois 90 s), porque o site do Metrofor às vezes não responde por alguns
-minutos. A lite mostra a origem dos horários no rodapé.
+do GitHub fica como reserva. O download do feed tenta três vezes (espera 10 s e
+depois 30 s), porque o site do Metrofor às vezes não responde. Se nenhuma der
+certo, a rodada se repete em outra máquina do GitHub, até três no total: desde
+10/12 algumas máquinas não conseguem conexão com o Metrofor, e insistir na mesma
+quase nunca resolve. O e-mail de falha só sai se as três falharem. Para testar a
+troca de máquina: Run workflow com "simular_falha". A lite mostra a origem dos horários no rodapé.
 
 Detalhes que valem saber:
 

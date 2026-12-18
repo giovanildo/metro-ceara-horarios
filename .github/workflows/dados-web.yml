@@ -32,6 +32,11 @@ on:
     - cron: "0 18 * * *"
     - cron: "0 23 * * *"
   workflow_dispatch:
+    inputs:
+      simular_falha:
+        description: "Teste: a primeira máquina falha de propósito"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -41,10 +46,16 @@ concurrency:
   group: dados-web
   cancel-in-progress: false
 
+# Até três máquinas: algumas do GitHub não conseguem conexão com o Metrofor (desde
+# 10/12), e tentar de novo na mesma quase nunca resolve. Cada job é uma máquina
+# nova e só roda se a anterior não gerou os horários. Só a última pode falhar: o
+# e-mail de falha sai quando nenhuma conseguiu.
 jobs:
   dados:
     runs-on: ubuntu-latest
-    steps:
+    outputs:
+      ok: ${{ steps.gerar.outcome == 'success' }}
+    steps: &passos
       - uses: actions/checkout@v4
 
       - name: Abrir o ramo dados (ou criar, na primeira vez)
@@ -60,11 +71,17 @@ jobs:
           fi
 
       - name: Gerar os horários
+        id: gerar
+        continue-on-error: ${{ github.job != 'dados-3' }}
         env:
           TZ: America/Fortaleza
-        run: python3 tools/build_web_data.py out
+          SIMULAR_FALHA: ${{ inputs.simular_falha && github.job == 'dados' }}
+        run: |
+          if [ "$SIMULAR_FALHA" = true ]; then echo "Falha simulada."; exit 1; fi
+          python3 tools/build_web_data.py out
 
       - name: Publicar se mudou
+        if: steps.gerar.outcome == 'success'
         run: |
           cd out
           git add -A
@@ -79,8 +96,23 @@ jobs:
       # leitor de operação entendeu dela. Aqui, e não só no vigia diário, para o aviso
       # chegar em meia hora. Falhar aqui não derruba a rodada de dados.
       - name: Avisar notícia nova
+        if: steps.gerar.outcome == 'success'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           TZ: America/Fortaleza
         run: python3 tools/vigia.py --so-noticias --issues
+
+  dados-2:
+    needs: dados
+    if: needs.dados.outputs.ok != 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.gerar.outcome == 'success' }}
+    steps: *passos
+
+  dados-3:
+    needs: dados-2
+    if: needs.dados-2.outputs.ok != 'true'
+    runs-on: ubuntu-latest
+    steps: *passos
