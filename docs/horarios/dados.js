@@ -82,6 +82,8 @@ export function diaEspecial(regras, data) {
 
 export async function carregar() {
   const indice = await json("indice.json");
+  // copia.js avisa quando a cópia está velha.
+  globalThis.dispatchEvent?.(new CustomEvent("horarios-lidos", { detail: indice.atualizado }));
   const hoje = agora();
   const tipo = tipoDoDia(hoje.diaSemana);
   const [grade, regras, bike] = await Promise.all([

@@ -94,6 +94,9 @@ h2 { font-size: 1rem; font-weight: 600; margin: 20px 0 8px; }
 .ponto-estacao.meio { left: 50%; } .ponto-estacao.dir { left: calc(100% - 16px); } .ponto-estacao.esq { left: 16px; }
 .via { margin: 8px 0 4px; } .via b { color: var(--texto); font-weight: 600; }
 .fim-do-dia { margin: 2px 0 0; }
+/* Cópia dos horários com mais de 1h15 (copia.js). */
+.copia-velha { max-width: 640px; margin: 0 auto; padding: 4px 16px 8px; color: var(--espera); font-weight: 600; font-size: .9rem; }
+.copia-velha[hidden] { display: none; }
 .aviso-metrofor { margin: 0 0 12px; }
 .aviso-metrofor a { color: inherit; text-decoration: none; }
 

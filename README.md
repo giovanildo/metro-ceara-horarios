@@ -1615,7 +1615,7 @@ hora; pelo espelho, só quando a tarefa rodava. Em 18/12, entre 07:42 e 07:44, a
 Linha Sul passou a sair 5 min mais tarde (07:54 → 07:59 em Carlito Benevides).
 A **tela da estação já aberta relê os horários** quando chega uma grade nova:
 até a 1.149 ela seguia com os antigos até a pessoa sair da estação (a tela
-inicial já relia); a correção sai na próxima versão. Antes das **00:40** o app não
+inicial já relia); corrigido na 1.150. Antes das **00:40** o app não
 baixa: o feed não diz de que dia é e o Metrofor pode ainda servir a de ontem.
 Nesse intervalo, sem a grade de hoje, a tela diz "O Metrofor publica os
 horários de hoje depois da meia-noite e quarenta. Até lá, o app mostra os que
@@ -1638,9 +1638,11 @@ TalkBack lê a frase inteira); a conta é refeita com o app aberto. Como **aviso
 em vermelho**, com o texto inteiro, a linha aparece sempre que importa: a grade
 do APK, ou dia com operação especial anunciada sem a grade do dia ("Hoje tem
 operação especial e os horários do dia ainda não chegaram. Veja a notícia do
-Metrofor. Última atualização com o Metrofor: 27/11 às 22:10."). A lite não
-tem essa linha: ela lê o espelho, renovado de horas em horas, e a linha
-apareceria sempre.
+Metrofor. Última atualização com o Metrofor: 27/11 às 22:10."). A lite tem
+um aviso próprio, porque lê o espelho, renovado de hora em hora: com a cópia de
+hoje feita há **mais de 1h15** (pelo menos uma rodada falhou, ou o celular está
+sem internet), ela mostra no topo "Horários conferidos às 07:34. O Metrofor pode
+ter mudado depois." (`docs/horarios/copia.js`). Cópia de outro dia fica de fora.
 
 A **versão lite** não consegue baixar do Metrofor (o site não libera acesso de
 outras páginas) e lê o **espelho**: a tarefa do GitHub
