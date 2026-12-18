@@ -1,11 +1,11 @@
 // Aviso de cópia velha. A lite lê os horários de uma cópia (ramo "dados"), refeita
-// de hora em hora; se o Metrofor mudar a grade e a cópia falhar, ela fica para trás.
+// a cada 15 min; se o Metrofor mudar a grade e a cópia falhar, ela fica para trás.
 // Com mais de LIMITE minutos, a tela diz de quando são os horários.
 
 import { agora, hora } from "./dados.js";
 
-/** A cópia normal tem até ~1 h; daqui para cima, pelo menos uma rodada falhou. */
-export const LIMITE = 75;
+/** A cópia normal tem até ~15 min; daqui para cima, umas duas rodadas seguidas falharam. */
+export const LIMITE = 35;
 
 /** O texto do aviso, ou null se a cópia é recente ou de outro dia (a tela já avisa quando não há grade de hoje). */
 export function avisoDeCopia(atualizado, date = new Date()) {

@@ -2544,9 +2544,34 @@ async function iniciar() {
   if (p?.state === "granted" || localStorage.getItem("localizacao") === "sim") localizar();
 }
 
+/** A cópia dos horários é refeita a cada 15 min: mais velha que isto, vale buscar de novo. */
+const RELER_DEPOIS_MIN = 15;
+/** Entre duas buscas com a página aberta, para não insistir quando a cópia está parada. */
+const RELER_INTERVALO_MIN = 5;
+let ultimaBusca = Date.now();
+
+/**
+ * Página aberta há tempo, ou a pessoa voltou a ela: busca os horários de novo. Sem isto,
+ * a aba ficava com a grade da hora em que carregou. Sem internet, fica a que já está na tela.
+ */
+async function reler() {
+  if (!estado.dados || document.hidden || ocupado()) return;
+  if (Date.now() - ultimaBusca < RELER_INTERVALO_MIN * 60000) return;
+  if (Date.now() - new Date(estado.dados.indice.atualizado) < RELER_DEPOIS_MIN * 60000) return;
+  ultimaBusca = Date.now();
+  try {
+    const dados = await carregar();
+    const proximo = await dados.proximoDia().catch(() => estado.proximo);
+    estado.dados = dados;
+    estado.proximo = proximo;
+    if (!ocupado()) render();
+  } catch { /* fica a grade que já está na tela */ }
+}
+
 window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
 // O relógio anda sozinho: as contagens ("em 7 min") se atualizam.
-setInterval(() => { if (!ocupado()) render(); }, 15000);
+setInterval(() => { if (!ocupado()) render(); reler(); }, 15000);
+document.addEventListener("visibilitychange", reler);
 iniciar();
 
 // Guarda o próprio app no celular: abre até sem internet (no túnel, no modo avião).

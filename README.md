@@ -1631,10 +1631,13 @@ em vermelho**, com o texto inteiro, a linha aparece sempre que importa: a grade
 do APK, ou dia com operação especial anunciada sem a grade do dia ("Hoje tem
 operação especial e os horários do dia ainda não chegaram. Veja a notícia do
 Metrofor. Última atualização com o Metrofor: 27/11 às 22:10."). A lite tem
-um aviso próprio, porque lê o espelho, renovado de hora em hora: com a cópia de
-hoje feita há **mais de 1h15** (pelo menos uma rodada falhou, ou o celular está
+um aviso próprio, porque lê o espelho, renovado a cada 15 min: com a cópia de
+hoje feita há **mais de 35 min** (umas duas rodadas falharam, ou o celular está
 sem internet), ela mostra no topo "Horários conferidos às 07:34. O Metrofor pode
 ter mudado depois." (`docs/horarios/copia.js`). Cópia de outro dia fica de fora.
+Com a página aberta, ou ao voltar a ela, a lite busca os horários de novo quando a cópia
+tem mais de 15 min (`reler` em `app.js`, no máximo uma vez a cada 5 min); até 18/12/2026
+ela só buscava ao carregar, e uma aba deixada aberta ficava com a grade velha.
 
 A **versão lite** não consegue baixar do Metrofor (o site não libera acesso de
 outras páginas) e lê o **espelho**: a tarefa do GitHub
@@ -2456,7 +2459,7 @@ A versão web em si fica em [`docs/horarios/`](docs/horarios/) e é publicada pe
 GitHub Pages da página do app, em `metrocearahorarios.com.br/horarios/`.
 É HTML, CSS e JavaScript puros, sem framework nem etapa de build:
 
-- `copia.js` — o aviso de horários conferidos há mais de 1h15 (lê a hora da cópia
+- `copia.js` — o aviso de horários conferidos há mais de 35 min (lê a hora da cópia
   que o `dados.js` informa).
 - `dados.js` — download dos JSON (com a última cópia guardada no aparelho, para
   abrir sem internet), relógio sempre no fuso de Fortaleza, grade do tipo de
