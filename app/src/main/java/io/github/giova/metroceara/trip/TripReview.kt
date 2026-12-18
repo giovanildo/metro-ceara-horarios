@@ -4,9 +4,9 @@ import kotlin.math.abs
 import kotlin.math.max
 
 /**
- * Acompanha uma viagem para dizer, no fim, se ela teve algum problema — só aí o
- * app convida a pessoa a mandar o registro ([io.github.giova.metroceara.data.TripLog]).
- * Perguntar em toda viagem cansa; estas são as viagens que ajudam a corrigir o app.
+ * Acompanha uma viagem para dizer, no fim, se ela teve algum problema. Vai só
+ * para o registro ([io.github.giova.metroceara.data.TripLog]): o convite para mandá-lo
+ * saiu em 18/12/2026.
  *
  * Problemas: ficou [limitMinutes] ou mais sem GPS; a chegada errou mais que
  * [limitMinutes] em relação à prevista na hora do aviso de descida; a viagem foi

@@ -16,7 +16,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import io.github.giova.metroceara.data.DevLog
 import io.github.giova.metroceara.data.AppSettings
-import io.github.giova.metroceara.data.TripLog
 import io.github.giova.metroceara.data.SettingsStore
 import io.github.giova.metroceara.ui.AppRoot
 import io.github.giova.metroceara.ui.theme.MetroCearaTheme
@@ -27,7 +26,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         openFromWidget(intent)
         openFromLeave(intent)
-        sendTripLog(intent)
         setContent {
             val settings by SettingsStore.flow(this).collectAsState()
             val current = settings ?: AppSettings()
@@ -65,19 +63,9 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         openFromWidget(intent)
         openFromLeave(intent)
-        sendTripLog(intent)
-    }
-
-    /** Toque no convite depois de uma viagem com problema: o e-mail com o registro dela. */
-    private fun sendTripLog(intent: Intent?) {
-        val name = intent?.getStringExtra(EXTRA_SEND_TRIP) ?: return
-        intent.removeExtra(EXTRA_SEND_TRIP)
-        val file = TripLog.trip(name) ?: return
-        TripLog.emailIntent(this, listOf(file))?.let { runCatching { startActivity(it) } }
     }
 
     companion object {
-        const val EXTRA_SEND_TRIP = "send_trip_log"
         const val EXTRA_LEAVE_STOP = "leave_stop"
         const val EXTRA_LEAVE_ROUTE = "leave_route"
         const val EXTRA_LEAVE_DEST_STOP = "leave_dest_stop"

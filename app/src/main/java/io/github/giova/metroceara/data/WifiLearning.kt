@@ -51,6 +51,9 @@ object WifiLearning {
     const val DEVICES_TO_PUBLISH = 5
     /** Teto de redes anotadas: as mais antigas saem. */
     const val MAX_NETWORKS = 300
+    // As regras do convite e da pergunta ficam aqui (com testes), mas nenhuma tela as usa
+    // desde 18/12/2026: aguardam a decisão de voltar ou não. Continuam guardadas no celular
+    // as escolhas de quem já disse "Não perguntar mais".
     /** O convite para enviar, na tela de chegada: no máximo um por semana, e para depois de 2 "Agora não". */
     const val INVITE_EVERY_MILLIS = 7L * 24 * 60 * 60 * 1000
     const val MAX_IGNORED = 2

@@ -642,7 +642,7 @@ private fun LearnedWifiRow() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-            TextButton(enabled = toSend > 0, onClick = { dialog = true }) { Text(stringResource(R.string.wifi_invite_see)) }
+            TextButton(enabled = toSend > 0, onClick = { dialog = true }) { Text(stringResource(R.string.wifi_share_see)) }
             TextButton(enabled = state.seen.isNotEmpty(), onClick = {
                 WifiLearning.clear(context)
                 version++

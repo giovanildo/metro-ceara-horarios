@@ -38,7 +38,6 @@ internal object TripNotifications {
     private const val ALERT_ID = 1002
     private const val STATION_ID = 1003
     private const val MISSED_ID = 1004
-    private const val REVIEW_ID = 1005
     private const val MOTION_GOAL_ID = 1006
 
     private const val CHANNEL_ONGOING = "trip_ongoing"
@@ -47,7 +46,7 @@ internal object TripNotifications {
     private const val CHANNEL_ALERT_ALARM_OLD = "trip_alert_sound"
     private const val CHANNEL_ALERT_SILENT = "trip_alert_silent"
     private const val CHANNEL_STATION = "trip_station"
-    private const val CHANNEL_REVIEW = "trip_review"
+    private const val CHANNEL_REVIEW_OLD = "trip_review"
 
     private val VIBRATION = longArrayOf(0, 600, 300, 600, 300, 600)
     /** Vibração do aviso com som: dois toques curtos, discreta. */
@@ -90,14 +89,8 @@ internal object TripNotifications {
                 NotificationManager.IMPORTANCE_HIGH,
             ),
         )
-        // Convite para mandar o registro de uma viagem com problema: sem som nem vibração.
-        manager.createNotificationChannel(
-            NotificationChannel(
-                CHANNEL_REVIEW,
-                context.getString(R.string.trip_channel_review),
-                NotificationManager.IMPORTANCE_LOW,
-            ),
-        )
+        // O convite para mandar o registro saiu em 18/12/2026; tira o canal dele do celular.
+        manager.deleteNotificationChannel(CHANNEL_REVIEW_OLD)
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ALERT_SILENT,
@@ -412,33 +405,6 @@ internal object TripNotifications {
 
     /** O som de notificação do celular: curto, toca uma vez e respeita o modo vibrar. */
     private fun softUri() = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-
-    /**
-     * Depois de uma viagem com problema: o convite para mandar o registro dela.
-     * Tocar abre o app, que monta o e-mail ([MainActivity]); arrastar dispensa.
-     */
-    fun review(context: Context, tripFile: String) {
-        val open = PendingIntent.getActivity(
-            context,
-            2,
-            Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra(MainActivity.EXTRA_SEND_TRIP, tripFile),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val notification = NotificationCompat.Builder(context, CHANNEL_REVIEW)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(context.getString(R.string.trip_review_title))
-            .setContentText(context.getString(R.string.trip_review_text))
-            .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.trip_review_text)))
-            .setAutoCancel(true)
-            .setContentIntent(open)
-            .addAction(0, context.getString(R.string.trip_review_send), open)
-            .build()
-        runCatching {
-            context.getSystemService(NotificationManager::class.java).notifyLogged(REVIEW_ID, notification, "review")
-        }
-    }
 
     /** Opção de desenvolvedor: já há viagens pelo túnel suficientes com o movimento gravado. */
     fun motionGoal(context: Context) {

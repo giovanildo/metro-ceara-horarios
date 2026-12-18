@@ -1423,16 +1423,8 @@ Quatro coisas para o app crescer pelo uso, sem anúncio:
   Store, no iPhone vai direto para a lite. O Sobre (app e lite) mostra o mesmo
   QR. Imagens geradas por `python3 tools/qr_passar.py`
   (`res/drawable-nodpi/qr_passar.png` e `docs/horarios/qr-passar.png`).
-- **Convite para avaliar** (só app): na tela de chegada do modo viagem, da 3ª
-  viagem que chegou ao destino em diante (simulada não conta), um cartão
-  "Ajude o app a chegar a mais gente" com **Avaliar na Play Store** e **Agora
-  não**. Aparece no máximo duas vezes, com 21 dias entre elas; tocou em Avaliar,
-  nunca mais. Só em quem instalou pela Play Store (APK do GitHub e F-Droid,
-  não). Sem a biblioteca de avaliação do Google, que não é livre e quebraria o
-  F-Droid: o botão abre a página do app na loja (`market://`, com a loja na web
-  de reserva). Sem perguntar antes se a pessoa gostou: a Play proíbe filtrar
-  quem é convidado a avaliar. Regra em `data/ReviewInvite.kt` (testes em
-  `ReviewInviteTest`).
+- **Convite para avaliar** (só app): **tirado em 18/12/2026**, esperando decisão
+  (ver [Perguntas tiradas do app](#perguntas-tiradas-do-app-18122026)).
 - **Convite no domingo** (app e lite, 1.116): no domingo sem operação, a tela
   inicial não tem horário para mostrar e a pessoa não tem pressa. Embaixo dos
   cartões das estações aparece "Hoje o metrô não roda. Conhece alguém que pega
@@ -2102,16 +2094,32 @@ minutos sem GPS, versão do app e do Android, aparelho) e as viagens num `.zip`
 anexo. A pessoa vê tudo antes de mandar pelo app de e-mail dela, então para a
 Play Store não é coleta pelo app.
 
-**Convite só em viagem com problema**
-([`trip/TripReview.kt`](app/src/main/java/io/github/giova/metroceara/trip/TripReview.kt)):
+O app **não convida** mais a mandar o registro depois de uma viagem com problema
+(ver [Perguntas tiradas do app](#perguntas-tiradas-do-app-18122026)): só pelas
+Configurações. Cada fim de viagem ainda grava `trip_review` (problemas, erro da
+chegada, maior tempo sem GPS), pela regra de
+[`trip/TripReview.kt`](app/src/main/java/io/github/giova/metroceara/trip/TripReview.kt):
 3 min ou mais sem GPS, chegada mais de 3 min diferente da prevista na hora do
 aviso de descida, viagem encerrada pela pessoa depois de embarcar e antes do
-destino, ou o app desistiu de esperar. Uma notificação **sem som** ("Essa
-viagem teve algum problema?") abre o e-mail daquela viagem. No máximo **um
-convite por semana**; depois de **dois convites seguidos sem resposta**, o app
-para de perguntar; mandar o registro (pelo convite ou pelas Configurações)
-zera a conta. Viagem simulada não convida. Cada fim de viagem grava
-`trip_review` (problemas, erro da chegada, maior tempo sem GPS).
+destino, ou o app desistiu de esperar.
+
+### Perguntas tiradas do app (18/12/2026)
+
+Quatro momentos em que o app perguntava algo por conta própria saíram, e está em
+aberto se algum volta:
+
+| Pergunta | Quando aparecia |
+|---|---|
+| "Em que estação você está?" | app aberto, rede Wi-Fi de estação forte e desconhecida, no máximo a cada 6 h |
+| "Ajude a reconhecer as estações" (enviar as redes) | na estação confirmada pelo GPS ou na chegada, no máximo 1 por semana |
+| "Ajude o app a chegar a mais gente" (avaliar na Play) | na chegada do modo viagem, da 3ª em diante, no máximo 2 vezes |
+| "Essa viagem teve algum problema?" (notificação) | depois de viagem com problema, no máximo 1 por semana |
+
+O que continua: o app aprende o Wi-Fi das estações sozinho, pelo GPS, e a pessoa
+ainda manda as redes e o registro das viagens em **Configurações › Seus dados**.
+As regras do Wi-Fi ficaram em `WifiLearning.State` (`askNow`, `inviteNow`), com
+testes e com as escolhas de "Não perguntar mais" guardadas; as telas, o
+`ReviewInvite` e o `TripLog.InviteState` voltam pelo histórico do git.
 
 ## Registro de testes de campo (só para desenvolvimento)
 
@@ -2318,44 +2326,30 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
     segue a chave Wi-Fi das estações. Evento `wifi_learn` no registro de testes.
     **Também com o app aberto na estação** (05/12/2026): a tela inicial olha as
     redes METROFOR a cada 15 s; com o GPS bom (≤ 30 m, de até 2 min) a até 100 m de
-    uma estação, aprende do mesmo jeito, sem perguntar nada, e só **convida a
-    enviar** ("Você está em Pirambu, e o celular achou 2 redes… Quer mandar?"),
-    com as mesmas regras do convite da chegada (abaixo). As visitas confirmadas
+    uma estação, aprende do mesmo jeito, sem perguntar nada (o convite para
+    enviar saiu em 18/12/2026). As visitas confirmadas
     pelo GPS ficam marcadas (`Seen.sure`) e **só elas vão no envio**
     (`State.confirmed`), já antes das 5 visitas, porque o script ainda exige 5
     pessoas. Os textos do app não dizem como a rede é reconhecida (pedido de
     05/12/2026: evitar quem tente criar estações com o roteador do celular).
-  - **Perguntar onde o GPS não ajuda** (05/12/2026): com o app na tela e fora do
-    modo viagem, a cada 15 s ele olha as redes METROFOR (`WifiHere.metrofor`). Se
-    o GPS não confirma a estação (acima) e há uma com sinal ≥ −70 dBm que nenhuma tabela conhece e nenhuma rede de estação
-    conhecida à vista, abre **"Em que estação você está?"**: a pessoa digita
-    ("piram") e escolhe na lista ("Pirambu"; busca sem acento, começo do nome
-    primeiro). A resposta conta como **uma visita** daquelas redes à estação (as 5
-    visitas continuam valendo; a resposta **nunca vai no envio**: um roteador com o
-    nome certo, em casa, enganaria só o próprio celular); na próxima vez a estação já vem
-    escrita (`State.guess`), e é só confirmar. No máximo uma pergunta a cada 6 h;
-    não pergunta com o GPS bom (≤ 50 m) a mais de 300 m de toda estação. **Não estou
-    numa estação** cala aquelas redes; **Não perguntar mais** cala a pergunta (Esquecer
-    nas Configurações não desfaz essas escolhas). Eventos `wifi_ask` e
-    `wifi_ask_answer`.
+  - **Onde o GPS não ajuda** (estação subterrânea), a pergunta "Em que estação você
+    está?" saiu em 18/12/2026: com o app aberto, essas estações não são mais
+    aprendidas; só entram pela tabela do `regras.json`.
     **Teste com 1 visita** (06/12/2026, área de testes dos 7 toques, "Aprender o
     Wi-Fi com 1 visita", `DevLog.wifiQuick`): para testar uma estação nova (como
-    Benfica, tirada da tabela de propósito), a resposta já vale na 1ª visita
-    (`WifiLearning.visitsToLearn`) e a pergunta volta em 2 min, também depois de
-    "Não perguntar mais" (`askEvery`). Só no celular de quem ligou; o convite de
-    enviar continua só para as redes que o GPS confirmou. Evento `wifi_quick_option`.
+    Benfica, tirada da tabela de propósito), a rede confirmada pelo GPS já vale na 1ª
+    visita (`WifiLearning.visitsToLearn`). Só no celular de quem ligou. Evento
+    `wifi_quick_option`.
     **Ignorar o GPS nas viagens** (desde a 1.145, 10/12/2026, área de testes dos 7
     toques, `DevLog.ignoreGps`): para testar o túnel sem desligar a localização
     (desligada, o Android também esconde o Wi-Fi), o modo viagem deixa de usar as
     posições de satélite e de rede e anda só pelo Wi-Fi das estações e pela tabela.
     As posições continuam no registro, com `ignored`, para comparar depois. Vale na
     hora, até numa viagem em andamento. Evento `ignore_gps_option`.
-  - **Para todo mundo, se a pessoa quiser.** Na **tela de chegada** do modo viagem,
-    com redes aprendidas ainda não enviadas, o convite "Ajude a reconhecer as
-    estações" (no máximo 1 por semana; para depois de 2 "Agora não" ou um "Não
-    perguntar mais"). **Ver e enviar** mostra o texto inteiro, como vai no e-mail;
-    o mesmo em Configurações → Seus dados → **Redes aprendidas neste
-    celular** (com Esquecer). O texto:
+  - **Para todo mundo, se a pessoa quiser.** Em
+    Configurações → Seus dados → **Redes aprendidas neste
+    celular**, **Ver e enviar** mostra o texto inteiro, como vai no e-mail (e Esquecer
+    apaga). O texto:
 
     ```
     Redes Wi-Fi das estações que o meu celular aprendeu no Metrô Ceará, para melhorar o reconhecimento da estação.

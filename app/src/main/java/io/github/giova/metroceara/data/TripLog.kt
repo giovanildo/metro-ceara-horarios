@@ -36,11 +36,6 @@ object TripLog {
     private const val EMAIL = "giovanildos@gmail.com"
     private const val PREFS = "metrofor_triplog"
     private const val KEY_ENABLED = "enabled"
-    private const val KEY_INVITE_LAST = "invite_last"
-    private const val KEY_INVITE_PENDING = "invite_pending"
-    private const val KEY_INVITE_IGNORED = "invite_ignored"
-    private const val MAX_IGNORED = 2
-    private const val INVITE_EVERY_MILLIS = 7 * 24 * 60 * 60 * 1000L
 
     private val zone = TimeZone.getTimeZone("America/Fortaleza")
 
@@ -74,11 +69,10 @@ object TripLog {
     /** Se a viagem em andamento está sendo guardada. */
     val recording: Boolean get() = current != null
 
-    /** Fim da viagem; devolve o arquivo dela. Chamar depois do `trip_end`: a linha dele já está na fila. */
-    fun end(): File? = current.also { current = null }
-
-    /** Uma viagem guardada, pelo nome do arquivo (o do convite de envio). */
-    fun trip(name: String): File? = dir?.let { File(it, name) }?.takeIf { it.isFile }
+    /** Fim da viagem. Chamar depois do `trip_end`: a linha dele já está na fila. */
+    fun end() {
+        current = null
+    }
 
     /**
      * Para onde vai uma linha do [DevLog], ou `null` se ela não entra: só eventos
@@ -102,47 +96,6 @@ object TripLog {
             file.appendText(line + "\n")
             trim()
         }
-    }
-
-    /**
-     * Quando convidar a mandar o registro de uma viagem com problema: no máximo
-     * um convite por semana, e nenhum depois de dois convites seguidos sem
-     * resposta (a pessoa já mostrou que não quer). Mandar o registro, pelo
-     * convite ou pelas Configurações, zera a conta. Puro, para os testes.
-     */
-    data class InviteState(val lastMillis: Long = 0L, val pending: Boolean = false, val ignored: Int = 0) {
-        /** O que muda numa viagem com problema: o novo estado e se mostra o convite. */
-        fun onProblem(nowMillis: Long): Pair<InviteState, Boolean> {
-            // O convite anterior ficou sem resposta.
-            val ignoredNow = if (pending) ignored + 1 else ignored
-            val base = copy(pending = false, ignored = ignoredNow)
-            if (ignoredNow >= MAX_IGNORED) return base to false
-            if (nowMillis - lastMillis < INVITE_EVERY_MILLIS) return base to false
-            return base.copy(lastMillis = nowMillis, pending = true) to true
-        }
-
-        fun onSent() = copy(pending = false, ignored = 0)
-    }
-
-    /** Viagem com problema: grava a conta dos convites e diz se convida agora. */
-    fun shouldInvite(context: Context): Boolean {
-        val p = prefs(context)
-        val state = InviteState(p.getLong(KEY_INVITE_LAST, 0L), p.getBoolean(KEY_INVITE_PENDING, false), p.getInt(KEY_INVITE_IGNORED, 0))
-        val (next, invite) = state.onProblem(System.currentTimeMillis())
-        save(context, next)
-        return invite
-    }
-
-    /** A pessoa abriu o e-mail do registro: volta a poder ser convidada. */
-    fun markSent(context: Context) {
-        val p = prefs(context)
-        save(context, InviteState(p.getLong(KEY_INVITE_LAST, 0L)).onSent())
-    }
-
-    private fun save(context: Context, state: InviteState) = prefs(context).edit {
-        putLong(KEY_INVITE_LAST, state.lastMillis)
-        putBoolean(KEY_INVITE_PENDING, state.pending)
-        putInt(KEY_INVITE_IGNORED, state.ignored)
     }
 
     /** As viagens guardadas, da mais antiga para a mais nova. */
@@ -211,7 +164,6 @@ object TripLog {
      */
     fun emailIntent(context: Context, files: List<File> = trips()): Intent? {
         if (files.isEmpty()) return null
-        markSent(context)
         val summaries = files.map(::summary)
         val outDir = File(context.cacheDir, "registro-viagens").apply { deleteRecursively(); mkdirs() }
         val zip = File(outDir, "${DevLog.filePrefix}-viagens-${day(System.currentTimeMillis())}.zip")

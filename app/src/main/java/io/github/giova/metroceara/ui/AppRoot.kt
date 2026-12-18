@@ -117,7 +117,6 @@ import io.github.giova.metroceara.data.nearestBikeTo
 import io.github.giova.metroceara.data.SettingsStore
 import io.github.giova.metroceara.data.nearestStations
 import io.github.giova.metroceara.data.byWifiName
-import android.widget.Toast
 import io.github.giova.metroceara.data.WifiLearning
 import io.github.giova.metroceara.data.CommuteKind
 import io.github.giova.metroceara.data.CommuteSchedule
@@ -153,10 +152,8 @@ private const val USER_POSITION_MAX_AGE_MILLIS = 10L * 60 * 1000
 private const val WIFI_HERE_READ_MILLIS = 10_000L
 /** Por quanto tempo o Wi-Fi da estação, depois de visto, segura o GPS na tela inicial. */
 private const val HOME_WIFI_HOLD_MILLIS = 60_000L
-/** De quanto em quanto tempo a pergunta "Em que estação você está?" olha as redes. */
-private const val WIFI_ASK_READ_MILLIS = 15_000L
-/** GPS com erro maior que isto não serve para dizer que a pessoa está longe das estações. */
-private const val WIFI_ASK_GPS_ACCURACY_M = 50f
+/** De quanto em quanto tempo o app aberto olha as redes para aprender as da estação. */
+private const val WIFI_LEARN_READ_MILLIS = 15_000L
 /** Posição mais velha que isto (parado, o GPS da tela inicial manda pouco) não confirma a estação. */
 private const val WIFI_SURE_FIX_MAX_AGE_MILLIS = 120_000L
 
@@ -528,25 +525,17 @@ fun AppRoot() {
     var tripMinimized by remember { mutableStateOf(false) }
     LaunchedEffect(activeTrip != null) { tripMinimized = false }
 
-    // Redes METROFOR que nenhuma tabela conhece, com o app na tela e fora do modo viagem
-    // (05/12/2026):
-    // - com o GPS bom colado numa estação, o app aprende sozinho (como no modo viagem) e
-    //   só convida a enviar (no máximo um convite por semana; WifiLearning.State.inviteNow);
-    // - sem isso, e sem rede de estação conhecida à vista, pergunta "Em que estação você
-    //   está?" (no máximo a cada 6 h; askNow). Com o GPS bom longe de toda estação, nada:
-    //   a rede não é de estação.
-    var wifiAsk by remember { mutableStateOf<List<String>?>(null) }
-    var wifiInvite by remember { mutableStateOf<String?>(null) }
-    val wifiAskOn = visible && activeTrip == null && settings.useStationWifi && wifiTable != null &&
+    // Redes METROFOR que nenhuma tabela conhece, com o app na tela e fora do modo viagem:
+    // com o GPS bom colado numa estação, o app aprende sozinho (como no modo viagem), sem
+    // perguntar nada. A pergunta da estação e o convite para enviar saíram em 18/12/2026.
+    val wifiLearnOn = visible && activeTrip == null && settings.useStationWifi && wifiTable != null &&
         locationSource.hasPermission()
-    LaunchedEffect(wifiAskOn) {
-        if (!wifiAskOn) return@LaunchedEffect
+    LaunchedEffect(wifiLearnOn) {
+        if (!wifiLearnOn) return@LaunchedEffect
         while (true) {
-            delay(WIFI_ASK_READ_MILLIS)
+            delay(WIFI_LEARN_READ_MILLIS)
             val table = wifiTable ?: continue
-            if (wifiAsk != null || wifiInvite != null) continue
             val seen = withContext(Dispatchers.IO) { wifiReader.metrofor() }
-            val now = System.currentTimeMillis()
             val fixNow = shownFix
             val sureAt = (homeState as? HomeStation.Nearby)?.takeIf { near ->
                 !near.byWifi && near.distanceMeters <= WifiLearning.SURE_DISTANCE_M && fixNow != null &&
@@ -558,27 +547,8 @@ fun AppRoot() {
                 if (learnable.isNotEmpty()) {
                     val station = JourneyPlanner.plainName(sureAt.station.stopName)
                     withContext(Dispatchers.IO) { WifiLearning.observe(context, station, learnable, sure = true) }
-                    val state = WifiLearning.load(context)
-                    if (state.inviteNow(now)) {
-                        WifiLearning.save(context, state.onInviteShown(now))
-                        DevLog.log("wifi_invite_station", "station" to station, "n" to state.toSend().size)
-                        wifiInvite = station
-                    }
                 }
-                continue
             }
-            if (seen.any { table.knows(it.first) }) continue
-            val unknown = seen.filter { it.second >= WifiLearning.ASK_MIN_LEVEL_DBM }.map { it.first }
-            if (unknown.isEmpty()) continue
-            val fix = shownFix
-            val gpsFar = fix != null && fix.accuracyMeters <= WIFI_ASK_GPS_ACCURACY_M &&
-                ((homeState as? HomeStation.Nearby)?.takeIf { !it.byWifi }?.distanceMeters ?: 0.0) > WifiLearning.ASK_MAX_GPS_METERS
-            if (gpsFar) continue
-            val state = WifiLearning.load(context)
-            if (!state.askNow(unknown, now)) continue
-            WifiLearning.save(context, state.onAsked(now))
-            DevLog.log("wifi_ask", "n" to unknown.size, "level" to seen.maxOf { it.second })
-            wifiAsk = unknown
         }
     }
     val tripArrival by TripTracker.arrival.collectAsState()
@@ -1263,40 +1233,6 @@ fun AppRoot() {
             },
             onDismiss = { tripChoice = null },
         )
-    }
-
-    wifiAsk?.let { hashes ->
-        val stationNames by produceState(emptyList<String>()) {
-            value = withContext(Dispatchers.IO) {
-                repo.stations().map { JourneyPlanner.plainName(it.stopName) }.distinct().sorted()
-            }
-        }
-        val guess = remember(hashes) { WifiLearning.load(context).guess(hashes) }
-        WifiStationAskDialog(
-            stations = stationNames,
-            guess = guess,
-            onAnswer = { station ->
-                WifiLearning.observe(context, station, hashes)
-                DevLog.log("wifi_ask_answer", "station" to station, "n" to hashes.size)
-                Toast.makeText(context, context.getString(R.string.wifi_ask_thanks, station), Toast.LENGTH_LONG).show()
-                wifiAsk = null
-            },
-            onNotStation = {
-                WifiLearning.save(context, WifiLearning.load(context).onNotStation(hashes))
-                DevLog.log("wifi_ask_answer", "station" to "nenhuma")
-                wifiAsk = null
-            },
-            onNever = {
-                WifiLearning.save(context, WifiLearning.load(context).onAskNever())
-                DevLog.log("wifi_ask_answer", "station" to "nunca")
-                wifiAsk = null
-            },
-            onDismiss = { wifiAsk = null },
-        )
-    }
-
-    wifiInvite?.let { station ->
-        WifiShareInviteDialog(station = station, onDone = { wifiInvite = null })
     }
 
     farTrip?.let { (plan, distance) ->

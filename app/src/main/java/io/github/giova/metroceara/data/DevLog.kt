@@ -74,8 +74,7 @@ object DevLog {
 
     /**
      * Teste do Wi-Fi das estações (06/12/2026): 1 visita basta para a rede valer neste
-     * celular e a pergunta "Em que estação você está?" volta em 2 min, não em 6 h
-     * ([WifiLearning.visitsToLearn], [WifiLearning.askEvery]). Não depende do registro.
+     * celular ([WifiLearning.visitsToLearn]). Não depende do registro.
      */
     @Volatile var wifiQuick = false
         private set

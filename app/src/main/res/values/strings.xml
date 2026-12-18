@@ -347,10 +347,6 @@
     <string name="trip_sound_off">Aviso sonoro desligado</string>
     <string name="trip_station_alerts">Avisar cada estação (voz)</string>
     <string name="trip_channel_station">Aviso a cada estação</string>
-    <string name="trip_channel_review">Convite para mandar o registro de uma viagem</string>
-    <string name="trip_review_title">Essa viagem teve algum problema?</string>
-    <string name="trip_review_text">Mandar o registro dela por e-mail ajuda a corrigir o app. Você vê tudo antes de enviar.</string>
-    <string name="trip_review_send">Enviar por e-mail</string>
     <!-- Registro das viagens (TripLog) e o e-mail para o desenvolvedor. -->
     <string name="trip_log_send">Enviar o registro das viagens</string>
     <string name="trip_log_subject_one">Registro de viagem · v%1$s · %2$s · %3$s → %4$s</string>
@@ -408,23 +404,7 @@
     <string name="wifi_share_cancel">Cancelar</string>
     <string name="wifi_share_subject">Metrô Ceará: redes Wi-Fi das estações</string>
     <string name="wifi_share_no_email">Não encontrei um app de e-mail neste celular.</string>
-    <string name="wifi_ask_title">Em que estação você está?</string>
-    <string name="wifi_ask_text">O app ainda não reconhece esta estação pelo Wi-Fi. Se disser em que estação você está, ele aprende a reconhecê-la neste celular.</string>
-    <string name="wifi_ask_field">Estação</string>
-    <string name="wifi_ask_confirm">Confirmar</string>
-    <string name="wifi_ask_later">Agora não</string>
-    <string name="wifi_ask_not_station">Não estou numa estação</string>
-    <string name="wifi_ask_never">Não perguntar mais</string>
-    <string name="wifi_ask_thanks">Obrigado! O app vai aprender o Wi-Fi de %1$s.</string>
-    <string name="wifi_invite_title">Ajude a reconhecer as estações</string>
-    <plurals name="wifi_invite_text">
-        <item quantity="one">Seu celular aprendeu a reconhecer pelo Wi-Fi %d estação que o app ainda não conhecia. Quer mandar para o app reconhecer melhor as estações para todo mundo? Você vê o texto antes.</item>
-        <item quantity="other">Seu celular aprendeu a reconhecer pelo Wi-Fi %d estações que o app ainda não conhecia. Quer mandar para o app reconhecer melhor as estações para todo mundo? Você vê o texto antes.</item>
-    </plurals>
-    <string name="wifi_invite_station_text">Você está em %1$s, e o celular aprendeu a reconhecer essa estação pelo Wi-Fi. Quer mandar para o app reconhecê-la para todo mundo? Você vê o texto antes.</string>
-    <string name="wifi_invite_see">Ver e enviar</string>
-    <string name="wifi_invite_later">Agora não</string>
-    <string name="wifi_invite_never">Não perguntar mais</string>
+    <string name="wifi_share_see">Ver e enviar</string>
     <string name="settings_station_wifi_desc">Reconhece pelo Wi-Fi a estação onde você está: mostra na tela inicial e no widget a estação onde você está, libera o modo viagem quando você já está na estação e acompanha o caminho, inclusive no túnel do Centro, onde o GPS não pega. Só procura as redes; não se conecta a nenhuma.</string>
     <string name="settings_motion">Movimento do celular</string>
     <string name="settings_motion_desc">No modo alarme, percebe pelo balanço do celular a hora em que o metrô saiu.</string>
@@ -571,7 +551,7 @@
     <string name="dev_wifi_quick">Aprender o Wi-Fi com 1 visita</string>
     <string name="dev_ignore_gps">Ignorar o GPS nas viagens</string>
     <string name="dev_ignore_gps_desc">Para testar o túnel com a localização ligada: o modo viagem anda só pelo Wi-Fi das estações e pela tabela. As posições do GPS continuam no registro. Vale já, na viagem em andamento. Só neste celular.</string>
-    <string name="dev_wifi_quick_desc">Para testar uma estação nova: com o app aberto na estação, a pergunta \"Em que estação você está?\" volta em 2 min (não em 6 h, mesmo depois de \"Não perguntar mais\") e a resposta já vale na 1ª vez, em vez de 5. Só neste celular.</string>
+    <string name="dev_wifi_quick_desc">Para testar uma estação nova: a rede que o GPS confirma na estação já vale na 1ª visita, em vez de na 5ª. Só neste celular.</string>
     <string name="dev_radio_desc">Torres de celular a cada 5 s e redes Wi-Fi a cada 30 s durante o modo viagem, para ver se cada estação subterrânea tem uma assinatura. As redes ficam como um código de 8 letras; o nome só se parecer do metrô ou pública. Não conecta a nada. Vale a partir da próxima viagem.</string>
     <string name="dev_motion_reset">Zerar a contagem</string>
     <string name="dev_motion_goal_title">Movimento: meta alcançada</string>
@@ -774,10 +754,6 @@
     <string name="menu_share">Passar o app para alguém</string>
     <!-- Tela inicial no domingo sem operação: o único dia em que ela convida a passar o app. -->
     <string name="sunday_share_text">Hoje o metrô não roda. Conhece alguém que pega metrô durante a semana?</string>
-    <string name="review_invite_title">Ajude o app a chegar a mais gente</string>
-    <string name="review_invite_text">O Metrô Ceará é feito por um passageiro, sem anúncios. Se ele te ajuda, uma avaliação na Play Store faz mais gente encontrar o app.</string>
-    <string name="review_invite_rate">Avaliar na Play Store</string>
-    <string name="review_invite_later">Agora não</string>
     <string name="pass_app_title">Passar o app para alguém</string>
     <string name="pass_app_desc">Peça para a pessoa apontar a câmera do celular dela para o código.</string>
     <string name="pass_app_qr">QR code que abre o Metrô Ceará na Play Store ou, no iPhone, a versão lite</string>

@@ -426,9 +426,7 @@ class TripService : Service() {
     }
 
     /**
-     * Fecha o registro da viagem e, se ela teve problema (e não era simulação),
-     * convida a pessoa a mandar o registro por e-mail — no máximo uma vez por
-     * semana ([TripLog.shouldInvite]).
+     * Fecha o registro da viagem, com os problemas que ela teve (`trip_review`).
      */
     private fun endTrip(reason: String, vararg extra: Pair<String, Any?>) {
         val review = review ?: TripReview()
@@ -439,11 +437,8 @@ class TripService : Service() {
             "max_gps_silent_min" to "%.1f".format(java.util.Locale.US, review.maxGpsSilentMinutes),
         )
         DevLog.log("trip_end", "reason" to reason, *extra)
-        val file = TripLog.end()
+        TripLog.end()
         this.review = null
-        if (problems.isNotEmpty() && file != null && lastTrip?.plan?.simulated != true && TripLog.shouldInvite(this)) {
-            TripNotifications.review(this, file.name)
-        }
     }
 
     /**
