@@ -285,8 +285,8 @@ fun AppRoot() {
     val routes = remember(repo) { repo.routes() }
     val bikeStations = remember(repo) { repo.bikeStations() }
 
-    val route = routeId?.let { id -> remember(id) { repo.route(id) } }
-    val stop = stopId?.let { id -> remember(id) { repo.stop(id) } }
+    val route = routeId?.let { id -> remember(id, repo) { repo.route(id) } }
+    val stop = stopId?.let { id -> remember(id, repo) { repo.stop(id) } }
 
     // ---------------------------------------------------------- tela inicial --
     val scope = rememberCoroutineScope()
@@ -1958,7 +1958,7 @@ fun AppRoot() {
                     StationWidget.update(context)
                 }
                 // No terminal, o sentido que acaba nele só tem chegadas: a aba some.
-                val directions = remember(route.id, stop.id) { repo.boardingDirections(stop.id, route.id) }
+                val directions = remember(route.id, stop.id, repo) { repo.boardingDirections(stop.id, route.id) }
                 val isPinned = pinned.get() == (stop.id to route.id)
                 // O Stop da navegação não carrega coordenadas; o Station sim.
                 val bike = remember(stop.id, route.id, bikeStations, settings) {
@@ -1984,7 +1984,7 @@ fun AppRoot() {
                         journeyFrom = repo.station(stop.id, route.id)
                         journeyOpen = true
                     },
-                    transfers = remember(stop.id) { repo.transfersFrom(stop.id) },
+                    transfers = remember(stop.id, repo) { repo.transfersFrom(stop.id) },
                     transferDepartures = { target, fromMinutes ->
                         nextDepartures(
                             repo.departures(target.stopId, target.routeId, target.direction.id),
@@ -2020,7 +2020,7 @@ fun AppRoot() {
 
             route != null -> {
                 // O sentido 0 define a ordem em que a lista de estações é mostrada.
-                val stops = remember(route.id) { repo.stops(route.id, directionId = 0) }
+                val stops = remember(route.id, repo) { repo.stops(route.id, directionId = 0) }
                 BackHandler { routeId = null }
                 StopsScreen(
                     route = route,

@@ -131,8 +131,10 @@ fun DeparturesScreen(
     }
 
     val direction = directions.getOrNull(selectedTab) ?: directions.firstOrNull()
-    val all = remember(direction) { direction?.let(departuresFor).orEmpty() }
-    val tomorrow = remember(direction) { direction?.let(tomorrowFor) }
+    // Com [schedule] na chave: a grade muda durante o dia, e a tela aberta relê os
+    // horários quando chega uma nova (18/12: ficava com os velhos até sair da estação).
+    val all = remember(direction, schedule) { direction?.let(departuresFor).orEmpty() }
+    val tomorrow = remember(direction, schedule) { direction?.let(tomorrowFor) }
     val next = remember(all, tomorrow, now) { nextDepartures(all, now, NEXT_COUNT, tomorrow) }
     // Esperas longas na grade de hoje (a Linha Oeste fica até 2h30 sem VLT no meio do dia).
     val longGapMinutes = SettingsStore.get(LocalContext.current).longGapMinutes
@@ -141,7 +143,7 @@ fun DeparturesScreen(
     val sunday = remember(now) { isSundayToday() }
     // Domingo comum: nenhum horário na tela, só o aviso e a hora em que o metrô volta.
     val sundayOff = remember(now) { isSundayWithoutService() }
-    val monday = remember(stop.id, route.id, sundayOff) { if (sundayOff) mondayReturn() else MondayReturn.Unknown }
+    val monday = remember(stop.id, route.id, sundayOff, schedule) { if (sundayOff) mondayReturn() else MondayReturn.Unknown }
     // Tocar num horário: o aviso do app, num toque só depois da primeira vez.
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -170,7 +172,7 @@ fun DeparturesScreen(
     // o aviso diz que não se sabe; sem operação anunciada, já há o aviso de domingo
     // (a grade de domingo comum vem igual à de dia útil, então ter a grade do dia não
     // indica operação). Sem mais partidas hoje nesta estação, não há o que embarcar.
-    val runningToday = remember(directions, now) {
+    val runningToday = remember(directions, now, schedule) {
         directions.any { d -> departuresFor(d).any { it >= now } }
     }
     val bikeRule = remember(route.id, now, runningToday) {
@@ -360,7 +362,7 @@ fun DeparturesScreen(
                                 ),
                             )
                             direction?.let { d ->
-                                dayEndText(remember(d) { dayEndFor(d) })?.let {
+                                dayEndText(remember(d, schedule) { dayEndFor(d) })?.let {
                                     Text(
                                         text = it,
                                         style = MaterialTheme.typography.bodyMedium,
