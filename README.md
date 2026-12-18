@@ -1611,7 +1611,11 @@ Por isso o **app baixa o feed direto do Metrofor**
 **durante o dia**: em 04/11 o Metrofor publicou seis versões da Linha Sul até as
 12h27 (40–50 viagens deslocadas de −2 a +10 min de manhã; às 10h17, 39 viagens
 adiadas ~6 min, desfeito às 12h27). Baixando direto, o app vê cada versão na
-hora; pelo espelho, só quando a tarefa rodava. Antes das **00:40** o app não
+hora; pelo espelho, só quando a tarefa rodava. Em 18/12, entre 07:42 e 07:44, a
+Linha Sul passou a sair 5 min mais tarde (07:54 → 07:59 em Carlito Benevides).
+A **tela da estação já aberta relê os horários** quando chega uma grade nova:
+até a 1.149 ela seguia com os antigos até a pessoa sair da estação (a tela
+inicial já relia); a correção sai na próxima versão. Antes das **00:40** o app não
 baixa: o feed não diz de que dia é e o Metrofor pode ainda servir a de ontem.
 Nesse intervalo, sem a grade de hoje, a tela diz "O Metrofor publica os
 horários de hoje depois da meia-noite e quarenta. Até lá, o app mostra os que
@@ -1989,6 +1993,12 @@ Estas vêm do feed oficial, não do app:
    scripts desligam a verificação de certificado. O app baixa o feed de
    `info.metrofor.ce.gov.br` com a verificação normal (veja
    [Horários do dia](#horários-do-dia)).
+12. **O Metrofor nem sempre responde ao GitHub.** Desde 10/12/2026 parte das
+   máquinas do GitHub não consegue conexão com `info.metrofor.ce.gov.br` (16
+   falhas em 298 rodadas até 18/12; antes, 1 em 602), enquanto de uma rede
+   comum o download funciona. A causa não foi confirmada. A tarefa da lite
+   troca de máquina quando isso acontece (veja
+   [Horários do dia](#horários-do-dia)); o app não depende dela.
 
 ## Build
 

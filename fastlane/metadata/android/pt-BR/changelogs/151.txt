@@ -1,0 +1,1 @@
+• Quando o Metrofor muda os horários durante o dia, a tela da estação já aberta passa a mostrar os novos sozinha. Antes, continuava com os antigos até você sair dela e entrar de novo.
