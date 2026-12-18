@@ -21,6 +21,9 @@ on:
     # 12h27), e a lite só a vê por aqui: de 05:17 a 23:47, a cada 30 min. Só
     # publica se mudou. O disparo principal é o do cron-job.org (o GitHub atrasa
     # e pula agendamentos); estes são a reserva. Nenhum entre 00:00 e 00:40.
+    # Desde 18/12 o cron-job.org dispara a cada 15 min, o dia todo: antes das 00:40
+    # o build_web_data.py não mexe na grade. Cada mudança de horário fica anotada
+    # em mudancas.jsonl (tools/mudancas.py).
     - cron: "17,47 8-23 * * *"
     - cron: "17,47 0-2 * * *"
     - cron: "47 3 * * *"

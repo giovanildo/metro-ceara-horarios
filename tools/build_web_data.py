@@ -26,6 +26,7 @@ Arquivos em SAIDA:
                                 de bike (tools/datas_especiais.py) e as operacoes especiais
                                 (tools/operacoes.py) tiradas das noticias
     paginas.json                paginas oficiais lidas hoje, para comparar com as conferidas (tools/paginas.py)
+    mudancas.jsonl              uma linha por mudanca de horario do Metrofor (tools/mudancas.py)
     noticias.json               ultimas noticias do site do Metrofor: titulo, data e link
                                 (lido pelo app ate a versao 1.45; desde a 1.122 as mesmas
                                 vao no regras.json, "noticias", para "Todas as noticias")
@@ -47,6 +48,7 @@ from datetime import datetime, timedelta, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_db as gtfs  # noqa: E402  (mesmo tratamento de nomes, cores e Bicicletar)
 import datas_especiais  # noqa: E402
+import mudancas  # noqa: E402
 import operacoes  # noqa: E402
 import paginas  # noqa: E402
 
@@ -260,6 +262,43 @@ def conferir_paginas(out, regras, agora):
         print(f"paginas oficiais: {e}")
 
 
+# Ate aqui (minutos depois da meia-noite) o Metrofor pode ainda servir a grade de
+# ontem, e o feed nao diz de que dia e. O cron-job.org dispara a cada 15 min, tambem
+# nessa faixa: a rodada atualiza o resto e deixa a grade quieta. O app faz o mesmo.
+GRADE_DEPOIS_DE = 40
+
+
+def cedo_demais(agora):
+    return agora.hour * 60 + agora.minute < GRADE_DEPOIS_DE
+
+
+def comparar_com_anterior(out, zip_nome, bruto, anterior, agora, tipo, especial):
+    """Anota em mudancas.jsonl se os horarios mudaram desde a ultima leitura. Devolve o
+    zip a guardar: o anterior, se o conteudo e o mesmo (o feed sai com outra hora nos
+    arquivos a cada pedido, e guardar cada um incharia o ramo dados). E um extra: nada
+    aqui pode derrubar a rodada dos horarios."""
+    try:
+        caminho = os.path.join(out, zip_nome)
+        if not os.path.exists(caminho) or not anterior or anterior.get("gtfs") != zip_nome:
+            return bruto
+        with open(caminho, "rb") as fh:
+            antes = fh.read()
+        if mudancas.conteudo(antes) == mudancas.conteudo(bruto):
+            print("mesma grade da leitura anterior")
+            return antes
+        # Um feriado comparado com o feriado anterior nao diz nada.
+        if especial and anterior["data"] != agora.date().isoformat():
+            return bruto
+        linha = mudancas.registro(
+            antes, bruto, anterior["atualizado"], agora.isoformat(timespec="seconds"), tipo, especial)
+        if linha:
+            mudancas.anotar(out, linha)
+            print("mudou:", mudancas.frase(linha))
+    except Exception as e:  # noqa: BLE001
+        print(f"registro de mudancas: {e}")
+    return bruto
+
+
 def dia_especial(regras, dia):
     """Dia com operacao anunciada que muda o horario ("normal": a noticia diz que nao muda)."""
     op = regras.get("operacoes", {}).get(dia)
@@ -271,6 +310,38 @@ def escrever(path, data):
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
     os.replace(tmp, path)
+
+
+def atualizar_grade(out, source, indice, normais, agora, tipo, especial):
+    """Baixa o feed e guarda a grade de hoje, no arquivo do tipo de dia."""
+    hoje = agora.date().isoformat()
+    bruto = baixar_feed(source)
+    dados = grade(zipfile.ZipFile(io.BytesIO(bruto)))
+    total = sum(len(s["viagens"]) for l in dados["linhas"] for s in l["sentidos"])
+    if not dados["linhas"] or not dados["estacoes"] or total == 0:
+        # Mesma protecao do app: feed vazio ou quebrado nao apaga a grade boa.
+        print(f"feed sem viagens ({len(dados['linhas'])} linhas, {total} viagens): grade de {tipo} mantida")
+    else:
+        sufixo = "-especial" if especial else ""
+        arquivo = f"horarios-{tipo}{sufixo}.json"
+        escrever(os.path.join(out, arquivo), {"data": hoje, "tipo": tipo, **dados})
+        # O zip original vai junto: o app Android baixa daqui, com certificado
+        # válido, em vez de ir ao site do Metrofor.
+        zip_nome = f"gtfs-{tipo}{sufixo}.zip"
+        anterior = indice["tipos"].get(tipo) if especial else normais.get(tipo)
+        bruto = comparar_com_anterior(out, zip_nome, bruto, anterior, agora, tipo, especial)
+        tmp = os.path.join(out, zip_nome + ".tmp")
+        with open(tmp, "wb") as fh:
+            fh.write(bruto)
+        os.replace(tmp, os.path.join(out, zip_nome))
+        indice["tipos"][tipo] = {
+            "data": hoje, "arquivo": arquivo, "viagens": total,
+            "gtfs": zip_nome, "bytes": len(bruto), "atualizado": agora.isoformat(timespec="seconds"),
+        }
+        if not especial:
+            normais[tipo] = indice["tipos"][tipo]
+        print(f"{arquivo}: {len(dados['linhas'])} linhas, {total} viagens"
+              + (" (operacao especial: a previsao segue com a grade comum)" if especial else ""))
 
 
 def main():
@@ -301,31 +372,11 @@ def main():
         if t not in normais and not dia_especial(regras, info["data"]):
             normais[t] = info
 
-    bruto = baixar_feed(source)
-    dados = grade(zipfile.ZipFile(io.BytesIO(bruto)))
-    total = sum(len(s["viagens"]) for l in dados["linhas"] for s in l["sentidos"])
-    if not dados["linhas"] or not dados["estacoes"] or total == 0:
-        # Mesma protecao do app: feed vazio ou quebrado nao apaga a grade boa.
-        print(f"feed sem viagens ({len(dados['linhas'])} linhas, {total} viagens): grade de {tipo} mantida")
+    if cedo_demais(agora) and not source:
+        print("antes das 00:40 o Metrofor pode servir a grade de ontem: grade mantida")
     else:
-        sufixo = "-especial" if especial else ""
-        arquivo = f"horarios-{tipo}{sufixo}.json"
-        escrever(os.path.join(out, arquivo), {"data": hoje, "tipo": tipo, **dados})
-        # O zip original vai junto: o app Android baixa daqui, com certificado
-        # válido, em vez de ir ao site do Metrofor.
-        zip_nome = f"gtfs-{tipo}{sufixo}.zip"
-        tmp = os.path.join(out, zip_nome + ".tmp")
-        with open(tmp, "wb") as fh:
-            fh.write(bruto)
-        os.replace(tmp, os.path.join(out, zip_nome))
-        indice["tipos"][tipo] = {
-            "data": hoje, "arquivo": arquivo, "viagens": total,
-            "gtfs": zip_nome, "bytes": len(bruto), "atualizado": agora.isoformat(timespec="seconds"),
-        }
-        if not especial:
-            normais[tipo] = indice["tipos"][tipo]
-        print(f"{arquivo}: {len(dados['linhas'])} linhas, {total} viagens"
-              + (" (operacao especial: a previsao segue com a grade comum)" if especial else ""))
+        atualizar_grade(out, source, indice, normais, agora, tipo, especial)
+        indice["atualizado"] = agora.isoformat(timespec="seconds")
 
     bikes = gtfs.load_bike_stations()
     if bikes:
@@ -352,7 +403,6 @@ def main():
             noticias = []
     regras["noticias"] = noticias
     escrever(os.path.join(out, "regras.json"), regras)
-    indice["atualizado"] = agora.isoformat(timespec="seconds")
     escrever(indice_path, indice)
 
 

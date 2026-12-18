@@ -1644,14 +1644,26 @@ dizendo a data, o tamanho e a hora de cada um. Ela roda de madrugada (00:47,
 01:17, 01:47, 02:47 e 04:17 de Fortaleza, porque o Metrofor publica a grade do
 dia logo depois da meia-noite e o GitHub chega a atrasar ~5 h), às 10:00, 15:00
 e 20:00 e, desde 04/11, a cada 30 min das 05:17 às 23:47, para a lite
-acompanhar as mudanças do dia. Nada entre 00:00 e 00:40. Um agendador externo
-(cron-job.org) dispara a tarefa pela API do GitHub, sem atraso; o agendamento
+acompanhar as mudanças do dia. Um agendador externo
+(cron-job.org) dispara a tarefa pela API do GitHub, sem atraso, **a cada 15 min
+desde 18/12/2026** (antes, de hora em hora). Entre 00:00 e 00:40 a rodada atualiza
+as regras e as notícias, mas não mexe na grade (`cedo_demais`); o agendamento
 do GitHub fica como reserva. O download do feed tenta três vezes (espera 10 s e
 depois 30 s), porque o site do Metrofor às vezes não responde. Se nenhuma der
 certo, a rodada se repete em outra máquina do GitHub, até três no total: desde
 10/12 algumas máquinas não conseguem conexão com o Metrofor, e insistir na mesma
 quase nunca resolve. O e-mail de falha só sai se as três falharem. Para testar a
 troca de máquina: Run workflow com "simular_falha". A lite mostra a origem dos horários no rodapé.
+
+**Registro das mudanças de horário** (18/12/2026, só para estudo: não aparece no app
+nem na lite). O Metrofor não avisa quando muda a grade, e o feed não tem ETag nem data.
+Por isso, a mesma tarefa compara cada grade com a anterior e anota o que mudou em
+`mudancas.jsonl`, no ramo `dados`: entre quais leituras, em que linha e sentido, quantas
+viagens e quantos minutos ([`tools/mudancas.py`](tools/mudancas.py)). Se uma rodada falhar,
+a seguinte pega a mudança, com um intervalo maior; o que muda e volta entre duas leituras
+não aparece. O que veio antes foi refeito pelo histórico do ramo (`--historico`), desde
+outubro. Para ver o resumo: `python3 tools/mudancas.py`; para testar: `--teste`. Com a
+grade igual à da leitura anterior, o zip guardado também fica o mesmo.
 
 Detalhes que valem saber:
 
