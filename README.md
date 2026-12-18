@@ -2444,6 +2444,8 @@ A versão web em si fica em [`docs/horarios/`](docs/horarios/) e é publicada pe
 GitHub Pages da página do app, em `metrocearahorarios.com.br/horarios/`.
 É HTML, CSS e JavaScript puros, sem framework nem etapa de build:
 
+- `copia.js` — o aviso de horários conferidos há mais de 1h15 (lê a hora da cópia
+  que o `dados.js` informa).
 - `dados.js` — download dos JSON (com a última cópia guardada no aparelho, para
   abrir sem internet), relógio sempre no fuso de Fortaleza, grade do tipo de
   dia, próximas partidas (acabando as de hoje, seguem as de amanhã, pela grade
