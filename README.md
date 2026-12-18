@@ -2105,8 +2105,8 @@ destino, ou o app desistiu de esperar.
 
 ### Perguntas tiradas do app (18/12/2026)
 
-Quatro momentos em que o app perguntava algo por conta própria saíram, e está em
-aberto se algum volta:
+Quatro momentos em que o app perguntava algo por conta própria saíram na 1.151, e
+está em aberto se algum volta:
 
 | Pergunta | Quando aparecia |
 |---|---|

@@ -1,0 +1,2 @@
+• Menos interrupções: o app não pergunta mais em que estação você está, nem pede avaliação ou envio de registro depois da viagem. Se quiser ajudar, o envio continua em Configurações, em Seus dados.
+• Em Benfica, onde o GPS não pega, o app volta a reconhecer a estação.
