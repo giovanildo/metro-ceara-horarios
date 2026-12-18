@@ -2274,8 +2274,8 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
   Kubitscheck, Padre Cícero e as estações do VLT Nordeste. A tabela
   fica no `regras.json` (`"wifi_estacoes"`, desde 05/12/2026; o app baixa sem
   versão nova, então tirar ou pôr uma estação é só editar ali) e liga cada
-  código de rede a uma estação (Benfica está fora desde 05/12/2026, de propósito,
-  para testar o aprendizado numa estação subterrânea nova); no túnel entram só as redes estáveis com o metrô
+  código de rede a uma estação (Benfica ficou fora de 05/12 a 18/12/2026, para um
+  teste, e voltou); no túnel entram só as redes estáveis com o metrô
   parado na plataforma (as do caminho dariam a chegada até 1 min antes).
   [`data/StationWifi.kt`](app/src/main/java/io/github/giova/metroceara/data/StationWifi.kt)
   escolhe a rede mais forte da tabela (≥ −90 dBm); o `RadioRecorder` reconhece a
@@ -2336,8 +2336,7 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
     está?" saiu em 18/12/2026: com o app aberto, essas estações não são mais
     aprendidas; só entram pela tabela do `regras.json`.
     **Teste com 1 visita** (06/12/2026, área de testes dos 7 toques, "Aprender o
-    Wi-Fi com 1 visita", `DevLog.wifiQuick`): para testar uma estação nova (como
-    Benfica, tirada da tabela de propósito), a rede confirmada pelo GPS já vale na 1ª
+    Wi-Fi com 1 visita", `DevLog.wifiQuick`): para testar uma estação nova, a rede confirmada pelo GPS já vale na 1ª
     visita (`WifiLearning.visitsToLearn`). Só no celular de quem ligou. Evento
     `wifi_quick_option`.
     **Ignorar o GPS nas viagens** (desde a 1.145, 10/12/2026, área de testes dos 7
