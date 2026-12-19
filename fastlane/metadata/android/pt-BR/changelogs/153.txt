@@ -1,0 +1,4 @@
+• O "via" de cada sentido mostra a estação de integração no caminho: em Maracanaú, sentido Chico da Silva, via Parangaba.
+• A tela inicial já mostra se dá para levar bike agora e o Bicicletar mais perto. Toque para saber mais ou esconder.
+• Casa, Trabalho e rotinas aparecem quando você passa a usar.
+• Aviso do Metrofor que vale para vários dias aparece uma vez só.
