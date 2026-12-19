@@ -10,6 +10,7 @@ import { aoLado, buscarLugares, caminhada, emojiLugar, longe, metrosAPe, minutos
 const AQUI_METROS = 1000; // até aqui, o trilho diz "Você está aqui" (padrão do app)
 const PERTO_A_PE = 3000; // "Sua ida e volta": até aqui, a pessoa está na estação de casa ou do trabalho (padrão do app)
 const PERTO_METROS = 3000; // a segunda estação mais perto aparece até esta distância (padrão do app)
+const BICICLETAR_METROS = 3000; // o Bicicletar mais perto aparece até esta distância (padrão do app)
 /** O texto de "Compartilhar o app": o link vem logo depois (o mesmo texto do app). */
 const TEXTO_DIVULGAR = "🚇 Quando passa o próximo metrô? O Metrô Ceará mostra os horários do metrô e do VLT de Fortaleza, do Cariri e de Sobral. Grátis, sem anúncios e sem cadastro. App não oficial.\n\nO link abre a Play Store no Android e o app no navegador no iPhone:";
 /** O link que vai com TEXTO_DIVULGAR: a /play/ escolhe pelo celular de quem recebe. */
@@ -421,10 +422,13 @@ function telaInicio() {
           ${domingo ? `<p class="dica fim-do-dia">${textoVoltaSegunda(fraseDaSegunda(linha.id, id, "Volta"))}</p>` : ""}`;
       const estacao = `${linha.id}|${id}`;
       const estilo = estiloInicio();
-      // Conte sobre você: a regra da bike e a passagem, para quem respondeu "Sim".
+      // Conte sobre você (como no app): a regra da bike e o elevador aparecem no padrão, só o
+      // "Não" esconde; a passagem, só para quem respondeu "Sim".
       const sv = lerSobreVoce();
       const tarifa = sv.meia ? passagemDaLinha(estado.dados.regras, linha.nome) : null;
-      const extras = (sv.bike && !domingo ? avisoBike(linha, id, t) : "")
+      const extras = (sv.bike !== false && !domingo ? avisoBike(linha, id, t) : "")
+        + (sv.acesso !== false
+          ? linhaAcesso(infoEstacao(estado.dados.regras, id, grade.nome(id))?.acesso, `#/acesso/${linha.id}/${id}`, sv.acesso === true) : "")
         + (tarifa ? `<p class="dica">Passagem: ${esc(tarifa)}${estado.dados.regras?.guia_passagem
           ? ` · <a class="link-guia" href="#/passagem">Meia e o que pode levar ›</a>` : ""}</p>` : "");
       // A última viagem também pode ficar recolhida numa linha "Mostrar".
@@ -438,13 +442,14 @@ function telaInicio() {
             + (f.fim ? `<p class="dica fim-do-dia">${f.fim}</p>` : "")).join("")}
         </a>${extras}${viagens.length ? alternar : ""}${viagemFechada ? "" : faixaDe(viagens, true)}</div>`;
       } else {
-        html += `<div class="cartao"><a class="cabeca" href="#/estacao/${linha.id}/${id}">${cabeca}</a>${extras}
+        html += `<div class="cartao"><a class="cabeca" href="#/estacao/${linha.id}/${id}">${cabeca}</a>
           <div data-ir="#/estacao/${linha.id}/${id}">${corpoEstilo(estilo, {
             linha, estacao, filas, minutos: t.minutos, aqui: d <= AQUI_METROS ? "Você está aqui" : esc(grade.nome(id)),
             viagens: viagemFechada ? [] : viagens, alternar: viagens.length ? alternar : "", recolhida: viagemFechada,
-          })}</div></div>`;
+          })}</div>${extras}</div>`;
       }
     }
+    html += cartaoBicicletar();
   }
 
   // Domingo sem operação: sem horário para mostrar e sem pressa, o único dia em que a
@@ -485,6 +490,18 @@ function telaInicio() {
   tela.querySelectorAll("[data-ir]").forEach((c) => c.addEventListener("click", (e) => {
     if (!e.target.closest("a, button")) location.hash = c.dataset.ir;
   }));
+}
+
+/** O Bicicletar mais perto da pessoa, debaixo das estações; só um "não" na pergunta da bike esconde. */
+function cartaoBicicletar() {
+  if (lerSobreVoce().bike === false) return "";
+  const b = (estado.dados.bike || [])
+    .map((x) => ({ ...x, d: distancia(estado.pos.lat, estado.pos.lon, x.lat, x.lon) }))
+    .reduce((a, x) => (!a || x.d < a.d ? x : a), null);
+  if (!b || b.d > BICICLETAR_METROS) return "";
+  return `<div class="cartao" id="bicicletar"><p class="dica" style="margin-top:0">Bicicletar mais próximo de você</p>
+    <strong>🚲 ${esc(b.nome)}</strong> <span class="linha-nome">nº ${esc(b.numero)}</span><br>
+    <span class="distancia">${metros(b.d)} em linha reta</span></div>`;
 }
 
 // ---------- sua ida e volta (como no app; só neste navegador)
@@ -795,7 +812,7 @@ function telaPersonalizar() {
   }));
 }
 
-// ---------- conte sobre você (as 3 perguntas da lite; só neste navegador)
+// ---------- conte sobre você (as 4 perguntas da lite; só neste navegador)
 
 function lerSobreVoce() {
   try { return JSON.parse(localStorage.getItem("sobre-voce") || "{}"); } catch { return {}; }
@@ -806,7 +823,8 @@ const FREQUENCIAS = [["todo-dia", "Todo dia ou quase"], ["as-vezes", "Às vezes"
 /**
  * Item do Mais e primeira visita (inicio = true, com "Pular"). Cada toque já grava.
  * Todo dia: nada muda; conhecendo a cidade: sem os atalhos de Casa e Trabalho.
- * Bike e meia: a regra da bike e a passagem no cartão aberto da tela inicial.
+ * Bike e elevador: aparecem sem resposta, e o "Não" esconde (o da bike, também o Bicicletar).
+ * Meia: a passagem no cartão aberto da tela inicial, só com "Sim".
  */
 function telaSobreVoce(inicio) {
   const r = lerSobreVoce();
@@ -814,13 +832,16 @@ function telaSobreVoce(inicio) {
     `<button type="button" class="sv-op ${r[campo] === valor ? "sel" : ""}" data-campo="${campo}" data-valor="${esc(JSON.stringify(valor))}">${esc(rotulo)}</button>`;
   const simNao = (campo) => op(campo, true, "Sim") + op(campo, false, "Não");
   tela.innerHTML = `<h2 class="titulo-aba">${inicio ? "Vamos deixar do seu jeito?" : "Conte sobre você"}</h2>
-    <p class="dica">${inicio ? "3 perguntas rápidas. " : ""}Fica só neste aparelho. Não tem cadastro.</p>
+    <p class="dica">${inicio ? "4 perguntas rápidas. " : ""}Fica só neste aparelho. Não tem cadastro.</p>
     <h4 class="sv-pergunta">Com que frequência você anda de metrô ou VLT?</h4>
     <div class="sv-ops">${FREQUENCIAS.map(([v, n]) => op("frequencia", v, n)).join("")}</div>
     <h4 class="sv-pergunta">Você leva bicicleta?</h4>
     <div class="sv-ops">${simNao("bike")}</div>
     <h4 class="sv-pergunta">Você paga meia ou tem gratuidade?</h4>
     <div class="sv-ops">${simNao("meia")}</div>
+    <h4 class="sv-pergunta">Você precisa de elevador ou rampa?</h4>
+    <p class="dica">Também vale para quem anda com carrinho de bebê ou mala.</p>
+    <div class="sv-ops">${simNao("acesso")}</div>
     ${inicio ? "" : `<a class="iv-linha" href="#/personalizar"><span>🎨 Como os horários aparecem</span><b>${esc(ESTILOS.find(([id]) => id === estiloInicio())?.[1] ?? "")} ›</b></a>`}
     <div class="sv-rodape">${inicio ? `<a class="sv-pular" href="#/">Pular</a>` : "<span></span>"}<a class="botao" href="#/">Pronto</a></div>`;
   tela.querySelectorAll(".sv-op").forEach((b) => b.addEventListener("click", () => {
@@ -1286,11 +1307,11 @@ function resumoAcesso(a) {
 /**
  * Na tela da estação: com elevador ou rampa, uma linha curta; sem elevador, o aviso,
  * para todos (quem leva carrinho de bebê também precisa saber). Sem dados, só para
- * quem escolheu "cadeira de rodas".
+ * quem escolheu "cadeira de rodas" ou disse que precisa de elevador ([precisa]).
  */
-function linhaAcesso(a, href) {
+function linhaAcesso(a, href, precisa = false) {
   if (!a) {
-    return perfilGuardado() === "cadeira_de_rodas"
+    return precisa || perfilGuardado() === "cadeira_de_rodas"
       ? `<p class="dica">♿ Ainda não temos os dados de elevador e rampa desta estação. <a href="${href}">Você sabe? Conte pra gente ›</a></p>` : "";
   }
   const f = formaDeAcesso(a);
@@ -2320,7 +2341,7 @@ function telaConheca(inicio, primeira = false) {
   const atual = Math.min(Math.max(inicio, 0), n - 1);
   const final = `<section class="conheca-item conheca-final" aria-label="${n} de ${n}">
       <div class="conheca-emoji" aria-hidden="true">🙋</div><h3>Vamos deixar do seu jeito?</h3>
-      <p>3 perguntas rápidas. Com elas, a lite mostra primeiro o que você mais usa.</p>
+      <p>4 perguntas rápidas. Com elas, a lite mostra primeiro o que você mais usa.</p>
       <p>Você pode mudar depois em Mais › Conte sobre você.</p><p class="dica">Fica só neste aparelho. Não tem cadastro.</p></section>`;
   tela.innerHTML = `<div class="conheca">
     <div class="conheca-topo"><h2 style="font-size:1.4rem">${primeira ? "Boas-vindas" : "Conheça o app"}</h2>${primeira ? `<button type="button" class="conheca-pular">Pular</button>` : ""}</div>
