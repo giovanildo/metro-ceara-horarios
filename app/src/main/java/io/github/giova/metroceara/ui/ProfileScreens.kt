@@ -368,11 +368,11 @@ fun ProfileScreen(
                 PlaceField(R.string.profile_work_station, workName) { onPickPlace(Place.WORK) }
                 HorizontalDivider(Modifier.padding(top = 4.dp))
             }
-            AdjustSwitch("🚲", R.string.adjust_bike, R.string.adjust_bike_desc, layout.bike) { onChange(layout.copy(bike = it)) }
+            AdjustSwitch("🚲", R.string.adjust_bike, R.string.adjust_bike_desc, layout.bikeRule) { onChange(layout.copy(bike = it)) }
             AdjustSwitch("🎫", R.string.adjust_half_fare, R.string.adjust_half_fare_desc, layout.halfFare) {
                 onChange(layout.copy(halfFare = it))
             }
-            AdjustSwitch("♿", R.string.adjust_access, R.string.adjust_access_desc, layout.access) { onChange(layout.copy(access = it)) }
+            AdjustSwitch("♿", R.string.adjust_access, R.string.adjust_access_desc, layout.accessInfo) { onChange(layout.copy(access = it)) }
             ChangeRow("🎨", stringResource(R.string.profile_style_row), stringResource(layout.style.title), onClick = onOpenStyle)
             ChangeRow("↕", stringResource(R.string.adjust_order), stringResource(R.string.adjust_order_desc), arrow = true, onClick = onOpenOrder)
             Text(

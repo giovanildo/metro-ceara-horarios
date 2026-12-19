@@ -1433,9 +1433,10 @@ fun AppRoot() {
                 // Com os avisos escondidos, o de hoje continua: os horários do dia são outros.
                 if (!layout.shows(HomeBlock.NOTICES)) MetroforNotices(notices.filter { it.isToday })
                 val extras = HomeCardExtras(
-                    bike = layout.bike,
+                    bike = layout.bikeRule,
                     halfFare = layout.halfFare,
-                    access = layout.access,
+                    access = layout.accessInfo,
+                    needsAccess = layout.access == true,
                     onOpenFareGuide = { fareGuideOpen = true },
                     mondayReturn = { repo.mondayReturn(it.stopId, it.routeId) },
                     hereMeters = settings.tripMaxMeters,

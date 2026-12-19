@@ -284,7 +284,7 @@ private fun OrderRow(
     onMove: (Int, String) -> Unit,
 ) {
     val name = homeBlockName(block)
-    val bikeOff = block == HomeBlock.BIKE && !layout.bike
+    val bikeOff = block == HomeBlock.BIKE && layout.bike == false
     val shown = layout.shows(block)
     val sub = when {
         block.fixed -> stringResource(R.string.block_stations_sub)

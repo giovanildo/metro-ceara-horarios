@@ -275,7 +275,7 @@ private fun StationSummary(
                 // Tocar abre a estação, onde estão o elevador, a rampa e o "Conte pra gente".
                 StationAccessLine(
                     access = Regras.current.station(station.stopId, station.stopName)?.access,
-                    wheelchair = true,
+                    wheelchair = extras.needsAccess,
                     onOpen = onClick,
                 )
             }
@@ -338,6 +338,8 @@ data class HomeCardExtras(
     val bike: Boolean = false,
     val halfFare: Boolean = false,
     val access: Boolean = false,
+    /** Disse que precisa de elevador ou rampa: avisa também quando não há dados da estação. */
+    val needsAccess: Boolean = false,
     val onOpenFareGuide: () -> Unit = {},
     /** Como a linha volta na segunda, para o aviso de domingo. */
     val mondayReturn: (Station) -> MondayReturn = { MondayReturn.Unknown },

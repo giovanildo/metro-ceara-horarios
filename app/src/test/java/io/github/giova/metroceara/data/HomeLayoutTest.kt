@@ -69,12 +69,27 @@ class HomeLayoutTest {
     }
 
     @Test
+    fun `sem resposta a regra da bike e o elevador aparecem, o bicicletar não`() {
+        val l = HomeLayout()
+        assertTrue(l.bikeRule && l.accessInfo)
+        assertFalse(l.shows(HomeBlock.BIKE))
+        val no = HomeLayout(bike = false, access = false)
+        assertFalse(no.bikeRule || no.accessInfo)
+    }
+
+    @Test
+    fun `ligar o bicicletar na ordem vale como levo bike`() {
+        val l = HomeLayout().withVisible(HomeBlock.BIKE, true)
+        assertTrue(l.shows(HomeBlock.BIKE) && l.bikeRule)
+    }
+
+    @Test
     fun `voltar ao padrão mantém bike meia e acessibilidade`() {
         val l = HomeLayout(bike = true, halfFare = true, access = true)
             .moved(HomeBlock.BIKE, -3).withVisible(HomeBlock.NOTICES, false)
         assertFalse(l.isDefaultOrder)
         val r = l.resetOrder()
         assertTrue(r.isDefaultOrder)
-        assertTrue(r.bike && r.halfFare && r.access)
+        assertTrue(r.bike == true && r.halfFare && r.access == true)
     }
 }

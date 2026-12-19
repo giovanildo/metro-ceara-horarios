@@ -1,6 +1,7 @@
 package io.github.giova.metroceara.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -75,12 +76,18 @@ enum class HomeStyle(val key: String) {
 data class HomeLayout(
     val order: List<HomeBlock> = DEFAULT_ORDER,
     val hidden: Set<HomeBlock> = emptySet(),
-    /** Levo bike: regra da bike no cartão e o Bicicletar mais perto. */
-    val bike: Boolean = false,
+    /**
+     * Levo bike: regra da bike no cartão e o Bicicletar mais perto. null = não
+     * respondeu: a regra aparece ([bikeRule]), o Bicicletar não.
+     */
+    val bike: Boolean? = null,
     /** Pago meia ou tenho gratuidade: passagem e guia da meia no cartão. */
     val halfFare: Boolean = false,
-    /** Preciso de elevador ou rampa: acessibilidade da estação no cartão. */
-    val access: Boolean = false,
+    /**
+     * Preciso de elevador ou rampa: acessibilidade da estação no cartão. null = não
+     * respondeu: aparece ([accessInfo]), menos o "não sabemos" das estações sem dados.
+     */
+    val access: Boolean? = null,
     /** Como os horários aparecem na estação aberta (Personalizar a tela inicial). */
     val style: HomeStyle = HomeStyle.DEFAULT,
     /** Resposta de "Com que frequência…"; null = não respondeu. */
@@ -93,12 +100,18 @@ data class HomeLayout(
     /** A última viagem na estação aberta recolhida numa linha "Mostrar". */
     val tripsCollapsed: Boolean = false,
 ) {
+    /** A regra da bike no cartão: no padrão aparece; só um "não" esconde. */
+    val bikeRule: Boolean get() = bike != false
+
+    /** Elevador, rampa e escada no cartão: no padrão aparece; só um "não" esconde. */
+    val accessInfo: Boolean get() = access != false
+
     /** O bloco aparece na tela inicial. */
     fun shows(block: HomeBlock): Boolean = when {
         block.fixed -> true
         // Sem opção de esconder desde a reorganização: quem escondeu antes não ficava sem eles.
         block.inRoutes -> true
-        block == HomeBlock.BIKE && !bike -> false
+        block == HomeBlock.BIKE && bike != true -> false
         else -> block !in hidden
     }
 
@@ -119,7 +132,11 @@ data class HomeLayout(
     }.copy(frequency = answer)
 
     fun withVisible(block: HomeBlock, visible: Boolean): HomeLayout =
-        if (block.fixed) this else copy(hidden = if (visible) hidden - block else hidden + block)
+        if (block.fixed) this else copy(
+            hidden = if (visible) hidden - block else hidden + block,
+            // Ligar o Bicicletar sem ter respondido é dizer que leva bike.
+            bike = if (block == HomeBlock.BIKE && visible) true else bike,
+        )
 
     /** Sobe ([delta] = -1) ou desce (+1) um bloco da tela inicial. */
     fun moved(block: HomeBlock, delta: Int): HomeLayout {
@@ -175,9 +192,9 @@ object HomeLayoutStore {
         prefs(context).edit {
             putString("order", layout.order.joinToString(",") { it.key })
             putString("hidden", layout.hidden.joinToString(",") { it.key })
-            putBoolean("bike", layout.bike)
+            putAnswer("bike", layout.bike)
             putBoolean("half_fare", layout.halfFare)
-            putBoolean("access", layout.access)
+            putAnswer("access", layout.access)
             putString("style", layout.style.key)
             putString("frequency", layout.frequency?.key)
             putBoolean("places_collapsed", layout.placesCollapsed)
@@ -185,6 +202,14 @@ object HomeLayoutStore {
         }
         state.value = layout
     }
+
+    /** Sem resposta, a chave não fica gravada: continua valendo o padrão do app. */
+    private fun SharedPreferences.Editor.putAnswer(key: String, answer: Boolean?) {
+        if (answer == null) remove(key) else putBoolean(key, answer)
+    }
+
+    private fun SharedPreferences.answer(key: String): Boolean? =
+        if (contains(key)) getBoolean(key, false) else null
 
     private fun load(context: Context): HomeLayout {
         val p = prefs(context)
@@ -209,9 +234,9 @@ object HomeLayoutStore {
         return HomeLayout(
             order = current,
             hidden = blocks(p.getString("hidden", null)).filterNot { it.fixed }.toSet(),
-            bike = p.getBoolean("bike", false),
+            bike = p.answer("bike"),
             halfFare = p.getBoolean("half_fare", false),
-            access = p.getBoolean("access", false),
+            access = p.answer("access"),
             style = HomeStyle.of(p.getString("style", null)),
             frequency = RideFrequency.of(p.getString("frequency", null)),
             placesCollapsed = p.getBoolean("places_collapsed", false),
