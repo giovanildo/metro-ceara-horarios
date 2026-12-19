@@ -1269,6 +1269,9 @@ fun AppRoot() {
         )
     }
 
+    // (linha, estação) onde dá para trocar de linha, para o "via" de cada sentido.
+    val transferStops = remember(repo) { repo.transferLinks().map { it.fromRoute to it.fromStop }.toSet() }
+
     fun departuresAt(station: Station): List<HomeDeparture> =
         repo.boardingDirections(station.stopId, station.routeId).map { direction ->
             val departure = nextDepartures(
@@ -1284,7 +1287,8 @@ fun AppRoot() {
                 departure = departure,
                 dayEnd = if (departure == null) repo.dayEnd(station.stopId, station.routeId, direction.id) else null,
                 published = direction.published,
-                via = viaStation(stops.drop(stops.indexOfFirst { it.id == station.stopId } + 1).map { JourneyPlanner.plainName(it.name) }),
+                via = viaStation(stops.drop(stops.indexOfFirst { it.id == station.stopId } + 1)) { (station.routeId to it.id) in transferStops }
+                    ?.let { JourneyPlanner.plainName(it.name) },
             )
         }
 

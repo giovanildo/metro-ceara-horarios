@@ -107,10 +107,14 @@ fun vehicleName(routeName: String): String =
     if (routeName.trim().equals("Linha Sul", ignoreCase = true)) "metrô" else "VLT"
 
 /**
- * A estação de referência do sentido: a próxima depois da atual. [ahead]: as que
- * faltam, em ordem, com o terminal por último. O terminal não vale: já é o nome do sentido.
+ * A estação de referência do sentido: a primeira com integração no caminho; sem
+ * nenhuma, a próxima depois da atual. [ahead]: as que faltam, em ordem, com o
+ * terminal por último. O terminal não vale: já é o nome do sentido.
  */
-fun viaStation(ahead: List<String>): String? = ahead.takeIf { it.size >= 2 }?.first()
+fun <T> viaStation(ahead: List<T>, hasTransfer: (T) -> Boolean): T? {
+    val middle = ahead.dropLast(1)
+    return middle.firstOrNull(hasTransfer) ?: middle.firstOrNull()
+}
 
 /** "a Linha Nordeste", "o VLT Aeroporto": o nome da linha com o artigo certo ("vá para…"). */
 fun lineWithArticle(routeName: String): String =

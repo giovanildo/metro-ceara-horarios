@@ -423,8 +423,9 @@ mesma tela saindo dali.
   onde aquele metrô para; com mais de uma, só a primeira, e o roteiro completo abre no
   toque. Se o primeiro metrô é de outra linha, a viagem fica na faixa, com "Integração
   aqui em Parangaba".
-- **"via"** (`viaStation`; na lite, `escolherVia`): a próxima estação do sentido, de
-  referência ("sentido Carlito Benevides, via Padre Cícero"). Sem "via" se a próxima já
+- **"via"** (`viaStation`; na lite, `escolherVia`): a primeira estação com integração no
+  caminho daquele sentido (Maracanaú → "sentido Chico da Silva, via Parangaba"); sem
+  integração à frente, ou só no terminal, a próxima estação. Sem "via" se a próxima já
   for o terminal. Nunca aparece no sentido da viagem da pessoa: ali é "Para X" ou
   "Desça em X".
 - **Resultado**, numa folha que sobe por baixo:
