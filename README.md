@@ -2720,6 +2720,9 @@ Google já conhece, em pastas próprias — a lite em `docs/horarios/` não é t
   Diocese de Sobral): 33 das 62 estações. As origens prováveis sem fonte e as
   não encontradas ficam listadas em `pendentes`, e a página diz "ainda não
   achamos" e convida a contar pelo WhatsApp.
+- **História da estação** (desde 19/12): bloco logo depois do nome, com crédito
+  e link para quem contou (`HISTORIA_ESTACAO` no `site.py`). A primeira é a da
+  Conjunto Esperança, conquistada pelos moradores (Patrimônio para Todos).
 - **Fortaleza de metrô** (desde 15/11): guia para quem visita em
   `fortaleza-de-metro/` (no menu do computador e um atalho em "Explore" na
   página inicial): antes de sair (domingo sem metrô, sábado mais curto,

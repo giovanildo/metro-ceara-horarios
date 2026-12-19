@@ -485,7 +485,7 @@ def pagina_estacao(d, grupo):
     h.append("</section>")
 
     # Passagem e integração
-    h.append(por_que_o_nome(d, grupo, raiz))
+    h.append(por_que_o_nome(d, grupo, raiz) + historia_da_estacao(grupo["slug"]))
     h.append('<section><h2>Passagem</h2><ul class="lista">')
     for linha in linhas:
         p = d.passagem(linha)
@@ -750,6 +750,26 @@ def por_que_o_nome(d, grupo, raiz):
         return ""
     return (f'<section class="por-que-o-nome" id="nome"><h2>Por que esse nome?</h2><p>{esc(n["texto"])}</p>'
             f'<p class="dica">Fonte: {links_fontes(n["fontes"])} · <a href="{raiz}nomes-das-estacoes/">Os nomes de todas as estações ›</a></p></section>')
+
+
+# Histórias de como a estação surgiu, contadas por quem pesquisou. Só entra o que tem fonte, com crédito e link
+# (texto nosso; as fotos são de quem publicou e não entram sem autorização).
+HISTORIA_ESTACAO = {
+    "conjunto-esperanca": {
+        "titulo": "Uma estação conquistada pelos moradores",
+        "texto": "Nos anos 80, o trem passava direto pelo Conjunto Esperança. Os moradores se organizaram, "
+                 "fizeram um abaixo-assinado e conquistaram a estação.",
+        "fontes": [{"texto": "Patrimônio para Todos, no Instagram", "link": "https://www.instagram.com/p/Dg3Dvv4G1Kc/"}],
+    },
+}
+
+
+def historia_da_estacao(est):
+    c = HISTORIA_ESTACAO.get(est)
+    if not c:
+        return ""
+    return (f'<section class="por-que-o-nome" id="historia"><h2>{esc(c["titulo"])}</h2><p>{esc(c["texto"])}</p>'
+            f'<p class="dica">Fonte: {links_fontes(c["fontes"])}</p></section>')
 
 
 def pagina_nomes(d):
