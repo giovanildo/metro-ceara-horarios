@@ -714,7 +714,7 @@
     <string name="order_undo">Desfazer</string>
     <string name="order_reset">Voltar ao padrão</string>
     <string name="order_reset_title">Voltar ao padrão?</string>
-    <string name="order_reset_text">A tela inicial volta para a ordem que veio com o app e tudo aparece de novo. Casa, Trabalho e os ajustes de bike, meia e acessibilidade não mudam.</string>
+    <string name="order_reset_text">A tela inicial volta para a ordem que veio com o app, com os avisos e o Bicicletar. Casa, Trabalho e os ajustes de bike, meia e acessibilidade não mudam.</string>
     <string name="block_places">Trabalho e Casa</string>
     <string name="block_stations">As duas estações mais próximas</string>
     <string name="block_stations_sub">sempre aparece</string>

@@ -75,7 +75,7 @@ enum class HomeStyle(val key: String) {
  */
 data class HomeLayout(
     val order: List<HomeBlock> = DEFAULT_ORDER,
-    val hidden: Set<HomeBlock> = emptySet(),
+    val hidden: Set<HomeBlock> = DEFAULT_HIDDEN,
     /**
      * Levo bike: regra da bike no cartão ([bikeRule]) e o Bicicletar mais perto.
      * null = não respondeu: os dois aparecem, como incentivo; só um "não" esconde.
@@ -83,11 +83,8 @@ data class HomeLayout(
     val bike: Boolean? = null,
     /** Pago meia ou tenho gratuidade: passagem e guia da meia no cartão. */
     val halfFare: Boolean = false,
-    /**
-     * Preciso de elevador ou rampa: acessibilidade da estação no cartão. null = não
-     * respondeu: aparece ([accessInfo]), menos o "não sabemos" das estações sem dados.
-     */
-    val access: Boolean? = null,
+    /** Preciso de elevador ou rampa: acessibilidade da estação no cartão. */
+    val access: Boolean = false,
     /** Como os horários aparecem na estação aberta (Personalizar a tela inicial). */
     val style: HomeStyle = HomeStyle.DEFAULT,
     /** Resposta de "Com que frequência…"; null = não respondeu. */
@@ -102,9 +99,6 @@ data class HomeLayout(
 ) {
     /** A regra da bike no cartão: no padrão aparece; só um "não" esconde. */
     val bikeRule: Boolean get() = bike != false
-
-    /** Elevador, rampa e escada no cartão: no padrão aparece; só um "não" esconde. */
-    val accessInfo: Boolean get() = access != false
 
     /** O bloco aparece na tela inicial. */
     fun shows(block: HomeBlock): Boolean = when {
@@ -145,12 +139,13 @@ data class HomeLayout(
 
     /**
      * Só a ordem e o que aparece na tela inicial: os ajustes de bike, meia e
-     * acessibilidade ficam.
+     * acessibilidade ficam, e Casa, Trabalho e rotinas continuam como estão
+     * (quem usa não os perde).
      */
-    fun resetOrder(): HomeLayout = copy(order = DEFAULT_ORDER, hidden = emptySet())
+    fun resetOrder(): HomeLayout = copy(order = DEFAULT_ORDER, hidden = hidden intersect DEFAULT_HIDDEN)
 
     val isDefaultOrder: Boolean
-        get() = homeOrder == DEFAULT_ORDER.filterNot { it.inRoutes } && hidden.none { !it.inRoutes }
+        get() = homeOrder == DEFAULT_ORDER.filterNot { it.inRoutes } && hidden.none { !it.inRoutes && it !in DEFAULT_HIDDEN }
 
     companion object {
         /** O perfil da maioria: ver logo o próximo metrô das estações perto. */
@@ -158,6 +153,16 @@ data class HomeLayout(
             HomeBlock.NOTICES, HomeBlock.PLACES, HomeBlock.STATIONS, HomeBlock.ROUTINES, HomeBlock.BIKE,
             HomeBlock.SEARCH, HomeBlock.LINES,
         )
+
+        /**
+         * Fora da tela inicial até a pessoa usar: definir Casa ou Trabalho, ou criar uma
+         * rotina, mostra o bloco ([HomeLayoutStore.show]).
+         */
+        val DEFAULT_HIDDEN = setOf(HomeBlock.PLACES, HomeBlock.ROUTINES)
+
+        /** O padrão sem nada gravado, para quem já tem lugares ou rotinas salvos. */
+        fun defaultHidden(hasPlaces: Boolean, hasRoutines: Boolean): Set<HomeBlock> =
+            DEFAULT_HIDDEN.filterNot { (it == HomeBlock.PLACES && hasPlaces) || (it == HomeBlock.ROUTINES && hasRoutines) }.toSet()
 
         /** O padrão até a v1.86, com os avisos depois das estações. */
         private val OLD_HOME_ORDER = listOf(
@@ -190,13 +195,19 @@ object HomeLayoutStore {
             putString("hidden", layout.hidden.joinToString(",") { it.key })
             putAnswer("bike", layout.bike)
             putBoolean("half_fare", layout.halfFare)
-            putAnswer("access", layout.access)
+            putBoolean("access", layout.access)
             putString("style", layout.style.key)
             putString("frequency", layout.frequency?.key)
             putBoolean("places_collapsed", layout.placesCollapsed)
             putBoolean("trips_collapsed", layout.tripsCollapsed)
         }
         state.value = layout
+    }
+
+    /** Mostra o bloco na tela inicial: a pessoa acabou de definir um lugar ou criar uma rotina. */
+    fun show(context: Context, block: HomeBlock) {
+        val layout = flow(context).value ?: return
+        if (block in layout.hidden) save(context, layout.withVisible(block, true))
     }
 
     /** Sem resposta, a chave não fica gravada: continua valendo o padrão do app. */
@@ -229,10 +240,14 @@ object HomeLayoutStore {
         }
         return HomeLayout(
             order = current,
-            hidden = blocks(p.getString("hidden", null)).filterNot { it.fixed }.toSet(),
+            hidden = if (p.contains("hidden")) blocks(p.getString("hidden", null)).filterNot { it.fixed }.toSet()
+            else HomeLayout.defaultHidden(
+                hasPlaces = !Places.all(context).value.isNullOrEmpty(),
+                hasRoutines = !LeaveStore.routines(context).value.isNullOrEmpty(),
+            ),
             bike = p.answer("bike"),
             halfFare = p.getBoolean("half_fare", false),
-            access = p.answer("access"),
+            access = p.getBoolean("access", false),
             style = HomeStyle.of(p.getString("style", null)),
             frequency = RideFrequency.of(p.getString("frequency", null)),
             placesCollapsed = p.getBoolean("places_collapsed", false),

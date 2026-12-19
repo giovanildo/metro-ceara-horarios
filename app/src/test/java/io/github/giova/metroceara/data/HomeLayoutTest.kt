@@ -69,12 +69,27 @@ class HomeLayoutTest {
     }
 
     @Test
-    fun `sem resposta a regra da bike, o bicicletar e o elevador aparecem`() {
+    fun `padrão mostra bike e bicicletar, sem casa, rotinas e elevador`() {
         val l = HomeLayout()
-        assertTrue(l.bikeRule && l.accessInfo)
+        assertTrue(l.bikeRule)
+        assertFalse(l.access || l.halfFare || l.commute || l.shows(HomeBlock.ROUTINES))
+        assertTrue(l.isDefaultOrder)
         assertTrue(l.shows(HomeBlock.BIKE))
-        val no = HomeLayout(bike = false, access = false)
-        assertFalse(no.bikeRule || no.accessInfo)
+        assertFalse(HomeLayout(bike = false).bikeRule)
+    }
+
+    @Test
+    fun `quem já tem casa ou rotina salva continua vendo`() {
+        assertEquals(setOf(HomeBlock.ROUTINES), HomeLayout.defaultHidden(hasPlaces = true, hasRoutines = false))
+        assertEquals(setOf(HomeBlock.PLACES), HomeLayout.defaultHidden(hasPlaces = false, hasRoutines = true))
+        assertEquals(HomeLayout.DEFAULT_HIDDEN, HomeLayout.defaultHidden(hasPlaces = false, hasRoutines = false))
+    }
+
+    @Test
+    fun `voltar ao padrão não esconde casa de quem usa`() {
+        val l = HomeLayout().withVisible(HomeBlock.PLACES, true).withVisible(HomeBlock.NOTICES, false)
+        val r = l.resetOrder()
+        assertTrue(r.commute && r.shows(HomeBlock.NOTICES) && r.isDefaultOrder)
     }
 
     @Test
@@ -84,6 +99,6 @@ class HomeLayoutTest {
         assertFalse(l.isDefaultOrder)
         val r = l.resetOrder()
         assertTrue(r.isDefaultOrder)
-        assertTrue(r.bike == true && r.halfFare && r.access == true)
+        assertTrue(r.bike == true && r.halfFare && r.access)
     }
 }

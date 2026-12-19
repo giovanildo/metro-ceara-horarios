@@ -33,6 +33,7 @@ object Places {
             }
         }
         state.value = load(context)
+        if (stop != null) HomeLayoutStore.show(context, HomeBlock.PLACES)
     }
 
     private fun load(context: Context): Map<Place, Pair<String, String>> {

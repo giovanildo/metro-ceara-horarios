@@ -113,6 +113,7 @@ object LeaveStore {
         val list = routines(context).value.orEmpty()
         val i = list.indexOfFirst { it.id == routine.id }
         saveRoutines(context, if (i < 0) list + routine else list.toMutableList().also { it[i] = routine })
+        if (i < 0) HomeLayoutStore.show(context, HomeBlock.ROUTINES)
     }
 
     fun removeRoutine(context: Context, id: String) =

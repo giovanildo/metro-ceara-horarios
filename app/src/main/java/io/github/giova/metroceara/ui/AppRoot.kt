@@ -1377,10 +1377,9 @@ fun AppRoot() {
         }
     }
 
-    // A aba "Planeje sua viagem": "Para onde você vai?" e, com "Vou ao trabalho",
-    // Trabalho e Casa (que também ficam no topo da tela inicial).
-    fun routeBlocks(layout: HomeLayout): List<HomeBlock> =
-        listOf(HomeBlock.SEARCH, HomeBlock.PLACES).filter { layout.shows(it) }
+    // A aba "Planeje sua viagem": "Para onde você vai?", Trabalho e Casa. Sempre,
+    // como na lite: no padrão eles não estão na tela inicial, e aqui dá para definir.
+    val routeBlocks = listOf(HomeBlock.SEARCH, HomeBlock.PLACES)
 
     @Composable
     fun HomeBlockContent(block: HomeBlock, layout: HomeLayout, inRoutes: Boolean = false) {
@@ -1435,8 +1434,7 @@ fun AppRoot() {
                 val extras = HomeCardExtras(
                     bike = layout.bikeRule,
                     halfFare = layout.halfFare,
-                    access = layout.accessInfo,
-                    needsAccess = layout.access == true,
+                    access = layout.access,
                     onOpenFareGuide = { fareGuideOpen = true },
                     mondayReturn = { repo.mondayReturn(it.stopId, it.routeId) },
                     hereMeters = settings.tripMaxMeters,
@@ -1976,7 +1974,7 @@ fun AppRoot() {
                 onRouteClick = { routeId = it.id },
                 tab = homeTab,
                 onTab = { homeTab = it },
-                routeBlocks = routeBlocks(homeLayout),
+                routeBlocks = routeBlocks,
                 routeBlock = { HomeBlockContent(it, homeLayout, inRoutes = true) },
                 routesExtra = {
                     RecentTripsBlock(recentRows, recentTimes, onOpen = ::openRecent, onRemove = { RecentTrips.remove(context, it) })
