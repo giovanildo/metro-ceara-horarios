@@ -3,6 +3,8 @@ package io.github.giova.metroceara.data
 import android.content.Context
 import android.database.Cursor
 
+private val PRACA = Regex("\\bPraca\\b")
+
 /** Consultas de leitura sobre o banco de horários em uso (baixado ou embarcado). */
 class ScheduleRepository(context: Context) {
 
@@ -333,7 +335,8 @@ class ScheduleRepository(context: Context) {
     ).map {
         BikeStation(
             number = it.getInt(0),
-            name = it.getString(1),
+            // O portal da Prefeitura escreve quase todas as praças sem cedilha.
+            name = it.getString(1).replace(PRACA, "Praça"),
             district = it.getString(2),
             slots = it.getInt(3),
             lat = it.getDouble(4),

@@ -12,6 +12,7 @@ import io
 import json
 import math
 import os
+import re
 import ssl
 import sqlite3
 import sys
@@ -75,6 +76,11 @@ CREATE INDEX idx_route_stop_stop ON route_stop (stop_id);
 """
 
 
+def praca(nome):
+    """O portal escreve quase todas as pracas sem cedilha ("Praca da Bandeira")."""
+    return re.sub(r"\bPraca\b", "Praça", nome)
+
+
 def load_bike_stations():
     """As estacoes do Bicicletar adulto que existem hoje.
 
@@ -103,7 +109,7 @@ def load_bike_stations():
             continue
         rows.append((
             int(number),
-            pretty((props.get("NOME") or "").strip()),
+            praca(pretty((props.get("NOME") or "").strip())),
             pretty((props.get("BAIRRO") or "").strip()),
             int(props.get("VAGAS ATUAIS") or 0),
             float(lat),

@@ -457,6 +457,11 @@
     ]
   },
 
+  "bicicletar": {
+    "_sobre": "Bicicletar: ao tocar no cartão \"Bicicletar mais próximo\" da tela inicial (app e versão lite), uma janela explica o que é, sem preço, prazo nem horário, que mudam, e manda para o app e o site deles. \"site\": o endereço do botão \"Abrir o site\" e o que aparece no texto.",
+    "site": "https://www.bicicletar.com.br/"
+  },
+
   "nina": {
     "_sobre": "Super NINA: canal de denúncia de importunação sexual pelo WhatsApp, do Metrofor com a Etufor e a Secretaria das Mulheres. No menu do app e da versão lite, o item \"Nina\" (só o rostinho e o nome, sem palavra que chame atenção) abre direto a conversa. \"whatsapp\": o número com DDI e DDD, só dígitos. \"linhas\": onde a Super NINA atende; quem está perto de estação de outra linha (Sobral, Cariri) não vê o item. Sem este bloco, o item some.",
     "whatsapp": "5585933007001",

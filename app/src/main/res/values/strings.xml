@@ -77,6 +77,13 @@
     <string name="bike_title">Bicicletar mais próximo</string>
     <string name="bike_number">nº %1$d</string>
     <string name="home_bike_from_you">Bicicletar mais próximo de você</string>
+    <string name="bike_share_what">O que é ›</string>
+    <string name="bike_share_title">O que é o Bicicletar</string>
+    <string name="bike_share_text">São as bicicletas compartilhadas da Prefeitura de Fortaleza. Você pega uma bike em uma estação, pedala e devolve em outra, perto de onde vai.</string>
+    <string name="bike_share_use">É uma boa para o caminho entre a estação do metrô ou do VLT e o seu destino.</string>
+    <string name="bike_share_more">Quer saber mais?</string>
+    <string name="bike_share_more_text">Preços, regras, cadastro e bikes disponíveis estão no app Bicicletar e no site %1$s.</string>
+    <string name="bike_share_open">Abrir o site ↗</string>
     <string name="home_bike_from_station">Bicicletar mais próximo da estação</string>
 
     <string name="bike_boarding_until">Pode embarcar com bike no %1$s agora, até as %2$s</string>

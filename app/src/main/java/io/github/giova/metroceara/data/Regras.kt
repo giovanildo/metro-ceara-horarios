@@ -93,6 +93,9 @@ data class NameStory(val slug: String, val text: String, val source: String, val
     }
 }
 
+/** Vale enquanto as regras não trouxerem o endereço. */
+const val BIKE_SHARE_SITE = "https://www.bicicletar.com.br/"
+
 /**
  * Super NINA (regras.json "nina"): denúncia de importunação pelo WhatsApp. O menu
  * mostra só o rostinho e "Nina", e o toque abre a conversa direto.
@@ -162,6 +165,8 @@ class Regras(
     val sources: Map<String, InfoSource> = emptyMap(),
     /** Super NINA; sem o bloco no arquivo, o item do menu some. */
     val nina: Nina? = null,
+    /** Site do Bicicletar (regras.json "bicicletar"), para a explicação do cartão. */
+    val bikeShareSite: String = BIKE_SHARE_SITE,
     /** Avisos de cada linha (nome em minúsculas), como o do vagão feminino da Linha Sul. */
     val lineNotices: Map<String, List<LineNotice>> = emptyMap(),
     /** "Por que esse nome?" (bloco "nomes"), pelo slug da página da estação no site. */
@@ -398,6 +403,8 @@ class Regras(
                         .onFailure { DevLog.log("fontes_erro", "erro" to it.toString()) }
                         .getOrNull()
                 }.orEmpty(),
+                bikeShareSite = root.optJSONObject("bicicletar")?.optString("site")
+                    ?.takeIf { it.startsWith("https://") } ?: BIKE_SHARE_SITE,
                 nina = root.optJSONObject("nina")?.let { o ->
                     val number = o.optString("whatsapp").filter(Char::isDigit)
                     val lines = o.optJSONArray("linhas") ?: JSONArray()
