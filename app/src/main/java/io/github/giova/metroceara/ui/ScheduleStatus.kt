@@ -25,12 +25,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.giova.metroceara.R
-import io.github.giova.metroceara.alerts.OperationAlerts
 import io.github.giova.metroceara.data.DayType
 import io.github.giova.metroceara.data.MetroforNews
 import io.github.giova.metroceara.data.Regras
 import io.github.giova.metroceara.data.ShareTexts
 import io.github.giova.metroceara.data.ScheduleSource
+import io.github.giova.metroceara.data.NoticeDays
 import io.github.giova.metroceara.data.ScheduleStore
 import io.github.giova.metroceara.data.isSundayWithoutService
 import java.text.SimpleDateFormat
@@ -158,7 +158,7 @@ fun MetroforNotices(notices: List<ScheduleStore.Notice>, modifier: Modifier = Mo
         Text(
             text = buildAnnotatedString {
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                    append(stringResource(R.string.notice_days, OperationAlerts.daysLabel(context, notice.days)))
+                    append(stringResource(R.string.notice_days, NoticeDays.label(notice.days, ScheduleStore.today())))
                 }
                 append(" ")
                 append(notice.title)

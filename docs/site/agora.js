@@ -1,7 +1,7 @@
 // "Próximas partidas" na página da estação do site. Usa o mesmo código e os mesmos
 // dados da lite (docs/horarios/dados.js, ramo "dados"): domingo sem operação, operação
 // especial e linha parada seguem as mesmas regras.
-import { carregar, agora, hora, falta, proximas, minutosAte, linhaParada, somarDias, voltaDaSegunda } from "../horarios/dados.js";
+import { carregar, agora, hora, falta, proximas, minutosAte, linhaParada, somarDias, voltaDaSegunda, diasDoAviso } from "../horarios/dados.js";
 
 const quadro = document.querySelector(".agora");
 const lista = quadro?.querySelector(".agora-lista");
@@ -21,7 +21,7 @@ function desenhar() {
   let html = "";
 
   for (const aviso of dados.avisos.slice(0, 2)) {
-    const quando = aviso.hoje ? "Hoje" : aviso.dias.map((d) => d.slice(8) + "/" + d.slice(5, 7)).join(", ");
+    const quando = aviso.hoje ? diasDoAviso(aviso.dias, t.data) : aviso.dias.map((d) => d.slice(8) + "/" + d.slice(5, 7)).join(", ");
     const texto = `<strong>Metrofor, ${esc(quando)}:</strong> ${esc(aviso.titulo)}`;
     html += /^https:\/\//.test(aviso.link || "")
       ? `<p class="aviso-dia"><a href="${esc(aviso.link)}" target="_blank" rel="noopener">${texto} ›</a></p>` : `<p class="aviso-dia">${texto}</p>`;

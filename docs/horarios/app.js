@@ -1,7 +1,7 @@
 import {
   agora, bikeAgora, carregar, dataCurta, distancia, falta, hora, infoEstacao, janelasBike, janelasVolumes, noticiasRecentes, metros, minutosAte, passagem,
   diaEspecial, linhaParada, voltaDaSegunda, passagemDaLinha, fonteLinha, proximas, somarDias, veiculo, avisosDaLinha,
-  esperasLongas, duracaoCurta, regraBike, nomeOficial,
+  esperasLongas, duracaoCurta, regraBike, nomeOficial, diasDoAviso,
 } from "./dados.js";
 import { PERFIS, Roteador } from "./roteiro.js";
 import { destinoIdaVolta, escolherMetro, escolherVia, mesmaEstacao, viagensSugeridas } from "./idavolta.js";
@@ -206,7 +206,7 @@ function partidasComAmanha(linha, sentido, stopId) {
  */
 function avisosMetrofor(soHoje = false, soProximos = false) {
   return estado.dados.avisos.filter((n) => (!soHoje || n.hoje) && (!soProximos || !n.hoje)).map((n) => {
-    const texto = `<strong>Metrofor, ${diasDoAviso(n.dias)}:</strong> ${esc(n.titulo)}`;
+    const texto = `<strong>Metrofor, ${diasDoAviso(n.dias, agora().data)}:</strong> ${esc(n.titulo)}`;
     // O aviso pronto para mandar a um grupo (só o que muda o horário).
     const mandar = n.normal ? "" : BOTAO_COMPARTILHAR(textoOperacao(n));
     return (/^https:\/\//.test(n.link || "")
@@ -246,21 +246,6 @@ function telaNoticias() {
     salvarConfig();
     telaNoticias();
   }));
-}
-
-/** "hoje", "amanhã", "sábado (14/11)"; até três dias em lista, mais que isso de um a outro. */
-function diasDoAviso(dias) {
-  const t = agora();
-  const nomes = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
-  const rotulo = (d) => {
-    if (d === t.data) return "hoje";
-    if (d === somarDias(t.data, 1)) return "amanhã";
-    const [a, m, dia] = d.split("-").map(Number);
-    return `${nomes[new Date(Date.UTC(a, m - 1, dia)).getUTCDay()]} (${dia}/${m})`;
-  };
-  if (dias.length > 3) return `de ${rotulo(dias[0])} a ${rotulo(dias.at(-1))}`;
-  const r = dias.map(rotulo);
-  return r.length === 1 ? r[0] : `${r.slice(0, -1).join(", ")} e ${r.at(-1)}`;
 }
 
 /** "Último de hoje: 17:12 · primeiro de segunda: 05:44", para quando hoje acabou. */

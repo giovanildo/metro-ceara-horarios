@@ -284,7 +284,7 @@ object ScheduleStore {
 
     /**
      * A notícia do Metrofor que explica a operação especial dos dias [days]
-     * ("AAAA-MM-DD", em ordem): hoje sozinho, ou os próximos dias com a mesma notícia.
+     * ("AAAA-MM-DD", em ordem): um aviso só para todos os dias com a mesma notícia.
      */
     data class Notice(val title: String, val link: String?, val days: List<String>) {
         val isToday: Boolean get() = days.first() == today()
@@ -294,16 +294,15 @@ object ScheduleStore {
      * As notícias de operação especial (feriado, ENEM, eleição) de hoje em diante, do
      * regras.json baixado: avisadas assim que aparecem, não só na véspera (quem vai
      * fazer o ENEM no domingo quer saber na quinta). Dias com a mesma notícia viram um
-     * aviso só; o de hoje fica separado ([splitToday]), porque na tela vai junto com os
-     * horários. [onlySpecial] tira os dias de "funcionamento normal". Sem operação
+     * aviso só, hoje incluído ([Notice.isToday]). [onlySpecial] tira os dias de "funcionamento normal". Sem operação
      * anunciada, nada: notícia sem critério não entra.
      */
-    fun notices(onlySpecial: Boolean = false, splitToday: Boolean = true): List<Notice> {
+    fun notices(onlySpecial: Boolean = false): List<Notice> {
         val today = today()
         return Regras.current.operations.filter { (day, op) -> day >= today && !(onlySpecial && op.normal) }
             .toSortedMap().entries
-            .groupBy { (day, op) -> Triple(splitToday && day == today, op.title, op.link) }
-            .map { (key, days) -> Notice(key.second, key.third, days.map { it.key }) }
+            .groupBy { (_, op) -> op.title to op.link }
+            .map { (key, days) -> Notice(key.first, key.second, days.map { it.key }) }
     }
 
     private fun prefs(context: Context) =

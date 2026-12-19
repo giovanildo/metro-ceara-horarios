@@ -1,6 +1,6 @@
 // Página principal: a busca de estação e os avisos do Metrofor dos próximos dias
 // (os mesmos da lite: docs/horarios/dados.js, regras.json "operacoes").
-import { carregar } from "../horarios/dados.js";
+import { carregar, agora, diasDoAviso } from "../horarios/dados.js";
 
 const semAcento = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -31,7 +31,7 @@ carregar().then((dados) => {
     return `${nomes[new Date(Date.UTC(a, m - 1, n)).getUTCDay()]} (${n}/${m})`;
   };
   quadro.querySelector(".avisos-lista").innerHTML = dados.avisos.slice(0, 3).map((a) => {
-    const quando = a.hoje ? "Hoje" : a.dias.map(dia).join(", ");
+    const quando = a.hoje ? diasDoAviso(a.dias, agora().data) : a.dias.map(dia).join(", ");
     const texto = `<strong>${esc(quando[0].toUpperCase() + quando.slice(1))}:</strong> ${esc(a.titulo)}`;
     return /^https:\/\//.test(a.link || "")
       ? `<p class="aviso-dia"><a href="${esc(a.link)}" target="_blank" rel="noopener">${texto} ›</a></p>`

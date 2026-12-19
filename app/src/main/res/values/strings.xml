@@ -34,11 +34,8 @@
     <string name="line_not_running_today">Esta linha não opera hoje.</string>
     <string name="direction_unpublished">O Metrofor não publicou os horários deste sentido hoje.</string>
     <string name="notice_days">Metrofor, %1$s:</string>
-    <string name="notice_days_range">de %1$s a %2$s</string>
     <string name="news_today">hoje</string>
     <string name="news_yesterday">ontem</string>
-    <string name="today_word">hoje</string>
-    <string name="and_word">e</string>
     <string name="operations_offer">Quer receber uma notificação quando o Metrofor anunciar ENEM, eleição ou feriado, mesmo com o app fechado?</string>
     <string name="operations_offer_yes">Avisar</string>
     <string name="operations_offer_no">Agora não</string>

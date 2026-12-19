@@ -29,6 +29,28 @@ export function somarDias(data, n) {
   return d.toISOString().slice(0, 10);
 }
 
+/**
+ * Os dias de um aviso ("AAAA-MM-DD", em ordem): "hoje", "amanhã", "sábado (14/11)".
+ * Três ou mais semanas seguidas no mesmo dia: "hoje e aos sábados até 16/1"; mais de três
+ * dias corridos: "de hoje a sexta-feira (18/12)"; o resto, em lista. O mesmo no app (NoticeDays.kt).
+ */
+export function diasDoAviso(dias, hoje) {
+  const nomes = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+  const semanais = ["aos domingos", "às segundas", "às terças", "às quartas", "às quintas", "às sextas", "aos sábados"];
+  const semana = (d) => new Date(d + "T12:00:00Z").getUTCDay();
+  const curto = (d) => `${Number(d.slice(8))}/${Number(d.slice(5, 7))}`;
+  const amanha = somarDias(hoje, 1);
+  const r = dias.map((d) => (d === hoje ? "hoje" : d === amanha ? "amanhã" : `${nomes[semana(d)]} (${curto(d)})`));
+  const passo = (n) => dias.every((d, i) => !i || d === somarDias(dias[i - 1], n));
+  if (dias.length >= 3 && passo(7)) {
+    const toda = semanais[semana(dias[0])];
+    const fim = curto(dias.at(-1));
+    return dias[0] <= amanha ? `${r[0]} e ${toda} até ${fim}` : `${toda}, de ${curto(dias[0])} a ${fim}`;
+  }
+  if (dias.length > 3 && passo(1)) return `de ${r[0]} a ${r.at(-1)}`;
+  return r.length === 1 ? r[0] : `${r.slice(0, -1).join(", ")} e ${r.at(-1)}`;
+}
+
 export function hora(min) {
   const m = ((min % DIA) + DIA) % DIA;
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -107,12 +129,12 @@ export async function carregar() {
     indice, grade, regras, bike, tipo, proximoEhSegunda, proximoEspecial,
     // As notícias do Metrofor que explicam as operações especiais (feriado, ENEM, eleição)
     // de hoje em diante, do regras.json: avisadas assim que aparecem, não só na véspera.
-    // Dias com a mesma notícia viram um aviso só ({dias: [...]}); o de hoje fica separado,
-    // porque vai junto com os horários. Sem operação anunciada, nenhuma.
+    // Dias com a mesma notícia viram um aviso só ({dias: [...]}), hoje incluído ({hoje: true}).
+    // Sem operação anunciada, nenhuma.
     avisos: Object.keys(regras?.operacoes || {}).filter((d) => d >= hoje.data).sort()
       .reduce((l, d) => {
         const op = regras.operacoes[d];
-        const igual = d !== hoje.data && l.find((x) => !x.hoje && x.titulo === op.titulo && x.link === op.link);
+        const igual = l.find((x) => x.titulo === op.titulo && x.link === op.link);
         if (igual) igual.dias.push(d);
         else l.push({ ...op, dias: [d], hoje: d === hoje.data });
         return l;
