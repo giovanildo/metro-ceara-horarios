@@ -62,25 +62,19 @@ class HomeLayoutTest {
     }
 
     @Test
-    fun `bicicletar só aparece com levo bike`() {
-        assertFalse(HomeLayout().shows(HomeBlock.BIKE))
+    fun `bicicletar some para quem não leva bike ou esconde o bloco`() {
+        assertFalse(HomeLayout(bike = false).shows(HomeBlock.BIKE))
         assertTrue(HomeLayout(bike = true).shows(HomeBlock.BIKE))
         assertFalse(HomeLayout(bike = true).withVisible(HomeBlock.BIKE, false).shows(HomeBlock.BIKE))
     }
 
     @Test
-    fun `sem resposta a regra da bike e o elevador aparecem, o bicicletar não`() {
+    fun `sem resposta a regra da bike, o bicicletar e o elevador aparecem`() {
         val l = HomeLayout()
         assertTrue(l.bikeRule && l.accessInfo)
-        assertFalse(l.shows(HomeBlock.BIKE))
+        assertTrue(l.shows(HomeBlock.BIKE))
         val no = HomeLayout(bike = false, access = false)
         assertFalse(no.bikeRule || no.accessInfo)
-    }
-
-    @Test
-    fun `ligar o bicicletar na ordem vale como levo bike`() {
-        val l = HomeLayout().withVisible(HomeBlock.BIKE, true)
-        assertTrue(l.shows(HomeBlock.BIKE) && l.bikeRule)
     }
 
     @Test

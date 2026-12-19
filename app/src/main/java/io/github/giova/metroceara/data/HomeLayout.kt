@@ -22,7 +22,7 @@ enum class HomeBlock(val key: String) {
     SEARCH("busca"),
     ROUTINES("rotinas"),
 
-    /** Bicicletar mais perto: só com "Levo bike" ligado. */
+    /** Bicicletar mais perto: aparece no padrão; some para quem diz que não leva bike. */
     BIKE("bike"),
     LINES("linhas"),
     ;
@@ -77,8 +77,8 @@ data class HomeLayout(
     val order: List<HomeBlock> = DEFAULT_ORDER,
     val hidden: Set<HomeBlock> = emptySet(),
     /**
-     * Levo bike: regra da bike no cartão e o Bicicletar mais perto. null = não
-     * respondeu: a regra aparece ([bikeRule]), o Bicicletar não.
+     * Levo bike: regra da bike no cartão ([bikeRule]) e o Bicicletar mais perto.
+     * null = não respondeu: os dois aparecem, como incentivo; só um "não" esconde.
      */
     val bike: Boolean? = null,
     /** Pago meia ou tenho gratuidade: passagem e guia da meia no cartão. */
@@ -111,7 +111,7 @@ data class HomeLayout(
         block.fixed -> true
         // Sem opção de esconder desde a reorganização: quem escondeu antes não ficava sem eles.
         block.inRoutes -> true
-        block == HomeBlock.BIKE && bike != true -> false
+        block == HomeBlock.BIKE && !bikeRule -> false
         else -> block !in hidden
     }
 
@@ -132,11 +132,7 @@ data class HomeLayout(
     }.copy(frequency = answer)
 
     fun withVisible(block: HomeBlock, visible: Boolean): HomeLayout =
-        if (block.fixed) this else copy(
-            hidden = if (visible) hidden - block else hidden + block,
-            // Ligar o Bicicletar sem ter respondido é dizer que leva bike.
-            bike = if (block == HomeBlock.BIKE && visible) true else bike,
-        )
+        if (block.fixed) this else copy(hidden = if (visible) hidden - block else hidden + block)
 
     /** Sobe ([delta] = -1) ou desce (+1) um bloco da tela inicial. */
     fun moved(block: HomeBlock, delta: Int): HomeLayout {
