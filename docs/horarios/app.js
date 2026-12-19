@@ -428,7 +428,7 @@ function telaInicio() {
       // esconde; o elevador e a passagem, só para quem respondeu "Sim".
       const sv = lerSobreVoce();
       const tarifa = sv.meia ? passagemDaLinha(estado.dados.regras, linha.nome) : null;
-      const extras = (sv.bike !== false && !domingo ? avisoBike(linha, id, t) : "")
+      const extras = (sv.bike !== false && !domingo ? avisoBike(linha, id, t, true) : "")
         + (sv.acesso
           ? linhaAcesso(infoEstacao(estado.dados.regras, id, grade.nome(id))?.acesso, `#/acesso/${linha.id}/${id}`, true) : "")
         + (tarifa ? `<p class="dica">Passagem: ${esc(tarifa)}${estado.dados.regras?.guia_passagem
@@ -467,6 +467,7 @@ function telaInicio() {
   tela.innerHTML = html;
   document.getElementById("domingo-passar")?.addEventListener("click", passarApp);
   document.getElementById("bicicletar")?.addEventListener("click", explicarBicicletar);
+  tela.querySelectorAll(".linha-bike").forEach((b) => b.addEventListener("click", () => explicarBike(b.dataset)));
   tela.querySelectorAll("[data-recolher]").forEach((b) => b.addEventListener("click", (e) => {
     e.stopPropagation();
     const r = lerRecolhido();
@@ -495,9 +496,9 @@ function telaInicio() {
   }));
 }
 
-/** O Bicicletar mais perto da pessoa, debaixo das estações; só um "não" na pergunta da bike esconde. */
+/** O Bicicletar mais perto da pessoa, debaixo das estações; só "Não uso o Bicicletar" esconde. */
 function cartaoBicicletar() {
-  if (lerSobreVoce().bike === false) return "";
+  if (lerSobreVoce().bicicletar === false) return "";
   const b = (estado.dados.bike || [])
     .map((x) => ({ ...x, d: distancia(estado.pos.lat, estado.pos.lon, x.lat, x.lon) }))
     .reduce((a, x) => (!a || x.d < a.d ? x : a), null);
@@ -516,10 +517,36 @@ function explicarBicicletar() {
     <p>São as bicicletas compartilhadas da Prefeitura de Fortaleza. Você pega uma bike em uma estação, pedala e devolve em outra, perto de onde vai.</p>
     <p>É uma boa para o caminho entre a estação do metrô ou do VLT e o seu destino.</p>
     <p><strong>Quer saber mais?</strong> Preços, regras, cadastro e bikes disponíveis estão no app Bicicletar e no site ${esc(new URL(site).host.replace(/^www\./, ""))}.</p>
+    ${opcaoEsconder("Não uso o Bicicletar", "Esconde este cartão da tela inicial")}
     <div class="acoes"><button class="botao secundario" id="fechar-bicicletar">Fechar</button>
       <a class="botao" href="${esc(site)}" target="_blank" rel="noopener">Abrir o site ↗</a></div>`;
   janela.showModal();
   janela.querySelector("#fechar-bicicletar").onclick = () => janela.close();
+  janela.querySelector(".esconder").onclick = () => esconderDoInicio("bicicletar", "Bicicletar escondido.");
+}
+
+/** "Não uso…" no fim da janela: esconde da tela inicial só o que ela explica, sem botão fixo lá. */
+const opcaoEsconder = (rotulo, detalhe) => `<button type="button" class="esconder">${esc(rotulo)}<small>${esc(detalhe)}</small></button>`;
+
+/** Grava o "não" de [campo] no Conte sobre você e mostra o aviso com "Desfazer" por alguns segundos. */
+function esconderDoInicio(campo, aviso) {
+  const antes = lerSobreVoce()[campo];
+  const gravar = (valor) => {
+    const sv = lerSobreVoce();
+    if (valor === undefined) delete sv[campo]; else sv[campo] = valor;
+    salvarSobreVoce(sv);
+    render();
+  };
+  janela.close();
+  gravar(false);
+  document.getElementById("desfazer")?.remove();
+  const faixa = document.createElement("div");
+  faixa.id = "desfazer";
+  faixa.setAttribute("role", "status");
+  faixa.innerHTML = `<span>${esc(aviso)} Para voltar: Mais › Conte sobre você</span><button type="button">Desfazer</button>`;
+  faixa.querySelector("button").onclick = () => { faixa.remove(); gravar(antes); };
+  document.body.append(faixa);
+  setTimeout(() => faixa.remove(), 10000);
 }
 
 // ---------- sua ida e volta (como no app; só neste navegador)
@@ -836,12 +863,26 @@ function lerSobreVoce() {
   try { return JSON.parse(localStorage.getItem("sobre-voce") || "{}"); } catch { return {}; }
 }
 
+function salvarSobreVoce(r) {
+  try { localStorage.setItem("sobre-voce", JSON.stringify(r)); } catch { /* segue */ }
+}
+
+// Até 19/12/2026 o "Não" da bike escondia também o Bicicletar: quem respondeu assim
+// continua sem os dois, agora que são separados. Uma vez só.
+try {
+  if (!localStorage.getItem("bike-separada")) {
+    const r = lerSobreVoce();
+    if (r.bike === false) salvarSobreVoce({ ...r, bicicletar: false });
+    localStorage.setItem("bike-separada", "1");
+  }
+} catch { /* segue */ }
+
 const FREQUENCIAS = [["todo-dia", "Todo dia ou quase"], ["as-vezes", "Às vezes"], ["conhecendo", "Estou conhecendo a cidade"]];
 
 /**
  * Item do Mais e primeira visita (inicio = true, com "Pular"). Cada toque já grava.
  * Todo dia: nada muda; conhecendo a cidade: sem os atalhos de Casa e Trabalho.
- * Bike: a regra e o Bicicletar aparecem sem resposta, e o "Não" esconde.
+ * Bike e Bicicletar (este só pelo Mais): aparecem sem resposta, e o "Não" de cada um esconde só ele.
  * Meia e elevador: no cartão aberto da tela inicial, só com "Sim".
  */
 function telaSobreVoce(inicio) {
@@ -853,8 +894,10 @@ function telaSobreVoce(inicio) {
     <p class="dica">${inicio ? "4 perguntas rápidas. " : ""}Fica só neste aparelho. Não tem cadastro.</p>
     <h4 class="sv-pergunta">Com que frequência você anda de metrô ou VLT?</h4>
     <div class="sv-ops">${FREQUENCIAS.map(([v, n]) => op("frequencia", v, n)).join("")}</div>
-    <h4 class="sv-pergunta">Você leva bicicleta?</h4>
+    <h4 class="sv-pergunta">Você leva bicicleta no metrô ou no VLT?</h4>
     <div class="sv-ops">${simNao("bike")}</div>
+    ${inicio ? "" : `<h4 class="sv-pergunta">Você usa o Bicicletar?</h4>
+    <div class="sv-ops">${simNao("bicicletar")}</div>`}
     <h4 class="sv-pergunta">Você paga meia ou tem gratuidade?</h4>
     <div class="sv-ops">${simNao("meia")}</div>
     <h4 class="sv-pergunta">Você precisa de elevador ou rampa?</h4>
@@ -2062,8 +2105,11 @@ function avisoVolumes(linha, stopId, t) {
   return `<p class="bike">🛍️ ${texto}${extra ? `<br><span class="dica">${esc(extra)}</span>` : ""}</p>${fonte(janelas.fonteId, "margin-top:-8px")}`;
 }
 
-/** "Pode embarcar com bike no metrô agora, até as 15:00" — mesmas regras e frases do app. */
-function avisoBike(linha, stopId, t) {
+/**
+ * "Pode embarcar com bike no metrô agora, até as 15:00" — mesmas regras e frases do app.
+ * Com [curto] (tela inicial), só a frase; tocar abre a regra da semana (explicarBike).
+ */
+function avisoBike(linha, stopId, t, curto = false) {
   const { grade, regras } = estado.dados;
   // Sem mais partidas (ou com a linha parada hoje), não há o que embarcar.
   const aindaHoje = grade.sentidosDePartida(linha, stopId).some((s) => grade.partidas(s, stopId).some((m) => m >= t.minutos));
@@ -2071,18 +2117,22 @@ function avisoBike(linha, stopId, t) {
   const janelas = janelasBike(regras, grade.nome(stopId), linha.nome, t.diaSemana, t.data);
   if (!janelas) return "";
   const v = veiculo(linha.nome);
+  // Num dia especial, a regra da semana não vale: a janela diz também a de hoje.
+  const botao = (texto, especial) => `<button type="button" class="linha-bike" aria-haspopup="dialog" data-linha="${esc(linha.id)}" data-est="${esc(stopId)}"
+    data-hoje="${especial ? esc(texto) : ""}">🚲 ${texto} ›</button>`;
   if (t.diaSemana === 0 && !janelas.especial) {
     // Domingo é só operação especial: com ela anunciada mas sem regra de bike, não se sabe;
     // sem operação anunciada, já há o aviso de domingo (a grade de domingo comum vem igual
     // à de dia útil, então ter a grade do dia não indica operação).
-    return regras?.operacoes?.[t.data]
-      ? `<p class="bike">🚲 Operação especial: o Metrofor não informou se dá para embarcar com bike hoje</p>` : "";
+    const naoSabe = "Operação especial: o Metrofor não informou se dá para embarcar com bike hoje";
+    return !regras?.operacoes?.[t.data] ? "" : curto ? botao(naoSabe, true) : `<p class="bike">🚲 ${naoSabe}</p>`;
   }
   const b = bikeAgora(janelas, t.minutos);
   const texto = b.pode
     ? (b.limite != null ? `Pode embarcar com bike no ${v} agora, até as ${hora(b.limite)}` : `Pode embarcar com bike no ${v} agora, até o fim da operação`)
     : b.limite != null ? `Bike no ${v} só a partir das ${hora(b.limite)}`
       : janelas.length ? `Não há mais horário hoje para embarcar com bike no ${v}` : `Hoje não há embarque com bike no ${v}`;
+  if (curto) return botao(texto, janelas.especial);
   // Dá para embarcar com bike hoje: o limite por viagem e as bikes que não entram.
   const extra = b.pode || b.limite != null
     ? [janelas.porViagem && `Até ${janelas.porViagem} bikes por viagem.`, regras?.bike?.proibidas].filter(Boolean).join(" ")
@@ -2094,6 +2144,28 @@ function avisoBike(linha, stopId, t) {
   // A regra da semana e a de hoje, prontas para mandar.
   const mandar = textoBike(linha, stopId, t, texto);
   return `<p class="bike">🚲 ${texto}${extra ? `<br><span class="dica">${esc(extra)}</span>` : ""}</p>${origem}${mandar ? BOTAO_COMPARTILHAR(mandar) : ""}`;
+}
+
+/** A regra da bike na semana inteira, com a opção de esconder a linha da tela inicial (como no app). */
+function explicarBike({ linha: linhaId, est, hoje }) {
+  const { grade, regras } = estado.dados;
+  const linha = grade.linha(linhaId);
+  const reg = linha && regraBike(regras, grade.nome(est), linha.nome);
+  if (!reg) return;
+  const v = veiculo(linha.nome);
+  const dias = (l) => (l?.length ? janelasPorExtenso(l) : "não pode");
+  const limites = [reg.limite_por_viagem && `Até ${reg.limite_por_viagem} bikes por viagem.`, regras.bike?.proibidas].filter(Boolean).join(" ");
+  janela.innerHTML = `<h3>Bike no ${v}</h3>
+    <p><strong>${esc(linha.nome)}</strong></p>
+    ${hoje ? `<p><strong>Hoje:</strong> ${esc(hoje)}</p>` : ""}
+    <p><strong>Segunda a sexta:</strong> ${dias(reg.dias_uteis)}<br><strong>Sábado:</strong> ${dias(reg.sabado)}<br>
+      <strong>Domingo e feriado:</strong> confira o aviso do dia</p>
+    ${limites ? `<p>${esc(limites)}</p>` : ""}${fonte(reg.fonte_id)}
+    ${opcaoEsconder(`Não levo bike no ${v}`, "Esconde esta linha da tela inicial")}
+    <div class="acoes"><button class="botao secundario" id="fechar-bike">Fechar</button></div>`;
+  janela.showModal();
+  janela.querySelector("#fechar-bike").onclick = () => janela.close();
+  janela.querySelector(".esconder").onclick = () => esconderDoInicio("bike", `Bike no ${v} escondida.`);
 }
 
 /** O próximo metrô/VLT da outra linha que ainda dá para pegar a pé, e a passagem. */
