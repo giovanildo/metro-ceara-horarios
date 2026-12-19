@@ -272,23 +272,36 @@ def cedo_demais(agora):
     return agora.hour * 60 + agora.minute < GRADE_DEPOIS_DE
 
 
-def comparar_com_anterior(out, zip_nome, bruto, anterior, agora, tipo, especial):
+def grade_comum(regras, dia):
+    """Dia com aviso, mas com a grade de sempre nas linhas que rodam (os sabados sem VLT em
+    Sobral e no Cariri): o registro de mudancas o compara como um dia comum."""
+    return bool(regras.get("operacoes", {}).get(dia, {}).get("grade_comum"))
+
+
+def leitura_anterior(guardada, normal, hoje, especial, comum):
+    """Com qual grade comparar a de hoje no registro de mudancas, ou None. [guardada]: a
+    ultima deste tipo de dia; [normal]: a ultima de dia sem aviso."""
+    if especial and not comum:
+        # Um feriado comparado com outro dia nao diz nada: so com ele mesmo.
+        return guardada if guardada and guardada["data"] == hoje and "-especial" in guardada.get("gtfs", "") else None
+    candidatas = [normal, guardada if guardada and guardada.get("grade_comum") else None]
+    return max((c for c in candidatas if c), key=lambda c: c["atualizado"], default=None)
+
+
+def comparar_com_anterior(out, bruto, anterior, agora, tipo, especial):
     """Anota em mudancas.jsonl se os horarios mudaram desde a ultima leitura. Devolve o
     zip a guardar: o anterior, se o conteudo e o mesmo (o feed sai com outra hora nos
     arquivos a cada pedido, e guardar cada um incharia o ramo dados). E um extra: nada
     aqui pode derrubar a rodada dos horarios."""
     try:
-        caminho = os.path.join(out, zip_nome)
-        if not os.path.exists(caminho) or not anterior or anterior.get("gtfs") != zip_nome:
+        caminho = os.path.join(out, (anterior or {}).get("gtfs") or "")
+        if not os.path.isfile(caminho):
             return bruto
         with open(caminho, "rb") as fh:
             antes = fh.read()
         if mudancas.conteudo(antes) == mudancas.conteudo(bruto):
             print("mesma grade da leitura anterior")
             return antes
-        # Um feriado comparado com o feriado anterior nao diz nada.
-        if especial and anterior["data"] != agora.date().isoformat():
-            return bruto
         linha = mudancas.registro(
             antes, bruto, anterior["atualizado"], agora.isoformat(timespec="seconds"), tipo, especial)
         if linha:
@@ -312,7 +325,7 @@ def escrever(path, data):
     os.replace(tmp, path)
 
 
-def atualizar_grade(out, source, indice, normais, agora, tipo, especial):
+def atualizar_grade(out, source, indice, normais, agora, tipo, especial, comum=False):
     """Baixa o feed e guarda a grade de hoje, no arquivo do tipo de dia."""
     hoje = agora.date().isoformat()
     bruto = baixar_feed(source)
@@ -328,8 +341,8 @@ def atualizar_grade(out, source, indice, normais, agora, tipo, especial):
         # O zip original vai junto: o app Android baixa daqui, com certificado
         # válido, em vez de ir ao site do Metrofor.
         zip_nome = f"gtfs-{tipo}{sufixo}.zip"
-        anterior = indice["tipos"].get(tipo) if especial else normais.get(tipo)
-        bruto = comparar_com_anterior(out, zip_nome, bruto, anterior, agora, tipo, especial)
+        anterior = leitura_anterior(indice["tipos"].get(tipo), normais.get(tipo), hoje, especial, comum)
+        bruto = comparar_com_anterior(out, bruto, anterior, agora, tipo, especial and not comum)
         tmp = os.path.join(out, zip_nome + ".tmp")
         with open(tmp, "wb") as fh:
             fh.write(bruto)
@@ -338,6 +351,8 @@ def atualizar_grade(out, source, indice, normais, agora, tipo, especial):
             "data": hoje, "arquivo": arquivo, "viagens": total,
             "gtfs": zip_nome, "bytes": len(bruto), "atualizado": agora.isoformat(timespec="seconds"),
         }
+        if especial and comum:
+            indice["tipos"][tipo]["grade_comum"] = True
         if not especial:
             normais[tipo] = indice["tipos"][tipo]
         print(f"{arquivo}: {len(dados['linhas'])} linhas, {total} viagens"
@@ -375,7 +390,7 @@ def main():
     if cedo_demais(agora) and not source:
         print("antes das 00:40 o Metrofor pode servir a grade de ontem: grade mantida")
     else:
-        atualizar_grade(out, source, indice, normais, agora, tipo, especial)
+        atualizar_grade(out, source, indice, normais, agora, tipo, especial, grade_comum(regras, hoje))
         indice["atualizado"] = agora.isoformat(timespec="seconds")
 
     bikes = gtfs.load_bike_stations()

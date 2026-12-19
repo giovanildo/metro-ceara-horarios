@@ -11,7 +11,8 @@ Cada linha do arquivo:
     de, ate      a mudanca aconteceu entre estas duas leituras (hora de Fortaleza)
     tipo         dia-util, sabado ou domingo
     virada       true: a leitura anterior era de outro dia
-    especial     true: dia de operacao especial
+    especial     true: dia de operacao especial (os sabados so com linha parada, "grade_comum"
+                 em regras.json, contam como sabado comum)
     sentidos     por linha e sentido: viagens mudadas, novas e tiradas, e "horarios"
                  com [antes, depois] da 1a partida de cada viagem mudada
 
@@ -214,14 +215,17 @@ def historico(repo, saida):
                 continue
             for tipo, info in json.loads(indice)["tipos"].items():
                 ate, nome = info.get("atualizado"), info.get("gtfs")
-                if not ate or not nome or ate[11:16] < "00:40" or vistos.get(nome, ("",))[0] == ate:
+                if not ate or not nome or ate[11:16] < "00:40":
+                    continue
+                especial = "-especial" in nome and not info.get("grade_comum")
+                chave = (tipo, especial)
+                if vistos.get(chave, ("",))[0] == ate:
                     continue
                 bruto = blob(f"{commit}:{nome}")
                 if not bruto:
                     continue
-                especial = "-especial" in nome
-                antes = vistos.get(nome)
-                vistos[nome] = (ate, bruto)
+                antes = vistos.get(chave)
+                vistos[chave] = (ate, bruto)
                 if antes and not (especial and antes[0][:10] != ate[:10]):
                     linha = registro(antes[1], bruto, antes[0], ate, tipo, especial)
                     if linha:

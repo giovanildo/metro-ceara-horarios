@@ -1666,7 +1666,10 @@ viagens e quantos minutos ([`tools/mudancas.py`](tools/mudancas.py)). Se uma rod
 a seguinte pega a mudança, com um intervalo maior; o que muda e volta entre duas leituras
 não aparece. O que veio antes foi refeito pelo histórico do ramo (`--historico`), desde
 outubro. Para ver o resumo: `python3 tools/mudancas.py`; para testar: `--teste`. Com a
-grade igual à da leitura anterior, o zip guardado também fica o mesmo.
+grade igual à da leitura anterior, o zip guardado também fica o mesmo. Dia de operação
+especial só é comparado com ele mesmo. A exceção são os dias com `"grade_comum": true` em
+`operacoes` (os sábados só sem VLT em Sobral e no Cariri): esses contam como um sábado
+comum, e o primeiro sábado sem aviso também se compara com eles.
 
 Detalhes que valem saber:
 
