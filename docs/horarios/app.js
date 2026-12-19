@@ -466,6 +466,7 @@ function telaInicio() {
   }
   tela.innerHTML = html;
   document.getElementById("domingo-passar")?.addEventListener("click", passarApp);
+  document.getElementById("bicicletar")?.addEventListener("click", explicarBicicletar);
   tela.querySelectorAll("[data-recolher]").forEach((b) => b.addEventListener("click", (e) => {
     e.stopPropagation();
     const r = lerRecolhido();
@@ -501,9 +502,24 @@ function cartaoBicicletar() {
     .map((x) => ({ ...x, d: distancia(estado.pos.lat, estado.pos.lon, x.lat, x.lon) }))
     .reduce((a, x) => (!a || x.d < a.d ? x : a), null);
   if (!b || b.d > BICICLETAR_METROS) return "";
-  return `<div class="cartao" id="bicicletar"><p class="dica" style="margin-top:0">Bicicletar mais próximo de você</p>
+  return `<div class="cartao" id="bicicletar" style="cursor:pointer"><p class="dica" style="margin-top:0">Bicicletar mais próximo de você</p>
     <strong>🚲 ${esc(b.nome)}</strong> <span class="linha-nome">nº ${esc(b.numero)}</span><br>
-    <span class="distancia">${metros(b.d)} em linha reta</span></div>`;
+    <span class="distancia">${metros(b.d)} em linha reta</span>
+    <div><button type="button" class="faixa-outro link-outro" aria-haspopup="dialog">O que é ›</button></div></div>`;
+}
+
+/** O que é o Bicicletar, sem nada que envelheça (preço, prazo, horário): isso fica no app e no site deles. */
+function explicarBicicletar() {
+  const doJson = estado.dados.regras?.bicicletar?.site;
+  const site = /^https:\/\//.test(doJson || "") ? doJson : "https://www.bicicletar.com.br/";
+  janela.innerHTML = `<h3>O que é o Bicicletar</h3>
+    <p>São as bicicletas compartilhadas da Prefeitura de Fortaleza. Você pega uma bike em uma estação, pedala e devolve em outra, perto de onde vai.</p>
+    <p>É uma boa para o caminho entre a estação do metrô ou do VLT e o seu destino.</p>
+    <p><strong>Quer saber mais?</strong> Preços, regras, cadastro e bikes disponíveis estão no app Bicicletar e no site ${esc(new URL(site).host.replace(/^www\./, ""))}.</p>
+    <div class="acoes"><button class="botao secundario" id="fechar-bicicletar">Fechar</button>
+      <a class="botao" href="${esc(site)}" target="_blank" rel="noopener">Abrir o site ↗</a></div>`;
+  janela.showModal();
+  janela.querySelector("#fechar-bicicletar").onclick = () => janela.close();
 }
 
 // ---------- sua ida e volta (como no app; só neste navegador)
@@ -860,7 +876,7 @@ function ligarViagens() {
     const { origem, destino, lugar } = b.dataset;
     abrirViagem({ origem, destino, lugar: lugar || null });
   }));
-  tela.querySelectorAll(".faixa-outro").forEach((b) => b.addEventListener("click", () => abrirViagem({ origem: b.dataset.origem, destino: "", lugar: null })));
+  tela.querySelectorAll(".faixa-outro[data-origem]").forEach((b) => b.addEventListener("click", () => abrirViagem({ origem: b.dataset.origem, destino: "", lugar: null })));
 }
 
 /** Item do Mais: as estações, os horários e os dias. Grava a cada mudança. */
