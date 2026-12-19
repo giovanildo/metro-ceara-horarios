@@ -1,5 +1,8 @@
 package io.github.giova.metroceara.ui
 
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -1381,6 +1384,20 @@ fun AppRoot() {
     // como na lite: no padrão eles não estão na tela inicial, e aqui dá para definir.
     val routeBlocks = listOf(HomeBlock.SEARCH, HomeBlock.PLACES)
 
+    val homeSnackbar = remember { SnackbarHostState() }
+
+    /** Grava a tela inicial sem o que a pessoa escondeu e mostra o aviso com "Desfazer". */
+    fun hideFromHome(message: String, hidden: HomeLayout, restore: (HomeLayout) -> HomeLayout) {
+        HomeLayoutStore.save(context, hidden)
+        scope.launch {
+            homeSnackbar.currentSnackbarData?.dismiss()
+            val result = homeSnackbar.showSnackbar(message, context.getString(R.string.order_undo), duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) {
+                HomeLayoutStore.save(context, restore(HomeLayoutStore.flow(context).value ?: hidden))
+            }
+        }
+    }
+
     @Composable
     fun HomeBlockContent(block: HomeBlock, layout: HomeLayout, inRoutes: Boolean = false) {
         when (block) {
@@ -1436,6 +1453,11 @@ fun AppRoot() {
                     halfFare = layout.halfFare,
                     access = layout.access,
                     onOpenFareGuide = { fareGuideOpen = true },
+                    onHideBikeRule = { line ->
+                        hideFromHome(context.getString(R.string.bike_rule_hidden, vehicleName(line)), layout.copy(bike = false)) { l ->
+                            l.copy(bike = layout.bike)
+                        }
+                    },
                     mondayReturn = { repo.mondayReturn(it.stopId, it.routeId) },
                     hereMeters = settings.tripMaxMeters,
                 )
@@ -1518,7 +1540,13 @@ fun AppRoot() {
                 }
             }
 
-            HomeBlock.BIKE -> homeBike?.let { HomeBikeCard(it) }
+            HomeBlock.BIKE -> homeBike?.let {
+                HomeBikeCard(it, onHide = {
+                    hideFromHome(context.getString(R.string.bike_share_hidden), layout.withVisible(HomeBlock.BIKE, false)) { l ->
+                        l.withVisible(HomeBlock.BIKE, true)
+                    }
+                })
+            }
             HomeBlock.LINES -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 routes.forEach { route ->
                     RouteCard(route = route, stationCount = repo.stationCount(route.id), onClick = { routeId = route.id })
@@ -1975,6 +2003,7 @@ fun AppRoot() {
                 tab = homeTab,
                 onTab = { homeTab = it },
                 routeBlocks = routeBlocks,
+                snackbar = homeSnackbar,
                 routeBlock = { HomeBlockContent(it, homeLayout, inRoutes = true) },
                 routesExtra = {
                     RecentTripsBlock(recentRows, recentTimes, onOpen = ::openRecent, onRemove = { RecentTrips.remove(context, it) })

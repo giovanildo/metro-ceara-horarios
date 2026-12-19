@@ -369,6 +369,9 @@ fun ProfileScreen(
                 HorizontalDivider(Modifier.padding(top = 4.dp))
             }
             AdjustSwitch("🚲", R.string.adjust_bike, R.string.adjust_bike_desc, layout.bikeRule) { onChange(layout.copy(bike = it)) }
+            AdjustSwitch("🚴", R.string.adjust_bike_share, R.string.adjust_bike_share_desc, layout.shows(HomeBlock.BIKE)) {
+                onChange(layout.withVisible(HomeBlock.BIKE, it))
+            }
             AdjustSwitch("🎫", R.string.adjust_half_fare, R.string.adjust_half_fare_desc, layout.halfFare) {
                 onChange(layout.copy(halfFare = it))
             }

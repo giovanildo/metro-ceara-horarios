@@ -83,6 +83,19 @@
     <string name="bike_share_use">É uma boa para o caminho entre a estação do metrô ou do VLT e o seu destino.</string>
     <string name="bike_share_more">Quer saber mais?</string>
     <string name="bike_share_more_text">Preços, regras, cadastro e bikes disponíveis estão no app Bicicletar e no site %1$s.</string>
+    <string name="bike_share_hide">Não uso o Bicicletar</string>
+    <string name="bike_share_hide_sub">Esconde este cartão da tela inicial</string>
+    <string name="bike_share_hidden">Bicicletar escondido. Para voltar: Mais › Conte sobre você</string>
+    <string name="bike_rule_title">Bike no %1$s</string>
+    <string name="bike_rule_weekday">Segunda a sexta: </string>
+    <string name="bike_rule_saturday">Sábado: </string>
+    <string name="bike_rule_sunday">Domingo e feriado: </string>
+    <string name="bike_rule_sunday_text">confira o aviso do dia</string>
+    <string name="bike_rule_today">Hoje: </string>
+    <string name="bike_rule_no">não pode</string>
+    <string name="bike_rule_hide">Não levo bike no %1$s</string>
+    <string name="bike_rule_hide_sub">Esconde esta linha da tela inicial</string>
+    <string name="bike_rule_hidden">Bike no %1$s escondida. Para voltar: Mais › Conte sobre você</string>
     <string name="bike_share_open">Abrir o site ↗</string>
     <string name="home_bike_from_station">Bicicletar mais próximo da estação</string>
 
@@ -702,8 +715,10 @@
     <!-- Conte sobre você (antes "Ajustar para mim", v1.74) e ordem da tela inicial -->
     <string name="adjust_commute">Vou ao trabalho ou à escola</string>
     <string name="adjust_commute_desc">Casa e Trabalho no topo, com a hora de chegada</string>
-    <string name="adjust_bike">Levo bike</string>
-    <string name="adjust_bike_desc">Horário em que a bike pode entrar e o Bicicletar mais perto</string>
+    <string name="adjust_bike">Levo bike no metrô ou no VLT</string>
+    <string name="adjust_bike_desc">Horário em que a bike pode entrar</string>
+    <string name="adjust_bike_share">Uso o Bicicletar</string>
+    <string name="adjust_bike_share_desc">A estação do Bicicletar mais perto de você</string>
     <string name="adjust_half_fare">Pago meia ou tenho gratuidade</string>
     <string name="adjust_half_fare_desc">Valor da passagem e onde tirar a carteira</string>
     <string name="adjust_access">Preciso de elevador ou rampa</string>
@@ -730,7 +745,6 @@
     <string name="block_search">Para onde você vai?</string>
     <string name="block_routines">Rotinas</string>
     <string name="block_bike">Bicicletar</string>
-    <string name="block_bike_sub">só com “Levo bike” ligado</string>
     <string name="block_lines">Linhas</string>
     <!-- Barra de baixo (Início, Rotas, Mais) e a lista do Mais. -->
     <string name="unofficial_short">app não oficial</string>
@@ -883,7 +897,7 @@
     <string name="profile_q_commute">Você vai ao trabalho ou à escola de metrô ou VLT?</string>
     <string name="profile_home_station">Estação perto de casa</string>
     <string name="profile_work_station">Estação perto do trabalho ou da escola</string>
-    <string name="profile_q_bike">Você leva bicicleta?</string>
+    <string name="profile_q_bike">Você leva bicicleta no metrô ou no VLT?</string>
     <string name="profile_q_half_fare">Você paga meia ou tem gratuidade?</string>
     <string name="profile_q_half_fare_sub">Estudante, professor, idoso, pessoa com deficiência…</string>
     <string name="profile_q_access">Você precisa de elevador ou rampa?</string>

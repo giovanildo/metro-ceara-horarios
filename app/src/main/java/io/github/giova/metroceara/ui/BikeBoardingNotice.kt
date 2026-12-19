@@ -26,8 +26,10 @@ import io.github.giova.metroceara.data.formatTime
  * (limite por viagem, bikes proibidas), uma segunda linha com elas.
  */
 @Composable
-fun BikeBoardingNotice(rule: BikeBoarding, vehicle: String, modifier: Modifier = Modifier, rules: String? = null) {
-    TimeWindowNotice(Icons.AutoMirrored.Filled.DirectionsBike, bikeBoardingText(rule, vehicle), rule.allowed, modifier, rules)
+fun BikeBoardingNotice(rule: BikeBoarding, vehicle: String, modifier: Modifier = Modifier, rules: String? = null, opens: Boolean = false) {
+    // [opens]: tocar abre a regra da semana; o "›" avisa.
+    val text = bikeBoardingText(rule, vehicle) + if (opens) " ›" else ""
+    TimeWindowNotice(Icons.AutoMirrored.Filled.DirectionsBike, text, rule.allowed, modifier, rules)
 }
 
 /** O aviso de compras e volumes grandes, com as medidas ([sizes]) na segunda linha. */

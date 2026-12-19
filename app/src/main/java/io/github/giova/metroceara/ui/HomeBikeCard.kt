@@ -1,5 +1,13 @@
 package io.github.giova.metroceara.ui
 
+import io.github.giova.metroceara.data.vehicleName
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.HorizontalDivider
+import io.github.giova.metroceara.data.Station
+import io.github.giova.metroceara.data.BikeBoarding
+import io.github.giova.metroceara.data.BikeWindow
+import io.github.giova.metroceara.data.ShareTexts
+import io.github.giova.metroceara.data.normalBikeRule
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +50,8 @@ data class HomeBike(
 @Composable
 fun HomeBikeCard(
     homeBike: HomeBike,
+    /** "Não uso o Bicicletar", na janela do cartão. */
+    onHide: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var explain by rememberSaveable { mutableStateOf(false) }
@@ -72,12 +82,12 @@ fun HomeBikeCard(
             )
         }
     }
-    if (explain) BikeShareDialog(onDismiss = { explain = false })
+    if (explain) BikeShareDialog(onHide = onHide, onDismiss = { explain = false })
 }
 
 /** O que é o Bicicletar, sem nada que envelheça (preço, prazo, horário): isso fica no app e no site deles. */
 @Composable
-private fun BikeShareDialog(onDismiss: () -> Unit) {
+private fun BikeShareDialog(onHide: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val site = Regras.current.bikeShareSite
     AlertDialog(
@@ -99,6 +109,10 @@ private fun BikeShareDialog(onDismiss: () -> Unit) {
                         append(where)
                     },
                 )
+                HideOption(stringResource(R.string.bike_share_hide), stringResource(R.string.bike_share_hide_sub)) {
+                    onDismiss()
+                    onHide()
+                }
             }
         },
         confirmButton = {
@@ -109,4 +123,68 @@ private fun BikeShareDialog(onDismiss: () -> Unit) {
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.sources_close)) } },
     )
+}
+
+/**
+ * A regra da bike na semana inteira (a linha do cartão só diz se pode agora), com a opção
+ * de esconder a linha. [today]: a situação de hoje, quando o dia não segue a semana.
+ */
+@Composable
+fun BikeRuleDialog(station: Station, today: BikeBoarding?, onHide: () -> Unit, onDismiss: () -> Unit) {
+    val rule = normalBikeRule(station.stopName, station.routeName) ?: return
+    val vehicle = vehicleName(station.routeName)
+    val no = stringResource(R.string.bike_rule_no)
+    fun label(windows: List<BikeWindow>) = if (windows.isEmpty()) no else ShareTexts.windowsLabel(windows)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.bike_rule_title, vehicle)) },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
+                Text(station.routeName, fontWeight = FontWeight.Bold)
+                today?.let { LabeledText(stringResource(R.string.bike_rule_today), bikeBoardingText(it, vehicle)) }
+                LabeledText(stringResource(R.string.bike_rule_weekday), label(rule.weekday))
+                LabeledText(stringResource(R.string.bike_rule_saturday), label(rule.saturday))
+                LabeledText(stringResource(R.string.bike_rule_sunday), stringResource(R.string.bike_rule_sunday_text))
+                val limits = listOfNotNull(rule.perTrip?.let { stringResource(R.string.bike_per_trip, it) }, Regras.current.bikeForbidden)
+                if (limits.isNotEmpty()) Text(limits.joinToString(" "))
+                SourceLine(rule.sourceId)
+                HideOption(stringResource(R.string.bike_rule_hide, vehicle), stringResource(R.string.bike_rule_hide_sub)) {
+                    onDismiss()
+                    onHide()
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.sources_close)) } },
+    )
+}
+
+@Composable
+private fun LabeledText(label: String, text: String) {
+    Text(
+        buildAnnotatedString {
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(label.trim()) }
+            append(" ")
+            append(text)
+        },
+    )
+}
+
+/** "Não uso…" no fim da janela: esconde da tela inicial só o que ela explica, sem botão fixo lá. */
+@Composable
+private fun HideOption(label: String, description: String, onClick: () -> Unit) {
+    Column {
+        HorizontalDivider(Modifier.padding(top = 4.dp))
+        Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(top = 12.dp, bottom = 4.dp)) {
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }

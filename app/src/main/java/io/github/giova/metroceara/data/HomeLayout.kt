@@ -22,7 +22,7 @@ enum class HomeBlock(val key: String) {
     SEARCH("busca"),
     ROUTINES("rotinas"),
 
-    /** Bicicletar mais perto: aparece no padrão; some para quem diz que não leva bike. */
+    /** Bicicletar mais perto: aparece no padrão; "Não uso o Bicicletar", na janela dele, esconde. */
     BIKE("bike"),
     LINES("linhas"),
     ;
@@ -77,8 +77,8 @@ data class HomeLayout(
     val order: List<HomeBlock> = DEFAULT_ORDER,
     val hidden: Set<HomeBlock> = DEFAULT_HIDDEN,
     /**
-     * Levo bike: regra da bike no cartão ([bikeRule]) e o Bicicletar mais perto.
-     * null = não respondeu: os dois aparecem, como incentivo; só um "não" esconde.
+     * Levo bike no metrô: a regra da bike no cartão ([bikeRule]). null = não respondeu:
+     * aparece; só um "não" esconde. O Bicicletar é à parte ([HomeBlock.BIKE] em [hidden]).
      */
     val bike: Boolean? = null,
     /** Pago meia ou tenho gratuidade: passagem e guia da meia no cartão. */
@@ -105,7 +105,6 @@ data class HomeLayout(
         block.fixed -> true
         // Sem opção de esconder desde a reorganização: quem escondeu antes não ficava sem eles.
         block.inRoutes -> true
-        block == HomeBlock.BIKE && !bikeRule -> false
         else -> block !in hidden
     }
 
@@ -164,6 +163,13 @@ data class HomeLayout(
         fun defaultHidden(hasPlaces: Boolean, hasRoutines: Boolean): Set<HomeBlock> =
             DEFAULT_HIDDEN.filterNot { (it == HomeBlock.PLACES && hasPlaces) || (it == HomeBlock.ROUTINES && hasRoutines) }.toSet()
 
+        /**
+         * Até a 1.151 "Levo bike" valia também para o Bicicletar: quem tinha desligado
+         * continua sem os dois, agora que são separados.
+         */
+        fun splitBike(bike: Boolean?, hidden: Set<HomeBlock>): Set<HomeBlock> =
+            if (bike == false) hidden + HomeBlock.BIKE else hidden
+
         /** O padrão até a v1.86, com os avisos depois das estações. */
         private val OLD_HOME_ORDER = listOf(
             HomeBlock.PLACES, HomeBlock.STATIONS, HomeBlock.NOTICES, HomeBlock.ROUTINES, HomeBlock.BIKE,
@@ -181,6 +187,9 @@ object HomeLayoutStore {
     // A chave "notices_on_top" (1.87) marcava a mudança sem gravar a ordem: na abertura
     // seguinte os avisos voltavam para baixo. Esta refaz a mudança, agora gravada.
     private const val KEY_NOTICES_ON_TOP = "notices_on_top_2"
+
+    /** "Levo bike" e o Bicicletar já foram separados neste aparelho. */
+    private const val KEY_BIKE_SPLIT = "bike_split"
 
     private val state = MutableStateFlow<HomeLayout?>(null)
 
@@ -238,14 +247,24 @@ object HomeLayoutStore {
                 if (current != order) putString("order", current.joinToString(",") { it.key })
             }
         }
-        return HomeLayout(
-            order = current,
-            hidden = if (p.contains("hidden")) blocks(p.getString("hidden", null)).filterNot { it.fixed }.toSet()
+        var hidden = if (p.contains("hidden")) blocks(p.getString("hidden", null)).filterNot { it.fixed }.toSet()
             else HomeLayout.defaultHidden(
                 hasPlaces = !Places.all(context).value.isNullOrEmpty(),
                 hasRoutines = !LeaveStore.routines(context).value.isNullOrEmpty(),
-            ),
-            bike = p.answer("bike"),
+            )
+        val bike = p.answer("bike")
+        if (!p.getBoolean(KEY_BIKE_SPLIT, false)) {
+            val split = HomeLayout.splitBike(bike, hidden)
+            p.edit {
+                putBoolean(KEY_BIKE_SPLIT, true)
+                if (split != hidden) putString("hidden", split.joinToString(",") { it.key })
+            }
+            hidden = split
+        }
+        return HomeLayout(
+            order = current,
+            hidden = hidden,
+            bike = bike,
             halfFare = p.getBoolean("half_fare", false),
             access = p.getBoolean("access", false),
             style = HomeStyle.of(p.getString("style", null)),

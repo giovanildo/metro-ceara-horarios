@@ -284,12 +284,10 @@ private fun OrderRow(
     onMove: (Int, String) -> Unit,
 ) {
     val name = homeBlockName(block)
-    val bikeOff = block == HomeBlock.BIKE && layout.bike == false
     val shown = layout.shows(block)
     val sub = when {
         block.fixed -> stringResource(R.string.block_stations_sub)
         block == HomeBlock.NOTICES -> stringResource(R.string.block_notices_sub)
-        block == HomeBlock.BIKE && bikeOff -> stringResource(R.string.block_bike_sub)
         else -> null
     }
     Row(
@@ -304,7 +302,7 @@ private fun OrderRow(
                     Text(stringResource(R.string.order_fixed), style = MaterialTheme.typography.labelSmall)
                 }
             } else {
-                Switch(checked = shown, enabled = !bikeOff, onCheckedChange = onVisible)
+                Switch(checked = shown, onCheckedChange = onVisible)
             }
         }
         Column(Modifier.weight(1f)) {

@@ -62,10 +62,18 @@ class HomeLayoutTest {
     }
 
     @Test
-    fun `bicicletar some para quem não leva bike ou esconde o bloco`() {
-        assertFalse(HomeLayout(bike = false).shows(HomeBlock.BIKE))
-        assertTrue(HomeLayout(bike = true).shows(HomeBlock.BIKE))
-        assertFalse(HomeLayout(bike = true).withVisible(HomeBlock.BIKE, false).shows(HomeBlock.BIKE))
+    fun `bicicletar e bike própria se escondem cada um por si`() {
+        val semBike = HomeLayout(bike = false)
+        assertTrue(semBike.shows(HomeBlock.BIKE) && !semBike.bikeRule)
+        val semBicicletar = HomeLayout().withVisible(HomeBlock.BIKE, false)
+        assertTrue(semBicicletar.bikeRule && !semBicicletar.shows(HomeBlock.BIKE))
+    }
+
+    @Test
+    fun `quem tinha desligado levo bike continua sem o bicicletar`() {
+        assertTrue(HomeBlock.BIKE in HomeLayout.splitBike(false, emptySet()))
+        assertFalse(HomeBlock.BIKE in HomeLayout.splitBike(true, emptySet()))
+        assertFalse(HomeBlock.BIKE in HomeLayout.splitBike(null, HomeLayout.DEFAULT_HIDDEN))
     }
 
     @Test

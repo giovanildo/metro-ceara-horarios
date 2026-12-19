@@ -1,5 +1,9 @@
 package io.github.giova.metroceara.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -245,13 +249,25 @@ private fun StationSummary(
             val bikeRule = bikeRuleFor(station.stopName, station.routeName)
             val known = !sunday || bikeRule?.special == true
             if (extras.bike && runningToday && !stopped && bikeRule != null && (known || Regras.current.operations[day] != null)) {
+                val boarding = remember(now, bikeRule, known) {
+                    if (known) bikeBoarding(bikeRule, nowDayOfWeek(), now) else BikeBoarding.UNKNOWN
+                }
+                var week by rememberSaveable { mutableStateOf(false) }
                 BikeBoardingNotice(
-                    rule = remember(now, bikeRule, known) {
-                        if (known) bikeBoarding(bikeRule, nowDayOfWeek(), now) else BikeBoarding.UNKNOWN
-                    },
+                    rule = boarding,
                     vehicle = vehicleName(station.routeName),
-                    modifier = Modifier.padding(top = 6.dp),
+                    modifier = Modifier.clickable { week = true }.padding(top = 6.dp, bottom = 4.dp),
+                    opens = true,
                 )
+                if (week) {
+                    BikeRuleDialog(
+                        station = station,
+                        // Num dia especial, a regra da semana não vale: diz a de hoje.
+                        today = boarding.takeIf { bikeRule.special || !known },
+                        onHide = { extras.onHideBikeRule(station.routeName) },
+                        onDismiss = { week = false },
+                    )
+                }
             }
             if (extras.halfFare) {
                 Regras.current.fare(station.routeName)?.let { fare ->
@@ -339,6 +355,8 @@ data class HomeCardExtras(
     val halfFare: Boolean = false,
     val access: Boolean = false,
     val onOpenFareGuide: () -> Unit = {},
+    /** "Não levo bike", na janela da regra; recebe a linha, para o aviso dizer metrô ou VLT. */
+    val onHideBikeRule: (String) -> Unit = {},
     /** Como a linha volta na segunda, para o aviso de domingo. */
     val mondayReturn: (Station) -> MondayReturn = { MondayReturn.Unknown },
     /** Até esta distância, o trilho diz "Você está aqui". */

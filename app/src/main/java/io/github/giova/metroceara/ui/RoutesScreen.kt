@@ -1,5 +1,8 @@
 package io.github.giova.metroceara.ui
 
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
@@ -84,10 +87,13 @@ fun RoutesScreen(
     menu: HomeMenuActions = HomeMenuActions(),
     /** Debaixo da busca e de Casa e Trabalho, em "Planeje sua viagem": as viagens recentes. */
     routesExtra: (@Composable () -> Unit)? = null,
+    /** Os avisos com "Desfazer" (o que a pessoa acabou de esconder). */
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var moreOpen by rememberSaveable { mutableStateOf(false) }
     if (moreOpen) HomeMoreSheet(actions = menu, onDismiss = { moreOpen = false })
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = {
