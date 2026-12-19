@@ -219,7 +219,8 @@ e o Permitir chama a localização do navegador), e o Personalizar leva a
 
 O app faz muita coisa, mas o propósito é simples: a pessoa ver logo quando
 passa o próximo metrô. Por isso a tela inicial é uma lista de blocos e, no
-padrão, segue o perfil da maioria (quem vai e volta do trabalho ou da escola):
+padrão, mostra só o que serve a todos; o que depende de a pessoa configurar
+(Casa, Trabalho e rotinas) entra quando ela usa:
 
 1. os **avisos do Metrofor**, todos juntos e acima de tudo, de hoje e dos
    próximos dias (na lite também; só no app dá para mover o bloco). Se a pessoa
@@ -227,7 +228,10 @@ padrão, segue o perfil da maioria (quem vai e volta do trabalho ou da escola):
    horários do dia são outros. Toda operação especial anunciada
    (ENEM, eleição, feriado) aparece desde o dia em que a notícia sai, não só na
    véspera, juntando os dias da mesma notícia ("Metrofor, domingo (8/11) e
-   domingo (15/11):"). Com o app fechado, a cada ~3 h o app confere o
+   domingo (15/11):"). Desde a 1.152 a notícia que vale hoje e nos próximos dias é
+   um aviso só, com os dias por extenso (`NoticeDays`; na lite, `diasDoAviso`):
+   "hoje e aos sábados até 16/1" quando se repete toda semana, "de hoje a
+   sexta-feira (18/12)" só para mais de três dias corridos, e lista no resto. Com o app fechado, a cada ~3 h o app confere o
    `regras.json` (só baixa se mudou) e **notifica** a operação nova, uma vez por
    dia anunciado ([`alerts/`](app/src/main/java/io/github/giova/metroceara/alerts/),
    WorkManager); se o app estiver aberto, o aviso já está na tela e não há
@@ -235,12 +239,25 @@ padrão, segue o perfil da maioria (quem vai e volta do trabalho ou da escola):
    aparece o convite "Quer receber uma notificação…?" (**Avisar** / **Agora
    não**); recusado ou negado, não volta;
 2. **Sua ida e volta**, para quem configurou; só com as estações, os atalhos
-   **Trabalho e Casa** (também debaixo da busca, em Planeje sua viagem);
+   **Trabalho e Casa** (sempre debaixo da busca, em Planeje sua viagem). Desde a
+   1.152 o bloco fica fora da tela inicial até a pessoa definir um dos dois;
 3. **as estações mais próximas** (sempre aparecem: é o motivo do app), uma aberta
    e as outras compactas. Desde a 1.124 a última viagem não aparece mais aqui: as
    viagens recentes ficam em Planeje sua viagem;
-4. as **rotinas**;
-5. o **Bicicletar** (só com "Levo bike").
+4. as **rotinas** (desde a 1.152, só depois de criar a primeira);
+5. o **Bicicletar** (no padrão desde a 1.152; some com "Não uso o Bicicletar").
+
+No cartão da estação aberta, a **regra da bike** também aparece no padrão (some com
+"Não levo bike"); a passagem da meia e o **elevador ou rampa**, só para quem responde
+"Sim" no Conte sobre você. O que fica fora do padrão está em `HomeLayout.DEFAULT_HIDDEN`.
+Quem já tinha lugares ou rotinas salvos, ou escolheu o que aparece, continua como estava.
+
+**Esconder pela janela de cada coisa** (1.152): nada de botão fixo na tela inicial.
+Tocar na linha da bike abre a regra da semana, com "Não levo bike no metrô"; tocar no
+cartão do Bicicletar explica o que ele é, com "Não uso o Bicicletar". Cada opção esconde
+só aquilo que a janela explica, com **Desfazer** na hora e a volta em Mais → Conte sobre
+você. Até a 1.151 as duas eram uma chave só; quem a tinha desligado segue sem as duas
+(`HomeLayout.splitBike`; na lite, `localStorage["bike-separada"]`).
 
 **Esconder / Mostrar** (1.101; [`ui/CollapsibleRow.kt`](app/src/main/java/io/github/giova/metroceara/ui/CollapsibleRow.kt)),
 como o saldo escondido dos apps de banco: o bloco de Casa e Trabalho (ou Sua ida e
@@ -267,10 +284,11 @@ cuja última tela faz a apresentação, as **6 perguntas**, uma por tela, com
    esconde os dois; *Às vezes* não muda nada;
 2. **Você vai ao trabalho ou à escola…?** O "Sim" mostra Trabalho e Casa e já
    pede as duas estações ali mesmo;
-3. **Você leva bicicleta?** (a regra da bike no cartão e o Bicicletar; desligado no padrão);
+3. **Você leva bicicleta no metrô ou no VLT?** (a regra da bike no cartão: sem resposta
+   ela aparece, só o "Não" esconde; o Bicicletar tem chave própria no resumo);
 4. **Você paga meia ou tem gratuidade?** (a passagem e o guia da meia no cartão);
 5. **Você precisa de elevador ou rampa?** (a acessibilidade da estação no cartão);
-6. **Como você quer ver os horários?** (a prévia em cima e os seis jeitos).
+6. **Como você quer ver os horários?** (a prévia em cima e os cinco jeitos).
 
 No fim, e depois pelo Mais, o resumo "Pronto! Seu app ficou assim", onde tudo muda
 ali mesmo: a frequência (**Mudar**), os interruptores, Casa e Trabalho, o jeito dos
@@ -885,8 +903,10 @@ distância, em dois lugares (são 253 estações no banco, também offline). A
 capacidade de vagas, que o banco também guarda, não aparece: não é quantas
 bicicletas há agora e confundia.
 
-- **Na tela inicial**, num cartão próprio, para quem ligou **Levo bike** em
-  "Conte sobre você". Com GPS, a
+- **Na tela inicial**, num cartão próprio, no padrão desde a 1.152. Tocar nele abre
+  "O que é o Bicicletar", sem preço, prazo nem horário (que mudam), com "Abrir o
+  site ↗" (endereço em `bicicletar` > `site` do `regras.json`) e "Não uso o
+  Bicicletar". Com GPS, a
   distância é medida a partir de **você**, até 3 km — acima disso (fora de
   Fortaleza, por exemplo) o cartão some. Com estação fixada, é medida a partir
   da estação, até 600 m.
@@ -895,7 +915,8 @@ bicicletas há agora e confundia.
 
 Nas linhas Sul e Nordeste e no VLT de Sobral, o app diz também **se dá para embarcar com
 bicicleta agora** (no metrô ou no VLT, conforme a linha; o aviso some quando
-não há mais partidas no dia), na tela de partidas e, com **Levo bike**, no cartão da tela inicial. As
+não há mais partidas no dia), na tela de partidas e no cartão da tela inicial (tocar ali
+abre a regra da semana inteira e a opção "Não levo bike"). As
 janelas vêm do regulamento
 [*Bike é bem-vinda no metrô*](https://www.ce.gov.br/metrofor/wp-content/uploads/sites/75/2023/03/Regula_Bikes_2023.pdf)
 (Metrofor, 2023): segunda a sexta das 9h às 15h e a partir das 20h; sábado a
@@ -2420,14 +2441,15 @@ Para quem tem iPhone (e para quem prefere não instalar APK) há uma versão
 web instalável (PWA), a **versão lite**, neste mesmo repositório. Fica de
 fora de propósito o que depende do celular em segundo plano: modo viagem, voz,
 registro de testes — esses ficam só no app de Android. A tela inicial segue a
-mesma ordem padrão do app (Trabalho e Casa, o aviso do Metrofor de hoje, as duas
-estações mais próximas com o tempo que falta grande, os avisos dos próximos
-dias — toda operação anunciada, desde o dia em que a notícia sai),
+mesma ordem padrão do app (os avisos do Metrofor, de hoje e dos próximos dias;
+Trabalho e Casa, depois que a pessoa define um deles; as estações mais próximas com o
+tempo que falta grande e a regra da bike; o Bicicletar mais perto),
 sem a escolha da ordem. **Conte sobre você** (`#/sobre-voce`; na primeira
-visita, `#/sobre-voce/inicio`, com Pular) tem 3 perguntas numa tela só, gravadas em
+visita, `#/sobre-voce/inicio`, com Pular) tem 4 perguntas numa tela só, gravadas em
 `localStorage["sobre-voce"]`: a frequência (*conhecendo a cidade* esconde os atalhos
-de Casa e Trabalho), bike e meia ("Sim" põe a regra da bike e a passagem no cartão
-aberto da tela inicial), e o link para o jeito dos horários. A mesma barra de baixo do app:
+de Casa e Trabalho), bike (só o "Não" esconde a regra do cartão), meia e elevador ou
+rampa ("Sim" põe a passagem e o acesso no cartão aberto da tela inicial), e o link para
+o jeito dos horários. Aberta pelo Mais, tem também "Você usa o Bicicletar?". A mesma barra de baixo do app:
 Início, Planeje sua viagem (`#/rotas`), Linhas (`#/linhas`), Nina (o link do WhatsApp, só onde a
 Super NINA atende) e Mais (Passagem, Sua ida e volta, Conte sobre você,
 Nina, De onde vem cada informação, Sobre, Compartilhar; um `<dialog>` que sobe
