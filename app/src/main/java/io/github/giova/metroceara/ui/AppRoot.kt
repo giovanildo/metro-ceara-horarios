@@ -1,5 +1,6 @@
 package io.github.giova.metroceara.ui
 
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
@@ -141,6 +142,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val TICK_MILLIS = 15_000L
+
+/** Acima disto, a estação mais perto não diz em que rede a pessoa está. */
+private const val FAR_FROM_RAILS_METERS = 30_000.0
 
 /** Grade baixada há mais que isto: a tela inicial diz de quando ela é. */
 private const val STALE_SCHEDULE_MILLIS = 60 * 60_000L
@@ -377,8 +381,10 @@ fun AppRoot() {
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { granted ->
         if (granted.values.any { it }) {
+            // Quem tinha escolhido a estação à mão pediu a localização: ela passa a valer.
+            pinned.clear()
             scope.launch { locate() }
-        } else {
+        } else if (homeState !is HomeStation.Pinned) {
             homeState = HomeStation.Unavailable(HomeStation.Reason.PERMISSION_DENIED)
         }
     }
@@ -1035,6 +1041,7 @@ fun AppRoot() {
     // Atalhos debaixo de "Para onde você vai?": a estação guardada, a chegada de
     // quem sai agora da estação em destaque, ou "você está aqui".
     val places by Places.all(context).collectAsState()
+    var pickingStation by rememberSaveable { mutableStateOf(false) }
     var placeEditing by remember { mutableStateOf<Place?>(null) }
     val commute by CommuteStore.flow(context).collectAsState()
     val commuteKind = commute?.kind ?: CommuteKind.WORK
@@ -1366,7 +1373,42 @@ fun AppRoot() {
         )
     }
 
+    if (pickingStation) {
+        StationPickerDialog(
+            stations = remember(repo) { repo.stations() },
+            title = stringResource(R.string.home_pick_title),
+            note = stringResource(R.string.home_pick_note),
+            onPick = {
+                pinned.set(it.stopId, it.routeId)
+                StationWidget.update(context)
+                pickingStation = false
+                refreshHome()
+            },
+            onDismiss = { pickingStation = false },
+        )
+    }
+
     // ------------------------------------------------- blocos da tela inicial --
+    /** A localização no lugar da estação escolhida à mão (que só sai se ela for liberada). */
+    fun useLocation() {
+        if (locationSource.hasPermission()) {
+            pinned.clear()
+            scope.launch { locate("tap") }
+        } else {
+            permissionLauncher.launch(LocationSource.PERMISSIONS)
+        }
+    }
+
+    // As linhas da pessoa: das estações perto (ou da escolhida), de Casa e de Trabalho.
+    // Longe de tudo, null (aviso inteiro): num dia sem VLT, a grade pode vir sem as estações
+    // de Sobral e do Cariri, e a mais perto de quem está lá seria uma de Fortaleza.
+    val myLines = if (((homeState as? HomeStation.Nearby)?.distanceMeters ?: 0.0) > FAR_FROM_RAILS_METERS) null
+    else remember(repo, homeState, places) {
+        (listOfNotNull(homeState.station) + otherLines.map { it.first } +
+            places.orEmpty().values.mapNotNull { (stop, route) -> repo.station(stop, route) })
+            .map { it.routeName }.toSet()
+    }
+
     // Cada bloco na ordem que a pessoa escolheu (padrão: avisos, Trabalho e Casa,
     // as duas estações, rotinas, Bicicletar).
     val trip = activeTrip
@@ -1451,7 +1493,7 @@ fun AppRoot() {
 
             HomeBlock.STATIONS -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Com os avisos escondidos, o de hoje continua: os horários do dia são outros.
-                if (!layout.shows(HomeBlock.NOTICES)) MetroforNotices(notices.filter { it.isToday })
+                if (!layout.shows(HomeBlock.NOTICES)) MetroforNotices(notices.filter { it.isToday }, myLines = myLines)
                 val extras = HomeCardExtras(
                     bike = layout.bikeRule,
                     halfFare = layout.halfFare,
@@ -1485,16 +1527,17 @@ fun AppRoot() {
                     now = now,
                     compact = expandedKey != null,
                     onExpand = { expandedStation = null },
-                    onUseLocation = {
-                        if (locationSource.hasPermission()) {
-                            scope.launch { locate("tap") }
-                        } else {
-                            permissionLauncher.launch(LocationSource.PERMISSIONS)
-                        }
-                    },
+                    onUseLocation = ::useLocation,
                     onOpenStation = ::openStation,
+                    onPickStation = { pickingStation = true },
                     extras = extras,
                 )
+                if (homeState is HomeStation.Pinned) {
+                    TextButton(onClick = ::useLocation) {
+                        Icon(Icons.Filled.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.home_use_location), modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
                 otherLines.forEachIndexed { i, (station, distance) ->
                     val nearby = homeState as HomeStation.Nearby
                     HomeStationCard(
@@ -1518,9 +1561,8 @@ fun AppRoot() {
             }
 
             HomeBlock.NOTICES -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MetroforNotices(notices)
+                MetroforNotices(notices, myLines = myLines)
                 MetroforNewsList(shownNews)
-                OperationNotificationOffer()
             }
 
             // "Para onde você vai?", saindo da estação em destaque.
@@ -1643,6 +1685,8 @@ fun AppRoot() {
                 showNina = Regras.current.nina != null,
                 locationGranted = locationSource.hasPermission(),
                 onAskLocation = { permissionLauncher.launch(LocationSource.PERMISSIONS) },
+                stationChosen = homeState is HomeStation.Pinned,
+                onPickStation = { pickingStation = true },
                 onCustomize = {
                     profileStart = 1
                     firstTour = false
@@ -2008,6 +2052,8 @@ fun AppRoot() {
                 onTab = { homeTab = it },
                 routeBlocks = routeBlocks,
                 snackbar = homeSnackbar,
+                // A pergunta da notificação depois do horário, não antes.
+                homeFooter = if (HomeBlock.NOTICES in homeBlocks(homeLayout)) ({ OperationNotificationOffer() }) else null,
                 routeBlock = { HomeBlockContent(it, homeLayout, inRoutes = true) },
                 routesExtra = {
                     RecentTripsBlock(recentRows, recentTimes, onOpen = ::openRecent, onRemove = { RecentTrips.remove(context, it) })

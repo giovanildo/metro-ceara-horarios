@@ -59,6 +59,8 @@ fun HomeStationCard(
     now: Int,
     onUseLocation: () -> Unit,
     onOpenStation: (Station) -> Unit,
+    /** "Escolher minha estação", sem a localização, e "Trocar", na escolhida. */
+    onPickStation: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     showRefresh: Boolean = true,
     /** O que a pessoa ligou em "Conte sobre você": bike, meia, acessibilidade. */
@@ -82,6 +84,7 @@ fun HomeStationCard(
                 message = stringResource(R.string.home_invite),
                 actionLabel = stringResource(R.string.home_use_location),
                 onAction = onUseLocation,
+                onPickStation = onPickStation,
             )
 
             is HomeStation.Locating -> Row(
@@ -120,6 +123,7 @@ fun HomeStationCard(
             is HomeStation.Pinned -> StationSummary(
                 station = state.station,
                 subtitle = stringResource(R.string.home_your_station),
+                onChange = onPickStation,
                 icon = Icons.Filled.Star,
                 departures = departures,
                 now = now,
@@ -137,6 +141,7 @@ fun HomeStationCard(
                 },
                 actionLabel = stringResource(R.string.home_try_again),
                 onAction = onUseLocation,
+                onPickStation = onPickStation,
             )
         }
         footer?.let { Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { it() } }
@@ -144,7 +149,7 @@ fun HomeStationCard(
 }
 
 @Composable
-private fun Invitation(message: String, actionLabel: String, onAction: () -> Unit) {
+private fun Invitation(message: String, actionLabel: String, onAction: () -> Unit, onPickStation: (() -> Unit)?) {
     Column(modifier = Modifier.padding(16.dp)) {
         Text(text = message, style = MaterialTheme.typography.bodyMedium)
         Button(
@@ -153,6 +158,16 @@ private fun Invitation(message: String, actionLabel: String, onAction: () -> Uni
         ) {
             Icon(Icons.Filled.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
             Text(text = actionLabel, modifier = Modifier.padding(start = 8.dp))
+        }
+        // Quem não quer dar a localização também vê horário.
+        onPickStation?.let {
+            Text(
+                text = stringResource(R.string.home_pick_station),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 8.dp).clickable(onClick = it).padding(vertical = 8.dp),
+            )
         }
     }
 }
@@ -171,6 +186,8 @@ private fun StationSummary(
     styled: StationStyle = StationStyle(),
     /** "Você está aqui" no trilho, só de quem está perto; senão, o nome da estação. */
     hereLabel: String? = null,
+    /** "Trocar", ao lado de "Sua estação". */
+    onChange: (() -> Unit)? = null,
 ) {
     if (compact) {
         CompactSummary(station, subtitle, icon, onRefresh, onClick)
@@ -199,11 +216,22 @@ private fun StationSummary(
                     )
                     Text(text = station.routeName, style = MaterialTheme.typography.bodyMedium)
                 }
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    onChange?.let {
+                        Text(
+                            text = stringResource(R.string.home_change_station),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clickable(onClick = it).padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
             }
             if (onRefresh != null) {
                 Spacer(Modifier.weight(1f))

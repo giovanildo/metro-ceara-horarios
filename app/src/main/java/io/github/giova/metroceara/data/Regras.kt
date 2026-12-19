@@ -73,6 +73,8 @@ data class SpecialOperation(
     val hoursByLine: List<Pair<String, Pair<Int, Int>>> = emptyList(),
     /** Quando o Metrofor publicou a notícia ("AAAA-MM-DD"). */
     val published: String? = null,
+    /** As linhas que não pararam seguem o horário comum ("grade_comum"). */
+    val othersAsUsual: Boolean = false,
 )
 
 /**
@@ -365,6 +367,7 @@ class Regras(
                         title = op.getString("titulo"),
                         link = op.optString("link").takeIf { it.startsWith("https://") },
                         normal = op.optBoolean("normal"),
+                        othersAsUsual = op.optBoolean("grade_comum"),
                         stopped = (0 until stopped.length()).map { stopped.getString(it).trim().lowercase() }.toSet(),
                         hours = byLine.associate { (name, h) -> name.lowercase() to h },
                         hoursByLine = byLine,

@@ -87,6 +87,8 @@ fun RoutesScreen(
     menu: HomeMenuActions = HomeMenuActions(),
     /** Debaixo da busca e de Casa e Trabalho, em "Planeje sua viagem": as viagens recentes. */
     routesExtra: (@Composable () -> Unit)? = null,
+    /** No fim da tela inicial, depois dos blocos: o que pode esperar o horário. */
+    homeFooter: (@Composable () -> Unit)? = null,
     /** Os avisos com "Desfazer" (o que a pessoa acabou de esconder). */
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
@@ -152,6 +154,7 @@ fun RoutesScreen(
                     if (noticesFirst) item(key = HomeBlock.NOTICES.key) { block(HomeBlock.NOTICES) }
                     header?.let { h -> item(key = "topo") { h() } }
                     blocks.drop(if (noticesFirst) 1 else 0).forEach { b -> item(key = b.key) { block(b) } }
+                    homeFooter?.let { f -> item(key = "fim") { f() } }
                     item {
                         Text(
                             text = stringResource(R.string.unofficial),

@@ -167,8 +167,8 @@ fun TourScreen(
 private enum class FirstPage { WELCOME, LOCATION, NINA, CUSTOMIZE }
 
 /**
- * A primeira abertura depois de instalar: o que o app faz, por que a localização
- * (o pedido do Android vem logo depois de explicar), a Nina (só se o regras.json traz
+ * A primeira abertura depois de instalar: o que o app faz, como achar a estação (pelo
+ * GPS, com o pedido do Android logo depois, ou escolhida na lista), a Nina (só se o regras.json traz
  * o bloco "nina") e, por último, se a pessoa quer deixar o app do seu jeito
  * ([onCustomize]: as perguntas do Conte sobre você) ou pular ([onSkipAll]).
  * "Pular" no topo leva à última tela. Os recursos todos ficam no "Conheça o app" do Mais.
@@ -181,6 +181,9 @@ fun FirstRunGuide(
     showNina: Boolean,
     locationGranted: Boolean,
     onAskLocation: () -> Unit,
+    /** Já escolheu a estação na lista ([onPickStation] abre a lista por cima). */
+    stationChosen: Boolean,
+    onPickStation: () -> Unit,
     onCustomize: () -> Unit,
     onSkipAll: () -> Unit,
 ) {
@@ -193,6 +196,8 @@ fun FirstRunGuide(
     val onFinal = current == FirstPage.CUSTOMIZE
     fun next() = scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
     fun toFinal() = scope.launch { pager.animateScrollToPage(count - 1) }
+    // Escolhida a estação, segue para a próxima tela.
+    LaunchedEffect(stationChosen) { if (stationChosen && pages[pager.currentPage] == FirstPage.LOCATION) next() }
     BackHandler { if (onFinal) onSkipAll() else toFinal() }
     Scaffold(
         topBar = {
@@ -234,8 +239,8 @@ fun FirstRunGuide(
                         Spacer(Modifier.weight(1f))
                         Button(onClick = onCustomize) { Text(stringResource(R.string.tour_customize)) }
                     }
-                    current == FirstPage.LOCATION && !locationGranted -> {
-                        TextButton(onClick = { next() }) { Text(stringResource(R.string.first_location_later)) }
+                    current == FirstPage.LOCATION && !locationGranted && !stationChosen -> {
+                        TextButton(onClick = onPickStation) { Text(stringResource(R.string.first_location_pick), fontWeight = FontWeight.Bold) }
                         Spacer(Modifier.weight(1f))
                         Button(onClick = {
                             onAskLocation()

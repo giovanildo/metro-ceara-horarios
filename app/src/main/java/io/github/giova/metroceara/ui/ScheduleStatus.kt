@@ -1,5 +1,14 @@
 package io.github.giova.metroceara.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import io.github.giova.metroceara.data.ShortNotice
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
@@ -152,9 +161,22 @@ internal fun formatClock(millis: Long): String =
  * navegador, no site do Metrofor.
  */
 @Composable
-fun MetroforNotices(notices: List<ScheduleStore.Notice>, modifier: Modifier = Modifier) {
+fun MetroforNotices(
+    notices: List<ScheduleStore.Notice>,
+    modifier: Modifier = Modifier,
+    /**
+     * As linhas da pessoa (estações perto, Casa, Trabalho), para pôr em uma linha só o
+     * aviso que não a afeta ([ShortNotice]); null = sempre inteiro.
+     */
+    myLines: Set<String>? = null,
+) {
     val context = LocalContext.current
     notices.forEach { notice ->
+        val short = myLines?.let { mine -> ShortNotice.of(notice.days.mapNotNull { Regras.current.operations[it] }, mine) }
+        if (short != null) {
+            ShortNoticeLine(notice, short, modifier)
+            return@forEach
+        }
         Text(
             text = buildAnnotatedString {
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
@@ -175,6 +197,30 @@ fun MetroforNotices(notices: List<ScheduleStore.Notice>, modifier: Modifier = Mo
         )
         // O aviso pronto para mandar a um grupo (só o que muda o horário).
         noticeShareText(notice)?.let { text -> ShareTextButton(text = { text }) }
+    }
+}
+
+/** "Hoje: sem VLT em Sobral e no Cariri ›"; tocar abre o aviso inteiro, com o link e o compartilhar. */
+@Composable
+private fun ShortNoticeLine(notice: ScheduleStore.Notice, short: String, modifier: Modifier) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val days = if (notice.isToday) stringResource(R.string.notice_today)
+    else NoticeDays.label(notice.days, ScheduleStore.today()).replaceFirstChar { it.uppercase() }
+    Text(
+        text = buildAnnotatedString {
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("$days:") }
+            append(" $short ›")
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = modifier.fillMaxWidth().clickable { open = true }.padding(vertical = 4.dp),
+    )
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(stringResource(R.string.notice_title)) },
+            text = { Column { MetroforNotices(listOf(notice)) } },
+            confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.sources_close)) } },
+        )
     }
 }
 
