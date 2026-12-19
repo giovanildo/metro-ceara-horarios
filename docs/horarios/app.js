@@ -361,7 +361,9 @@ function telaInicio() {
   const ultima = null;
   // Quem está conhecendo a cidade não precisa dos atalhos de Casa e Trabalho.
   const visitante = lerSobreVoce().frequencia === "conhecendo";
-  const lugares = blocoIdaVolta(t) ?? (ultima || visitante ? "" : atalhosLugares(t));
+  // Nem quem ainda não definiu nenhum dos dois: "Definir Casa" fica em Planeje sua viagem (como no app).
+  const semLugares = !Object.values(lerLugares()).some(Boolean);
+  const lugares = blocoIdaVolta(t) ?? (ultima || visitante || semLugares ? "" : atalhosLugares(t));
   // Casa e Trabalho podem ficar recolhidos numa linha "Mostrar", como o saldo dos
   // bancos; a escolha fica guardada até a pessoa tocar de novo.
   if (lugares) {
@@ -422,13 +424,13 @@ function telaInicio() {
           ${domingo ? `<p class="dica fim-do-dia">${textoVoltaSegunda(fraseDaSegunda(linha.id, id, "Volta"))}</p>` : ""}`;
       const estacao = `${linha.id}|${id}`;
       const estilo = estiloInicio();
-      // Conte sobre você (como no app): a regra da bike e o elevador aparecem no padrão, só o
-      // "Não" esconde; a passagem, só para quem respondeu "Sim".
+      // Conte sobre você (como no app): a regra da bike aparece no padrão, só o "Não"
+      // esconde; o elevador e a passagem, só para quem respondeu "Sim".
       const sv = lerSobreVoce();
       const tarifa = sv.meia ? passagemDaLinha(estado.dados.regras, linha.nome) : null;
       const extras = (sv.bike !== false && !domingo ? avisoBike(linha, id, t) : "")
-        + (sv.acesso !== false
-          ? linhaAcesso(infoEstacao(estado.dados.regras, id, grade.nome(id))?.acesso, `#/acesso/${linha.id}/${id}`, sv.acesso === true) : "")
+        + (sv.acesso
+          ? linhaAcesso(infoEstacao(estado.dados.regras, id, grade.nome(id))?.acesso, `#/acesso/${linha.id}/${id}`, true) : "")
         + (tarifa ? `<p class="dica">Passagem: ${esc(tarifa)}${estado.dados.regras?.guia_passagem
           ? ` · <a class="link-guia" href="#/passagem">Meia e o que pode levar ›</a>` : ""}</p>` : "");
       // A última viagem também pode ficar recolhida numa linha "Mostrar".
@@ -823,8 +825,8 @@ const FREQUENCIAS = [["todo-dia", "Todo dia ou quase"], ["as-vezes", "Às vezes"
 /**
  * Item do Mais e primeira visita (inicio = true, com "Pular"). Cada toque já grava.
  * Todo dia: nada muda; conhecendo a cidade: sem os atalhos de Casa e Trabalho.
- * Bike e elevador: aparecem sem resposta, e o "Não" esconde (o da bike, também o Bicicletar).
- * Meia: a passagem no cartão aberto da tela inicial, só com "Sim".
+ * Bike: a regra e o Bicicletar aparecem sem resposta, e o "Não" esconde.
+ * Meia e elevador: no cartão aberto da tela inicial, só com "Sim".
  */
 function telaSobreVoce(inicio) {
   const r = lerSobreVoce();
