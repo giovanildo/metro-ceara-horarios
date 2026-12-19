@@ -50,9 +50,13 @@ export function viagensSugeridas(ultima, estacao, ligacoes, nomeDe) {
   });
 }
 
-/** A próxima estação do sentido, de referência. O terminal não vale: já é o nome do sentido. */
-export function escolherVia(frente) {
-  return frente.length >= 2 ? frente[0] : null;
+/**
+ * A estação de referência do sentido: a primeira com integração no caminho; sem
+ * nenhuma, a próxima. O terminal não vale: já é o nome do sentido.
+ */
+export function escolherVia(frente, temIntegracao) {
+  const meio = frente.slice(0, -1);
+  return meio.find(temIntegracao) ?? meio[0] ?? null;
 }
 
 /**

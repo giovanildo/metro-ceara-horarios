@@ -415,7 +415,7 @@ function telaInicio() {
       const filas = domingo ? [] : sentidos.map((s) => {
         const { hoje, amanha } = partidasComAmanha(linha, s, id);
         const p = proximas(hoje, t.minutos, 1, amanha)[0];
-        return { s, p, fim: p ? "" : fimDoDia(linha, s, id), via: viaDoCaminho(s, id) };
+        return { s, p, fim: p ? "" : fimDoDia(linha, s, id), via: viaDoCaminho(linha, s, id) };
       });
       const cabeca = `<h3>${esc(grade.nome(id))} <span class="ponto" style="background:${cor(linha)}"></span>
             <span class="linha-nome">${esc(linha.nome)}</span></h3>
@@ -738,10 +738,14 @@ function estiloInicio() {
   } catch { return "trilho"; }
 }
 
-/** A próxima estação deste sentido; só para referência, nunca o destino da pessoa. */
-function viaDoCaminho(s, stopId) {
+/** A integração no caminho deste sentido ou, sem nenhuma, a próxima estação; só para referência, nunca o destino da pessoa. */
+function viaDoCaminho(linha, s, stopId) {
+  const { grade, regras } = estado.dados;
   const i = s.estacoes.indexOf(stopId);
-  return escolherVia(i < 0 ? [] : s.estacoes.slice(i + 1).map((id) => semSufixo(estado.dados.grade.nome(id))));
+  if (i < 0) return null;
+  const { ligacoes } = new Roteador(grade, regras, perfilGuardado());
+  const via = escolherVia(s.estacoes.slice(i + 1), (id) => ligacoes.some((l) => l.deLinha === linha.id && l.deEst === id));
+  return via && semSufixo(grade.nome(via));
 }
 
 const saiEm = (min) => `sai ${falta(min)}`;
@@ -838,7 +842,7 @@ function telaPersonalizar() {
   const sul = s(0, "Carlito Benevides");
   const c = {
     linha, estacao: "", minutos: m, aqui: "Você está aqui",
-    filas: [{ s: sul, p: { m: m + 5 }, fim: "", via: "Padre Cícero" }, { s: s(1, "Chico da Silva"), p: { m: m + 4 }, fim: "", via: "São Benedito" }],
+    filas: [{ s: sul, p: { m: m + 5 }, fim: "", via: "Parangaba" }, { s: s(1, "Chico da Silva"), p: { m: m + 4 }, fim: "", via: "São Benedito" }],
     // Sem viagem de exemplo: desde a 1.124 a tela inicial não mostra a última viagem.
     viagens: [],
   };
