@@ -82,12 +82,17 @@ estação em destaque pode vir de duas fontes:
   Sul com rede na tabela; segue a chave **Wi-Fi das estações** (Configurações →
   Ajustes finos → Sensores e localização). Eventos `home_wifi` e `home_gps_skip` com `kept=wifi` no
   registro de testes.
-- **Uma estação fixada à mão**, pela estrela na tela de partidas. Não exige
-  permissão nenhuma, e ganha da localização quando existe, porque é uma escolha
-  explícita.
+- **Uma estação escolhida à mão.** Não exige permissão nenhuma, e ganha da
+  localização quando existe, porque é uma escolha explícita. Desde a 1.153 ela se
+  escolhe numa lista com busca: no [guia da primeira abertura](#conheça-o-app-e-o-site)
+  ou em "Escolher minha estação ›", no cartão da tela inicial; antes, só pela estrela
+  na tela de partidas, que continua valendo. O cartão dela tem **Trocar** e, embaixo,
+  "Usar minha localização", que só solta a escolhida se a permissão for dada.
 
-Sem permissão e sem estação fixada, o app continua inteiro: o cartão vira um
-convite e o resto funciona igual.
+Sem permissão e sem estação escolhida, o app continua inteiro: o cartão vira um
+convite com os dois caminhos e o resto funciona igual. Na lite a escolhida fica em
+`localStorage["minha-estacao"]` (`#/minha-estacao`), e lá a localização, quando
+existe, vem primeiro.
 
 ### Barra de baixo e o Mais
 
@@ -173,10 +178,11 @@ porque quem acabou de instalar quer ver o horário, e pouca gente passava da
 terceira tela:
 
 1. **Horários do metrô e do VLT**: o que o app faz, com o print da tela inicial;
-2. **Por que a localização?**: explica antes de pedir. **Permitir** chama o
-   pedido do Android (o mesmo `permissionLauncher` do "Usar minha localização") e
-   já passa para a próxima; **Agora não** só passa. Quem já deu a permissão vê
-   só "Próximo";
+2. **Como achar a sua estação?** (desde a 1.153; antes, "Por que a localização?",
+   com Permitir e Agora não). **Usar o GPS** chama o pedido do Android (o mesmo
+   `permissionLauncher` do "Usar minha localização") e já passa para a próxima;
+   **Escolher na lista** abre as estações e segue depois da escolha. Quem já deu a
+   permissão ou já escolheu vê só "Próximo";
 3. **Nina**: o rostinho e uma frase só, dizendo para que serve o ícone do
    rodapé (abre o WhatsApp para avisar quando alguém "passar dos limites" no
    metrô ou no VLT; 09/12, antes era uma explicação longa), vista uma vez só.
@@ -193,7 +199,8 @@ Android** (`res/xml/backup_rules.xml` e `data_extraction_rules.xml`, desde a
 guia não aparecia (na 1.118).
 Na lite, a primeira visita abre `#/conheca/inicio` com as mesmas telas
 (`primeiraVisita()` no `app.js`, título "Boas-vindas"; a Nina só onde ela atende,
-e o Permitir chama a localização do navegador), e o Personalizar leva a
+o Usar o GPS chama a localização do navegador e o Escolher na lista abre
+`#/minha-estacao/inicio`), e o Personalizar leva a
 `#/sobre-voce/inicio`.
 
 - **Conheça o app** ([`ui/TourScreen.kt`](app/src/main/java/io/github/giova/metroceara/ui/TourScreen.kt)):
@@ -231,12 +238,19 @@ padrão, mostra só o que serve a todos; o que depende de a pessoa configurar
    domingo (15/11):"). Desde a 1.152 a notícia que vale hoje e nos próximos dias é
    um aviso só, com os dias por extenso (`NoticeDays`; na lite, `diasDoAviso`):
    "hoje e aos sábados até 16/1" quando se repete toda semana, "de hoje a
-   sexta-feira (18/12)" só para mais de três dias corridos, e lista no resto. Com o app fechado, a cada ~3 h o app confere o
+   sexta-feira (18/12)" só para mais de três dias corridos, e lista no resto. Desde a 1.153, o aviso que **não afeta a pessoa** fica em uma
+   linha ("Hoje: sem VLT em Sobral e no Cariri ›"), e tocar abre ele inteiro
+   ([`data/ShortNotice.kt`](app/src/main/java/io/github/giova/metroceara/data/ShortNotice.kt);
+   na lite, `avisoCurto`): só quando param apenas as linhas de Sobral e/ou do Cariri,
+   o resto segue a grade comum (`grade_comum`) e nenhuma das linhas paradas é de uma
+   estação perto, da escolhida, de Casa ou de Trabalho. Feriado, ENEM e eleição ficam
+   inteiros, e também para quem está a mais de 30 km de qualquer estação (num dia sem
+   VLT a grade pode vir sem as de lá). Com o app fechado, a cada ~3 h o app confere o
    `regras.json` (só baixa se mudou) e **notifica** a operação nova, uma vez por
    dia anunciado ([`alerts/`](app/src/main/java/io/github/giova/metroceara/alerts/),
    WorkManager); se o app estiver aberto, o aviso já está na tela e não há
-   notificação. No Android 13+, sem a permissão de notificação, debaixo do aviso
-   aparece o convite "Quer receber uma notificação…?" (**Avisar** / **Agora
+   notificação. No Android 13+, sem a permissão de notificação, quando há aviso
+   aparece no fim da tela inicial (até a 1.152, debaixo do aviso) o convite "Quer receber uma notificação…?" (**Avisar** / **Agora
    não**); recusado ou negado, não volta;
 2. **Sua ida e volta**, para quem configurou; só com as estações, os atalhos
    **Trabalho e Casa** (sempre debaixo da busca, em Planeje sua viagem). Desde a
@@ -317,7 +331,7 @@ Maps destravava. Se mesmo assim falhar, o app continua escutando enquanto a
 tela está aberta, e a estação aparece sozinha quando a posição chegar.
 Com a tela inicial aberta e a estação vindo do GPS, o app segue a posição
 continuamente (a cada 10 s ou 30 m): ao descer em outra estação, o destaque
-muda sozinho. Uma estação fixada pela estrela continua tendo prioridade.
+muda sozinho. Uma estação escolhida à mão continua tendo prioridade.
 
 ### Integração entre linhas
 
@@ -648,7 +662,7 @@ vazio da tela inicial → Widgets → Metrô Ceará):
 - **Estação: próximo horário** (2×2): o próximo de cada sentido, em número
   grande.
 
-A estação é a **fixada com a estrela**; sem ela, **a última aberta** no app;
+A estação é a **escolhida à mão** (na lista ou pela estrela); sem ela, **a última aberta** no app;
 sem nenhuma, **a mais perto de você** na última vez que o app achou a
 localização (a do topo da tela inicial). Sem nenhuma das três, o widget pede
 para abrir o app com a localização ligada ou fixar a estação. Os horários saem
