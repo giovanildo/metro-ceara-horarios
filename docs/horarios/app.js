@@ -1,7 +1,7 @@
 import {
   agora, bikeAgora, carregar, dataCurta, distancia, falta, hora, infoEstacao, janelasBike, janelasVolumes, noticiasRecentes, metros, minutosAte, passagem,
   diaEspecial, linhaParada, voltaDaSegunda, passagemDaLinha, fonteLinha, proximas, somarDias, veiculo, avisosDaLinha,
-  esperasLongas, duracaoCurta, regraBike, nomeOficial, diasDoAviso,
+  esperasLongas, duracaoCurta, regraBike, nomeOficial, diasDoAviso, avisoCurto,
 } from "./dados.js";
 import { PERFIS, Roteador } from "./roteiro.js";
 import { destinoIdaVolta, escolherMetro, escolherVia, mesmaEstacao, viagensSugeridas } from "./idavolta.js";
@@ -11,6 +11,8 @@ const AQUI_METROS = 1000; // até aqui, o trilho diz "Você está aqui" (padrão
 const PERTO_A_PE = 3000; // "Sua ida e volta": até aqui, a pessoa está na estação de casa ou do trabalho (padrão do app)
 const PERTO_METROS = 3000; // a segunda estação mais perto aparece até esta distância (padrão do app)
 const BICICLETAR_METROS = 3000; // o Bicicletar mais perto aparece até esta distância (padrão do app)
+const BICICLETAR_ESTACAO_METROS = 600; // e, contado da estação escolhida, até esta (padrão do app)
+const LONGE_DOS_TRILHOS = 30000; // acima disto, a estação mais perto não diz em que rede a pessoa está
 /** O texto de "Compartilhar o app": o link vem logo depois (o mesmo texto do app). */
 const TEXTO_DIVULGAR = "🚇 Quando passa o próximo metrô? O Metrô Ceará mostra os horários do metrô e do VLT de Fortaleza, do Cariri e de Sobral. Grátis, sem anúncios e sem cadastro. App não oficial.\n\nO link abre a Play Store no Android e o app no navegador no iPhone:";
 /** O link que vai com TEXTO_DIVULGAR: a /play/ escolhe pelo celular de quem recebe. */
@@ -203,10 +205,16 @@ function partidasComAmanha(linha, sentido, stopId) {
 
 /**
  * A notícia do Metrofor que explica a operação especial de hoje (e a de amanhã):
- * a manchete; tocar abre a notícia no site deles.
+ * a manchete; tocar abre a notícia no site deles. Com [minhas] (as linhas da pessoa, na
+ * tela inicial), o aviso que não a afeta fica em uma linha, e tocar abre ele inteiro.
  */
-function avisosMetrofor(soHoje = false, soProximos = false) {
+function avisosMetrofor(soHoje = false, soProximos = false, minhas = null) {
   return estado.dados.avisos.filter((n) => (!soHoje || n.hoje) && (!soProximos || !n.hoje)).map((n) => {
+    const curto = avisoCurto(estado.dados.regras, n.dias, minhas);
+    if (curto) {
+      const dias = n.hoje ? "Hoje" : diasDoAviso(n.dias, agora().data).replace(/^./, (c) => c.toUpperCase());
+      return `<p class="aviso-metrofor"><button type="button" class="aviso-curto" aria-haspopup="dialog" data-dia="${esc(n.dias[0])}"><strong>${dias}:</strong> ${curto} ›</button></p>`;
+    }
     const texto = `<strong>Metrofor, ${diasDoAviso(n.dias, agora().data)}:</strong> ${esc(n.titulo)}`;
     // O aviso pronto para mandar a um grupo (só o que muda o horário).
     const mandar = n.normal ? "" : BOTAO_COMPARTILHAR(textoOperacao(n));
@@ -214,6 +222,19 @@ function avisosMetrofor(soHoje = false, soProximos = false) {
       ? `<p class="aviso-metrofor"><a href="${esc(n.link)}" target="_blank" rel="noopener">${texto} ›</a></p>`
       : `<p class="aviso-metrofor">${texto}</p>`) + mandar;
   }).join("");
+}
+
+/** O aviso inteiro, aberto pela linha curta da tela inicial. */
+function abrirAviso(dia) {
+  const n = estado.dados.avisos.find((x) => x.dias[0] === dia);
+  if (!n) return;
+  janela.innerHTML = `<h3>Aviso do Metrofor</h3>
+    <p><strong>${esc(diasDoAviso(n.dias, agora().data).replace(/^./, (c) => c.toUpperCase()))}:</strong> ${esc(n.titulo)}</p>
+    ${n.normal ? "" : BOTAO_COMPARTILHAR(textoOperacao(n))}
+    <div class="acoes"><button class="botao secundario" id="fechar-aviso">Fechar</button>
+      ${/^https:\/\//.test(n.link || "") ? `<a class="botao" href="${esc(n.link)}" target="_blank" rel="noopener">Ver a notícia ↗</a>` : ""}</div>`;
+  janela.showModal();
+  janela.querySelector("#fechar-aviso").onclick = () => janela.close();
 }
 
 /** As outras notícias do Metrofor, só para quem escolheu "Todas as notícias" (Mais → Notícias do Metrofor). */
@@ -355,7 +376,12 @@ function telaInicio() {
   // Metrofor. "Para onde você vai?" fica em "Planeje sua viagem" (com Casa e
   // Trabalho de novo) e as linhas em Linhas, na barra de baixo. Domingo fica no topo.
   // Os avisos do Metrofor ficam juntos, no topo, antes de tudo.
-  let html = avisosMetrofor() + noticiasMetrofor() + convite() + avisoDomingo(t);
+  const perto = estacoesDoInicio();
+  // As linhas da pessoa: das estações perto (ou da escolhida), de Casa e de Trabalho. Longe de
+  // tudo, null (aviso inteiro): num dia sem VLT, a grade pode vir sem Sobral e o Cariri.
+  const minhas = perto[0]?.d > LONGE_DOS_TRILHOS ? null
+    : [...perto.map((x) => x.linha), ...Object.values(lerLugares()).map((v) => grade.linha((v || "").split("|")[0]))].filter(Boolean).map((l) => l.nome);
+  let html = avisosMetrofor(false, false, minhas) + noticiasMetrofor() + convite() + avisoDomingo(t);
   // Com a ida e volta pronta, o bloco dela; senão, os atalhos de Casa e Trabalho.
   // A última viagem saiu da tela inicial (03/12): as recentes ficam em Planeje sua viagem.
   const ultima = null;
@@ -374,32 +400,17 @@ function telaInicio() {
       : botaoRecolher("lugares", "Seus lugares", false) + lugares;
   }
 
-  if (!estado.pos) {
+  const botaoLocalizar = (classe) => `<button class="${classe}" id="localizar" ${estado.localizando ? "disabled" : ""}>
+        ${estado.localizando ? "Procurando você…" : "Usar minha localização"}</button>
+      ${estado.erroLocal ? `<p class="dica">${esc(estado.erroLocal)}</p>` : ""}`;
+  if (!perto.length) {
     html += `<div class="cartao">
       <p>Veja de uma vez a próxima partida da estação mais próxima de você.</p>
-      <button class="botao" id="localizar" ${estado.localizando ? "disabled" : ""}>
-        ${estado.localizando ? "Procurando você…" : "Usar minha localização"}</button>
-      ${estado.erroLocal ? `<p class="dica">${esc(estado.erroLocal)}</p>` : ""}
+      ${botaoLocalizar("botao")}
+      <p style="margin-bottom:0"><a class="link-guia" href="#/minha-estacao"><strong>Escolher minha estação ›</strong></a></p>
       ${faixaViagem(t, ultima, null)}
     </div>`;
   } else {
-    // As duas estações mais perto: a segunda é de outra linha quando houver uma
-    // até 3 km; senão, a segunda mais perto da mesma linha (também até 3 km).
-    const todas = grade.linhas.flatMap((linha) => grade.estacoesDaLinha(linha).map((id) => {
-      const e = grade.estacoes[id];
-      return { linha, id, d: distancia(estado.pos.lat, estado.pos.lon, e.lat, e.lon) };
-    })).sort((a, b) => a.d - b.d);
-    // Até 3 estações: a mais perto, a de outra linha até 3 km e a seguinte (primeiro
-    // de uma linha que ainda não apareceu). Como os cartões da viagem, uma fica aberta
-    // (no começo, a mais perto) e as outras compactas; tocar numa compacta abre ela.
-    const perto = todas.length ? [todas[0]] : [];
-    let resto = todas.slice(1).filter((x) => x.d <= PERTO_METROS && !(x.id === todas[0].id && x.linha.id === todas[0].linha.id));
-    while (perto.length < 3 && resto.length) {
-      const linhas = new Set(perto.map((x) => x.linha.id));
-      const prox = resto.find((x) => !linhas.has(x.linha.id)) ?? resto[0];
-      perto.push(prox);
-      resto = resto.filter((x) => x !== prox && !(x.id === prox.id && x.linha.id === prox.linha.id));
-    }
     const chave = (x) => `${x.linha.id}|${x.id}`;
     const aberta = perto.some((x) => chave(x) === estado.aberta) ? estado.aberta : perto[0] && chave(perto[0]);
     for (const { linha, id, d } of perto) {
@@ -419,7 +430,7 @@ function telaInicio() {
       });
       const cabeca = `<h3>${esc(grade.nome(id))} <span class="ponto" style="background:${cor(linha)}"></span>
             <span class="linha-nome">${esc(linha.nome)}</span></h3>
-          <span class="distancia">${metros(d)} em linha reta, sem contar ruas nem trânsito</span>
+          <span class="distancia">${d == null ? "★ Sua estação" : `${metros(d)} em linha reta, sem contar ruas nem trânsito`}</span>
           ${avisoParada(linha, t)}
           ${domingo ? `<p class="dica fim-do-dia">${textoVoltaSegunda(fraseDaSegunda(linha.id, id, "Volta"))}</p>` : ""}`;
       const estacao = `${linha.id}|${id}`;
@@ -446,12 +457,17 @@ function telaInicio() {
       } else {
         html += `<div class="cartao"><a class="cabeca" href="#/estacao/${linha.id}/${id}">${cabeca}</a>
           <div data-ir="#/estacao/${linha.id}/${id}">${corpoEstilo(estilo, {
-            linha, estacao, filas, minutos: t.minutos, aqui: d <= AQUI_METROS ? "Você está aqui" : esc(grade.nome(id)),
+            linha, estacao, filas, minutos: t.minutos, aqui: d != null && d <= AQUI_METROS ? "Você está aqui" : esc(grade.nome(id)),
             viagens: viagemFechada ? [] : viagens, alternar: viagens.length ? alternar : "", recolhida: viagemFechada,
           })}</div>${extras}</div>`;
       }
     }
-    html += cartaoBicicletar();
+    // A estação escolhida à mão: trocar, ou passar para a localização.
+    if (!estado.pos) {
+      html += `<p><a class="link-guia" href="#/minha-estacao"><strong>Trocar de estação ›</strong></a></p>
+        <p>${botaoLocalizar("botao secundario")}</p>`;
+    }
+    html += cartaoBicicletar(perto[0]);
   }
 
   // Domingo sem operação: sem horário para mostrar e sem pressa, o único dia em que a
@@ -467,6 +483,7 @@ function telaInicio() {
   tela.innerHTML = html;
   document.getElementById("domingo-passar")?.addEventListener("click", passarApp);
   document.getElementById("bicicletar")?.addEventListener("click", explicarBicicletar);
+  tela.querySelectorAll(".aviso-curto").forEach((b) => b.addEventListener("click", () => abrirAviso(b.dataset.dia)));
   tela.querySelectorAll(".linha-bike").forEach((b) => b.addEventListener("click", () => explicarBike(b.dataset)));
   tela.querySelectorAll("[data-recolher]").forEach((b) => b.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -496,14 +513,54 @@ function telaInicio() {
   }));
 }
 
-/** O Bicicletar mais perto da pessoa, debaixo das estações; só "Não uso o Bicicletar" esconde. */
-function cartaoBicicletar() {
+/**
+ * As estações da tela inicial, { linha, id, d }: com a localização, as mais perto; sem ela, a
+ * que a pessoa escolheu (d null), ou nenhuma.
+ */
+function estacoesDoInicio() {
+  const { grade } = estado.dados;
+  if (!estado.pos) {
+    const [l, id] = lerMinhaEstacao().split("|");
+    const linha = grade.linha(l);
+    return linha && grade.estacoes[id] ? [{ linha, id, d: null }] : [];
+  }
+  // As duas estações mais perto: a segunda é de outra linha quando houver uma
+  // até 3 km; senão, a segunda mais perto da mesma linha (também até 3 km).
+  const todas = grade.linhas.flatMap((linha) => grade.estacoesDaLinha(linha).map((id) => {
+    const e = grade.estacoes[id];
+    return { linha, id, d: distancia(estado.pos.lat, estado.pos.lon, e.lat, e.lon) };
+  })).sort((a, b) => a.d - b.d);
+  // Até 3 estações: a mais perto, a de outra linha até 3 km e a seguinte (primeiro
+  // de uma linha que ainda não apareceu). Como os cartões da viagem, uma fica aberta
+  // (no começo, a mais perto) e as outras compactas; tocar numa compacta abre ela.
+  const perto = todas.length ? [todas[0]] : [];
+  let resto = todas.slice(1).filter((x) => x.d <= PERTO_METROS && !(x.id === todas[0].id && x.linha.id === todas[0].linha.id));
+  while (perto.length < 3 && resto.length) {
+    const linhas = new Set(perto.map((x) => x.linha.id));
+    const prox = resto.find((x) => !linhas.has(x.linha.id)) ?? resto[0];
+    perto.push(prox);
+    resto = resto.filter((x) => x !== prox && !(x.id === prox.id && x.linha.id === prox.linha.id));
+  }
+  return perto;
+}
+
+/** "linha|estação" que a pessoa escolheu para a tela inicial, sem dar a localização; "" se nenhuma. */
+function lerMinhaEstacao() {
+  try { return localStorage.getItem("minha-estacao") || ""; } catch { return ""; }
+}
+
+/**
+ * O Bicicletar mais perto da pessoa (ou, sem a localização, da estação escolhida), debaixo
+ * das estações; só "Não uso o Bicicletar" esconde.
+ */
+function cartaoBicicletar(estacao) {
   if (lerSobreVoce().bicicletar === false) return "";
+  const de = estado.pos || estado.dados.grade.estacoes[estacao.id];
   const b = (estado.dados.bike || [])
-    .map((x) => ({ ...x, d: distancia(estado.pos.lat, estado.pos.lon, x.lat, x.lon) }))
+    .map((x) => ({ ...x, d: distancia(de.lat, de.lon, x.lat, x.lon) }))
     .reduce((a, x) => (!a || x.d < a.d ? x : a), null);
-  if (!b || b.d > BICICLETAR_METROS) return "";
-  return `<div class="cartao" id="bicicletar" style="cursor:pointer"><p class="dica" style="margin-top:0">Bicicletar mais próximo de você</p>
+  if (!b || b.d > (estado.pos ? BICICLETAR_METROS : BICICLETAR_ESTACAO_METROS)) return "";
+  return `<div class="cartao" id="bicicletar" style="cursor:pointer"><p class="dica" style="margin-top:0">Bicicletar mais próximo ${estado.pos ? "de você" : "da estação"}</p>
     <strong>🚲 ${esc(b.nome)}</strong> <span class="linha-nome">nº ${esc(b.numero)}</span><br>
     <span class="distancia">${metros(b.d)} em linha reta</span>
     <div><button type="button" class="faixa-outro link-outro" aria-haspopup="dialog">O que é ›</button></div></div>`;
@@ -1205,8 +1262,41 @@ function telaLugar(chave, de) {
     <div class="chips">${atual ? `<button class="chip" id="l-nenhuma">Nenhuma</button>` : ""}
       <a class="chip" href="#/lugar/${outro.chave}">${outro.emoji} Trocar ${outro.nome}</a>
       <a class="chip" href="${depois}">Voltar</a></div>
-    <label class="campo"><input id="l-busca" type="search" autocomplete="off" placeholder="Digite o nome da estação" style="width:100%"></label>
+    ${CAMPO_ESTACAO}`;
+  ligarEscolhaEstacao(atual, (valor) => {
+    salvarLugar(lugar.chave, valor);
+    location.replace(depois);
+  });
+  document.getElementById("l-nenhuma")?.addEventListener("click", () => {
+    salvarLugar(lugar.chave, null);
+    location.replace(depois);
+  });
+}
+
+/**
+ * "Escolher minha estação": a da tela inicial, para quem não quer dar a localização. Da
+ * primeira visita ([primeira]), volta para o guia, na tela seguinte.
+ */
+function telaMinhaEstacao(primeira) {
+  const voltar = primeira ? "#/conheca/inicio/1" : "#/";
+  tela.innerHTML = `<h2 style="font-size:1.4rem">★ Qual é a sua estação?</h2>
+    <p class="dica">Os horários dela aparecem na tela inicial. Fica só neste navegador.</p>
+    <div class="chips"><a class="chip" href="${voltar}">Voltar</a></div>
+    ${CAMPO_ESTACAO}`;
+  ligarEscolhaEstacao(lerMinhaEstacao(), (valor) => {
+    // Também é de onde a pessoa sai em "Para onde você vai?".
+    try { localStorage.setItem("minha-estacao", valor); localStorage.setItem("origem", valor); } catch { /* segue */ }
+    estado.erroLocal = null;
+    location.replace(primeira ? "#/conheca/inicio/2" : "#/");
+  });
+}
+
+const CAMPO_ESTACAO = `<label class="campo"><input id="l-busca" type="search" autocomplete="off" placeholder="Digite o nome da estação" style="width:100%"></label>
     <div id="l-lista"></div>`;
+
+/** A busca e a lista de CAMPO_ESTACAO: marca a [atual] e chama [aoEscolher] com "linha|estação". */
+function ligarEscolhaEstacao(atual, aoEscolher) {
+  const { grade } = estado.dados;
   const lista = document.getElementById("l-lista");
   const mostrar = (busca) => {
     const agulha = semAcento(busca.trim());
@@ -1216,17 +1306,10 @@ function telaLugar(chave, de) {
         ${ests.map((id) => `<button class="destino" data-v="${l.id}|${id}"><span>${esc(semSufixo(grade.nome(id)))}</span>
           ${atual === `${l.id}|${id}` ? "<small>escolhida</small>" : ""}</button>`).join("")}` : "";
     }).join("") || `<p class="vazio">Nenhuma estação com esse nome.</p>`;
-    lista.querySelectorAll("button[data-v]").forEach((b) => b.addEventListener("click", () => {
-      salvarLugar(lugar.chave, b.dataset.v);
-      location.replace(depois);
-    }));
+    lista.querySelectorAll("button[data-v]").forEach((b) => b.addEventListener("click", () => aoEscolher(b.dataset.v)));
   };
   const busca = document.getElementById("l-busca");
   busca.addEventListener("input", () => mostrar(busca.value));
-  document.getElementById("l-nenhuma")?.addEventListener("click", () => {
-    salvarLugar(lugar.chave, null);
-    location.replace(depois);
-  });
   mostrar("");
 }
 
@@ -2409,16 +2492,16 @@ const RECURSOS_LITE = [
 ];
 
 /**
- * A primeira visita, como a primeira abertura do app: o que a lite faz, por que a
- * localização (o pedido do navegador vem no "Permitir") e a Nina (só onde ela atende).
+ * A primeira visita, como a primeira abertura do app: o que a lite faz, como achar a estação
+ * (pelo GPS, com o pedido do navegador, ou escolhida na lista) e a Nina (só onde ela atende).
  * Os recursos todos ficam no Conheça o app do Mais.
  */
 function primeiraVisita() {
   return [
     { img: "../img/tela-1.jpg", titulo: "Horários do metrô e do VLT",
       texto: "Veja quando passa o próximo na estação mais perto de você. Depois da primeira visita, os horários funcionam até sem internet." },
-    { ic: "📍", titulo: "Por que a localização?", localizar: true,
-      texto: "Com ela, a lite abre direto na estação mais perto de você. Sem ela, é só escolher a estação na lista." },
+    { ic: "📍", titulo: "Como achar a sua estação?", localizar: true,
+      texto: "Com o GPS, a lite mostra sempre a estação mais perto de você, mesmo quando você muda de lugar. Se preferir, escolha a sua na lista. Dá para mudar depois, na tela inicial." },
     ...(linkNina() ? [{ ic: ROSTO_NINA.replace("<svg ", '<svg width="96" height="96" '), titulo: "Nina",
       texto: "O ícone da Nina, no rodapé, abre o WhatsApp para avisar quando alguém passar dos limites no metrô ou no VLT." }] : []),
   ];
@@ -2463,11 +2546,11 @@ function telaConheca(inicio, primeira = false) {
       exp.href = "#/";
       exp.textContent = "Pular";
       prox.textContent = "Personalizar";
-    } else if (r.localizar && !estado.pos) {
+    } else if (r.localizar && !estado.pos && !lerMinhaEstacao()) {
       exp.style.visibility = "visible";
-      exp.href = `#/conheca/inicio/${k + 1}`;
-      exp.textContent = "Agora não";
-      prox.textContent = "Permitir";
+      exp.href = "#/minha-estacao/inicio";
+      exp.textContent = "Escolher na lista";
+      prox.textContent = "Usar o GPS";
     } else {
       // Na primeira visita, nada que saia da apresentação (só o convite para o app Android).
       const ir = primeira && r.ir?.startsWith("#") ? null : r.ir;
@@ -2481,7 +2564,7 @@ function telaConheca(inicio, primeira = false) {
   };
   trilho.addEventListener("scroll", () => mostrar(Math.round(trilho.scrollLeft / trilho.clientWidth)), { passive: true });
   prox.addEventListener("click", () => {
-    if (itens[i].localizar && !estado.pos) {
+    if (itens[i].localizar && !estado.pos && !lerMinhaEstacao()) {
       // localizar() redesenha a tela: ela volta já na seguinte, pelo endereço.
       history.replaceState(null, "", `#/conheca/inicio/${i + 1}`);
       localizar();
@@ -2588,6 +2671,7 @@ function render() {
   else if (partes[0] === "acesso") telaAcesso(partes[1], partes[2]);
   else if (partes[0] === "viagem") telaViagem(partes[1], partes[2]);
   else if (partes[0] === "lugar") telaLugar(partes[1], partes[2]);
+  else if (partes[0] === "minha-estacao") telaMinhaEstacao(partes[1] === "inicio");
   else if (partes[0] === "ida-volta") telaIdaVolta();
   else if (partes[0] === "personalizar") telaPersonalizar();
   else if (partes[0] === "noticias") telaNoticias();

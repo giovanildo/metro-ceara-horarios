@@ -302,6 +302,24 @@ export function avisosDaLinha(regras, nomeLinha) {
   return (Array.isArray(lista) ? lista : []).filter((a) => a && typeof a.texto === "string" && a.texto.trim());
 }
 
+/**
+ * O aviso do Metrofor em uma linha, para quem ele não afeta ("sem VLT em Sobral e no Cariri"),
+ * ou null: mostra inteiro. Igual ao app (ShortNotice.kt): só quando param as linhas de Sobral
+ * e/ou do Cariri e o resto segue a grade comum. [minhas]: as linhas da pessoa (vazio = não se
+ * sabe onde ela está; null = sempre inteiro).
+ */
+export function avisoCurto(regras, dias, minhas) {
+  if (!minhas) return null;
+  const nome = (l) => l.trim().toLowerCase();
+  const ops = dias.map((d) => regras?.operacoes?.[d]).filter(Boolean);
+  const paradas = [...new Set(ops.map((o) => [...new Set((o.paradas || []).map(nome))].sort().join("|")))];
+  if (paradas.length !== 1 || !paradas[0]) return null;
+  if (ops.some((o) => o.normal || !o.grade_comum || Object.keys(o.horarios || {}).some((k) => !k.startsWith("_")))) return null;
+  if (minhas.some((l) => paradas[0].split("|").includes(nome(l)))) return null;
+  const sobral = "vlt sobral - linha norte|vlt sobral - linha sul";
+  return { [`vlt cariri|${sobral}`]: "sem VLT em Sobral e no Cariri", [sobral]: "sem VLT em Sobral", "vlt cariri": "sem VLT no Cariri" }[paradas[0]] ?? null;
+}
+
 /** "R$ 3,60 (meia R$ 1,80) · dinheiro ou Pix", ou null. */
 export function passagemDaLinha(regras, nomeLinha) {
   const [, texto] = Object.entries(regras?.passagem || {})
