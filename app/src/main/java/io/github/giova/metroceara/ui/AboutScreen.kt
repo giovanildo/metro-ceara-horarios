@@ -79,6 +79,9 @@ private const val REPO_URL = "https://github.com/giovanildo/metro-ceara-horarios
 /** A política de privacidade: a Play Store exige o link também dentro do app. */
 private const val PRIVACY_URL = "https://metrocearahorarios.com.br/privacidade.html"
 
+/** O site do Metrofor, onde estão os horários oficiais (pedido do dono em 21/12/2026). */
+private const val METROFOR_URL = "https://www.ce.gov.br/metrofor/"
+
 /**
  * O link para divulgar: a versão lite (no navegador), porta de entrada que
  * abre na hora, sem os avisos de instalação; de lá a pessoa chega ao app.
@@ -139,6 +142,11 @@ fun AboutScreen(onBack: () -> Unit, onOpenSources: () -> Unit = {}, onOpenSite: 
                 )
             }
 
+            // Quem fez e por quê: mais uma opção ao lado do Metrofor, não no lugar dele.
+            Text(stringResource(R.string.about_passenger), style = MaterialTheme.typography.bodyLarge)
+            OutlinedButton(onClick = { open(context, METROFOR_URL) }) {
+                Text(stringResource(R.string.about_metrofor_site))
+            }
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                 modifier = Modifier.fillMaxWidth(),

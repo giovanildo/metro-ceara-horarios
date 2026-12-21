@@ -410,6 +410,8 @@
     <string name="trip_station_presumed">Provavelmente %1$s</string>
     <string name="about_title">Sobre</string>
     <string name="about_version">Versão %1$s</string>
+    <string name="about_passenger">Feito por um passageiro. Os horários oficiais estão no site do Metrofor; este app é mais uma opção.</string>
+    <string name="about_metrofor_site">Abrir o site do Metrofor</string>
     <string name="about_unofficial">Este app NÃO é oficial e não tem ligação com o Metrofor nem com o Governo do Ceará. Os horários são os publicados pelo Metrofor e podem não refletir atrasos ou mudanças de última hora. Em caso de dúvida, confira os canais oficiais.</string>
     <string name="about_sources_title">De onde vêm os dados</string>
     <string name="about_sources">• Horários e estações: GTFS público do Metrofor (info.metrofor.ce.gov.br), atualizado várias vezes por dia.\n• Endereços e passagens: páginas das linhas no site do Metrofor. Posição de algumas estações de Sobral e do Cariri, que o GTFS põe no lugar errado: © colaboradores do OpenStreetMap.\n• Lugares da busca e de \"Perto desta estação\" (hospitais, universidades, terminais…), com a caminhada pelas ruas: © colaboradores do OpenStreetMap, conferidos com os pontos de referência das estações no site do Metrofor.\n• Estações do Bicicletar: dados abertos da Prefeitura de Fortaleza (AMC).\n• Regras de bicicleta no metrô e VLT: regulamento "Bike é bem-vinda no metrô" do Metrofor.</string>
@@ -881,7 +883,7 @@
     <string name="tour_special_sunday">Domingo: metrô e VLT não circulam.</string>
     <!-- Primeira abertura depois de instalar: 4 telas (o que faz, localização, Nina, do seu jeito). -->
     <string name="first_welcome_title">Horários do metrô e do VLT</string>
-    <string name="first_welcome_text">Veja quando passa o próximo na estação mais perto de você. Os horários ficam no celular e funcionam até sem internet.</string>
+    <string name="first_welcome_text">Veja quando passa o próximo na estação mais perto de você. Os horários ficam no celular e funcionam até sem internet.\n\nFeito por um passageiro. Os horários oficiais estão no site do Metrofor; este app é mais uma opção.</string>
     <string name="first_location_title">Como achar a sua estação?</string>
     <string name="first_location_text">Com o GPS, o app mostra sempre a estação mais perto de você, mesmo quando você muda de lugar. Se preferir, escolha a sua na lista. Dá para mudar depois, na tela inicial.</string>
     <string name="first_location_station">São Benedito · Linha Sul</string>
