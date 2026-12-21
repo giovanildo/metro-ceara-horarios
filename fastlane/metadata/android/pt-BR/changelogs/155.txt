@@ -1,0 +1,1 @@
+• Quando o Metrofor não libera os horários de hoje, o app avisa isso, em vez de pedir para você se conectar à internet.
