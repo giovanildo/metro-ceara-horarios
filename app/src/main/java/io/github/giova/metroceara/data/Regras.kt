@@ -183,6 +183,12 @@ class Regras(
      * `tools/wifi_aprendidas.py` acrescenta); ver [StationWifi].
      */
     val wifiStations: Map<String, String> = emptyMap(),
+    /**
+     * De onde baixar a grade ("download_grade" › "enderecos"), na ordem: só https no
+     * domínio do governo do Ceará ([validFeedUrl]). Vazio = o endereço do código
+     * ([ScheduleStore.FEED_URL]). Mudar aqui vale para todos sem versão nova (21/12/2026).
+     */
+    val feedUrls: List<String> = emptyList(),
 ) {
     /**
      * As notícias de [oldest] até [today] ("AAAA-MM-DD"), da mais nova para a mais
@@ -265,6 +271,19 @@ class Regras(
             check(temp.renameTo(target)) { "não foi possível guardar $FILE" }
             current = rules
         }
+
+        /**
+         * Endereço aceito para baixar a grade: https, sem usuário e senha, num domínio do
+         * governo do Ceará (ce.gov.br). Um erro no regras.json não manda o app baixar de
+         * qualquer lugar.
+         */
+        fun validFeedUrl(text: String): Boolean = runCatching {
+            val uri = java.net.URI(text.trim())
+            val host = uri.host?.lowercase() ?: return false
+            uri.scheme == "https" && uri.userInfo == null && (host == "ce.gov.br" || host.endsWith(".ce.gov.br"))
+        }.getOrDefault(false)
+
+        fun validFeedUrls(list: List<String>): List<String> = list.map { it.trim() }.filter(::validFeedUrl).distinct()
 
         fun parse(json: String): Regras {
             val root = JSONObject(json)
@@ -426,6 +445,9 @@ class Regras(
                 nameStories = root.optJSONObject("nomes")?.let(::nameStories).orEmpty(),
                 news = root.optJSONArray("noticias")?.let { a ->
                     runCatching { news(a) }.onFailure { DevLog.log("noticias_erro", "erro" to it.toString()) }.getOrNull()
+                }.orEmpty(),
+                feedUrls = root.optJSONObject("download_grade")?.optJSONArray("enderecos")?.let { a ->
+                    validFeedUrls((0 until a.length()).map { a.optString(it) })
                 }.orEmpty(),
             )
         }

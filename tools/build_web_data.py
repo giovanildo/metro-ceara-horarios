@@ -147,7 +147,8 @@ def baixar_feed(source):
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
-    req = urllib.request.Request(gtfs.FEED_URL, headers={"User-Agent": "metro-ceara-horarios/1.0"})
+    # Os enderecos vem do regras.json ("download_grade"); com mais de um, as tentativas alternam.
+    urls = gtfs.feed_urls()
     # O site do Metrofor as vezes nao responde (dois "timed out" em 02/11) e
     # volta minutos depois: tenta de novo antes de perder a rodada. Poucas vezes: na
     # tarefa do GitHub, ou a maquina conecta logo ou quase nunca conecta (18/12: de
@@ -155,7 +156,9 @@ def baixar_feed(source):
     # repetir em outra maquina (dados-web.yml). Quando responde, leva uns 2 s.
     esperas = [10, 30]
     for tentativa in range(len(esperas) + 1):
-        print(f"baixando {gtfs.FEED_URL} (tentativa {tentativa + 1})", flush=True)
+        url = urls[tentativa % len(urls)]
+        req = urllib.request.Request(url, headers={"User-Agent": "metro-ceara-horarios/1.0"})
+        print(f"baixando {url} (tentativa {tentativa + 1})", flush=True)
         try:
             with urllib.request.urlopen(req, context=ctx, timeout=20) as resp:
                 return resp.read()

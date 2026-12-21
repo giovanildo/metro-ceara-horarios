@@ -70,8 +70,14 @@ object ScheduleStore {
     /** O espelho dos dados no GitHub (ramo `dados`): aqui, só o regras.json. */
     const val MIRROR = "https://raw.githubusercontent.com/giovanildo/metro-ceara-horarios/dados/"
 
-    /** O GTFS do Metrofor: gerado a cada pedido, com a grade do dia. */
+    /** O GTFS do Metrofor: gerado a cada pedido, com a grade do dia. Padrão, se o regras.json não disser outro. */
     const val FEED_URL = "https://info.metrofor.ce.gov.br/gtfs_file"
+
+    /** Onde baixar a grade: os endereços do regras.json ("download_grade") ou, sem eles, [FEED_URL]. */
+    fun feedUrls(): List<String> = Regras.current.feedUrls.ifEmpty { listOf(FEED_URL) }
+
+    /** O endereço da tentativa [attempt] (1, 2, 3…): com mais de um, alterna entre eles. */
+    fun feedUrlFor(urls: List<String>, attempt: Int): String = urls[(attempt - 1) % urls.size]
 
     /**
      * Antes disto (minutos depois da meia-noite) o Metrofor pode ainda servir a
@@ -185,7 +191,7 @@ object ScheduleStore {
         val type = todayType()
         check(!beforeFeedTime()) { "antes de 00:40 o Metrofor pode servir a grade de ontem" }
         try {
-            val zip = try {
+            val (zip, url) = try {
                 fetchMetrofor(context)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -203,7 +209,7 @@ object ScheduleStore {
                 throw e
             }
             metroforRefused = false
-            val target = install(context, type, zip, bikeSource, FEED_URL, System.currentTimeMillis(), mirror = false, metroforOkAt = 0L)
+            val target = install(context, type, zip, bikeSource, url, System.currentTimeMillis(), mirror = false, metroforOkAt = 0L)
             if (DevLog.isEnabled) {
                 DevLog.log("sync_ok", "source" to "metrofor", "day_type" to type.name, "date" to today(), "bytes" to zip.size, "lines" to summary(target))
             }
@@ -212,12 +218,14 @@ object ScheduleStore {
         }
     }
 
-    private suspend fun fetchMetrofor(context: Context): ByteArray {
+    private suspend fun fetchMetrofor(context: Context): Pair<ByteArray, String> {
+        val urls = feedUrls()
         var attempt = 1
         while (true) {
             syncStep.value = attempt
+            val url = feedUrlFor(urls, attempt)
             try {
-                return fetch(FEED_URL, connectTimeout = 8_000, readTimeout = 15_000)
+                return fetch(url, connectTimeout = 8_000, readTimeout = 15_000) to url
             } catch (e: Exception) {
                 if (e is CancellationException || attempt > METROFOR_WAITS_MS.size || !hasInternet(context)) throw e
                 DevLog.log("sync_retry", "attempt" to attempt, "reason" to (e.message ?: e.javaClass.simpleName))

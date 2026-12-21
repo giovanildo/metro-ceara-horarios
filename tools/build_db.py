@@ -21,7 +21,32 @@ import zipfile
 from collections import defaultdict
 from datetime import datetime, timezone
 
-FEED_URL = "https://info.metrofor.ce.gov.br/gtfs_file"
+FEED_URL = "https://info.metrofor.ce.gov.br/gtfs_file"  # padrao: o regras.json pode trocar
+
+
+def endereco_valido(url):
+    """https, sem usuario, num dominio do governo do Ceara (ce.gov.br). Igual ao app."""
+    from urllib.parse import urlsplit
+    try:
+        u = urlsplit(url.strip())
+    except (AttributeError, ValueError):
+        return False
+    host = (u.hostname or "").lower()
+    return u.scheme == "https" and not u.username and (host == "ce.gov.br" or host.endswith(".ce.gov.br"))
+
+
+def feed_urls(regras=None):
+    """Os enderecos da grade em regras.json ("download_grade" > "enderecos"), validos e na
+    ordem; sem nenhum, FEED_URL. O app le o mesmo bloco do regras.json publicado."""
+    if regras is None:
+        try:
+            with open(RULES, encoding="utf-8") as fh:
+                regras = json.load(fh)
+        except (OSError, ValueError):
+            regras = {}
+    lista = (regras.get("download_grade") or {}).get("enderecos") or []
+    validos = list(dict.fromkeys(u.strip() for u in lista if isinstance(u, str) and endereco_valido(u)))
+    return validos or [FEED_URL]
 # Estacoes do Bicicletar, publicadas pela AMC no portal de dados abertos da
 # prefeitura. Sao apenas as posicoes: nao existe fonte publica de quantas
 # bicicletas estao disponiveis agora.
@@ -122,12 +147,13 @@ def load_feed(source):
     if source:
         print(f"lendo {source}")
         return zipfile.ZipFile(source)
-    print(f"baixando {FEED_URL}")
+    url = feed_urls()[0]
+    print(f"baixando {url}")
     # O certificado de *.metrofor.ce.gov.br costuma estar expirado.
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
-    req = urllib.request.Request(FEED_URL, headers={"User-Agent": "metro-ceara-horarios/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "metro-ceara-horarios/1.0"})
     with urllib.request.urlopen(req, context=ctx, timeout=60) as resp:
         return zipfile.ZipFile(io.BytesIO(resp.read()))
 
@@ -271,7 +297,7 @@ def main():
         ("feed_version", info.get("feed_version", "")),
         ("feed_start_date", info.get("feed_start_date", "")),
         ("feed_end_date", info.get("feed_end_date", "")),
-        ("source_url", FEED_URL),
+        ("source_url", feed_urls()[0]),
         ("generated_at", generated_at),
         ("same_schedule_every_day", "1" if same_every_day else "0"),
         ("bike_station_count", str(len(bikes))),

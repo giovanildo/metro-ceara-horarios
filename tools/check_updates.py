@@ -26,7 +26,11 @@ from datetime import datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE = os.path.join(ROOT, "tools", "data-state.json")
 
-GTFS_URL = "https://info.metrofor.ce.gov.br/gtfs_file"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_db  # noqa: E402
+
+# O mesmo endereco do app e da tarefa: regras.json ("download_grade") ou o padrao.
+GTFS_URL = build_db.feed_urls()[0]
 BIKE_URL = (
     "https://dados.fortaleza.ce.gov.br/dataset/1294172b-36f8-4c6d-a356-029e460830e5"
     "/resource/c6bef3ce-6846-431f-9e26-07e01f064413/download/"
