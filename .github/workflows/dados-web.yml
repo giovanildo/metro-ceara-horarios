@@ -133,7 +133,7 @@ jobs:
     if: needs.dados.outputs.ok != 'true'
     runs-on: ubuntu-latest
     outputs:
-      ok: ${{ steps.gerar.outcome == 'success' }}
+      ok: ${{ steps.grade.outcome == 'success' }}
     steps: *passos
 
   dados-3:
