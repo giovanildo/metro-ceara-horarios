@@ -2315,7 +2315,9 @@ function telaSobre() {
   const { indice } = estado.dados;
   tela.innerHTML = `<div class="sobre">
     <h2 style="font-size:1.4rem">Sobre</h2>
-    <div class="aviso"><strong>App não oficial.</strong> Feito por um passageiro, sem ligação com o Metrofor nem com o
+    <p>Feito por um passageiro. Os horários oficiais estão no
+      <a href="https://www.ce.gov.br/metrofor/" target="_blank" rel="noopener">site do Metrofor</a>; este app é mais uma opção.</p>
+    <div class="aviso"><strong>App não oficial.</strong> Sem ligação com o Metrofor nem com o
       Governo do Ceará. Os horários são os que o próprio Metrofor publica.</div>
 
     <h2>Versão lite e app completo</h2>
@@ -2499,7 +2501,8 @@ const RECURSOS_LITE = [
 function primeiraVisita() {
   return [
     { img: "../img/tela-1.jpg", titulo: "Horários do metrô e do VLT",
-      texto: "Veja quando passa o próximo na estação mais perto de você. Depois da primeira visita, os horários funcionam até sem internet." },
+      texto: "Veja quando passa o próximo na estação mais perto de você. Depois da primeira visita, os horários funcionam até sem internet.",
+      nota: "Feito por um passageiro. Os horários oficiais estão no site do Metrofor; este app é mais uma opção." },
     { ic: "📍", titulo: "Como achar a sua estação?", localizar: true,
       texto: "Com o GPS, a lite mostra sempre a estação mais perto de você, mesmo quando você muda de lugar. Se preferir, escolha a sua na lista. Dá para mudar depois, na tela inicial." },
     ...(linkNina() ? [{ ic: ROSTO_NINA.replace("<svg ", '<svg width="96" height="96" '), titulo: "Nina",
@@ -2525,7 +2528,7 @@ function telaConheca(inicio, primeira = false) {
     <div class="conheca-trilho" tabindex="0" aria-label="Recursos do app, um por vez">
       ${itens.map((r, i) => r.final ? final : `<section class="conheca-item" aria-label="${i + 1} de ${n}">
         <div class="conheca-cel">${r.img ? `<img src="${r.img}" alt="" loading="lazy">` : `<span aria-hidden="true">${r.ic}</span>`}</div>
-        <h3>${esc(r.titulo)}</h3><p>${esc(r.texto)}</p></section>`).join("")}
+        <h3>${esc(r.titulo)}</h3><p>${esc(r.texto)}</p>${r.nota ? `<p class="dica">${esc(r.nota)}</p>` : ""}</section>`).join("")}
     </div>
     <div class="conheca-bolinhas" aria-hidden="true">${itens.map(() => "<i></i>").join("")}</div>
     <div class="conheca-acoes"><a class="conheca-exp"></a><button type="button" class="botao">Próximo</button></div>
