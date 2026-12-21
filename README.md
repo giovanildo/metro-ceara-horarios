@@ -1665,6 +1665,16 @@ cópia das 11:25. O Metrofor não liberou agora…" ou, quando a tarefa sabe,
 "…não libera os horários desde 21/12 às 09:00" (`saude.grade` no `indice.json`, gravado
 só quando a tarefa baixa do Metrofor; cópia feita à mão não conta).
 
+**Endereço da grade configurável** (21/12/2026, lido pelo app a partir da 1.156): o
+bloco `download_grade` › `enderecos` do `regras.json` diz de onde baixar a grade, na
+ordem; com mais de um, as três tentativas alternam entre eles. Só vale `https` num
+domínio do governo do Ceará (`ce.gov.br` e subdomínios), sem usuário na URL; o resto é
+ignorado e, sem nenhum válido, vale o endereço do código (`FEED_URL`). O app
+(`Regras.feedUrls`, `ScheduleStore.feedUrls`), a tarefa do GitHub e o verificador
+semanal (`build_db.feed_urls`) leem o mesmo bloco. Mudar o endereço é editar o
+`regras.json` da `main`: a rodada seguinte da tarefa publica, e o app pega na próxima
+abertura, sem versão nova. Testado no emulador trocando o arquivo guardado pelo app.
+
 **Cópia feita à mão** (21/12/2026, com o Metrofor recusando robôs e o navegador
 conseguindo): baixe o arquivo pelo navegador em `info.metrofor.ce.gov.br/gtfs_file` e
 publique no ramo `dados` com `python3 tools/build_web_data.py <pasta com o ramo dados>
