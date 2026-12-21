@@ -263,7 +263,7 @@ def conferir_paginas(out, regras, agora):
 
 
 # Ate aqui (minutos depois da meia-noite) o Metrofor pode ainda servir a grade de
-# ontem, e o feed nao diz de que dia e. O cron-job.org dispara a cada 15 min, tambem
+# ontem, e o feed nao diz de que dia e. O cron-job.org dispara de hora em hora, tambem
 # nessa faixa: a rodada atualiza o resto e deixa a grade quieta. O app faz o mesmo.
 GRADE_DEPOIS_DE = 40
 
@@ -359,6 +359,11 @@ def atualizar_grade(out, source, indice, normais, agora, tipo, especial, comum=F
               + (" (operacao especial: a previsao segue com a grade comum)" if especial else ""))
 
 
+# Saida quando so a grade falhou: o resto (avisos de operacao especial, noticias,
+# Bicicletar) foi gerado e pode ser publicado; a tarefa tenta a grade em outra maquina.
+SO_A_GRADE_FALHOU = 75
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
@@ -387,11 +392,19 @@ def main():
         if t not in normais and not dia_especial(regras, info["data"]):
             normais[t] = info
 
+    grade_falhou = False
     if cedo_demais(agora) and not source:
         print("antes das 00:40 o Metrofor pode servir a grade de ontem: grade mantida")
     else:
-        atualizar_grade(out, source, indice, normais, agora, tipo, especial, grade_comum(regras, hoje))
-        indice["atualizado"] = agora.isoformat(timespec="seconds")
+        # 21/12: o Metrofor ficou horas respondendo 403, e a rodada morria aqui sem
+        # publicar o aviso de Natal que saiu nas noticias. Agora a grade guardada fica
+        # e o resto segue.
+        try:
+            atualizar_grade(out, source, indice, normais, agora, tipo, especial, grade_comum(regras, hoje))
+            indice["atualizado"] = agora.isoformat(timespec="seconds")
+        except Exception as e:  # noqa: BLE001
+            print(f"grade do Metrofor: {e}; mantida a anterior, o resto segue", flush=True)
+            grade_falhou = True
 
     bikes = gtfs.load_bike_stations()
     if bikes:
@@ -419,6 +432,8 @@ def main():
     regras["noticias"] = noticias
     escrever(os.path.join(out, "regras.json"), regras)
     escrever(indice_path, indice)
+    if grade_falhou:
+        sys.exit(SO_A_GRADE_FALHOU)
 
 
 if __name__ == "__main__":

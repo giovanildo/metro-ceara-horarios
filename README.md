@@ -1667,7 +1667,7 @@ em vermelho**, com o texto inteiro, a linha aparece sempre que importa: a grade
 do APK, ou dia com operação especial anunciada sem a grade do dia ("Hoje tem
 operação especial e os horários do dia ainda não chegaram. Veja a notícia do
 Metrofor. Última atualização com o Metrofor: 27/11 às 22:10."). A lite tem
-um aviso próprio, porque lê o espelho, renovado a cada 15 min: com a cópia de
+um aviso próprio, porque lê o espelho, renovado de hora em hora (e pela reserva do GitHub): com a cópia de
 hoje feita há **mais de 35 min** (umas duas rodadas falharam, ou o celular está
 sem internet), ela mostra no topo "Horários conferidos às 07:34. O Metrofor pode
 ter mudado depois." (`docs/horarios/copia.js`). Cópia de outro dia fica de fora.
@@ -1684,10 +1684,13 @@ dizendo a data, o tamanho e a hora de cada um. Ela roda de madrugada (00:47,
 dia logo depois da meia-noite e o GitHub chega a atrasar ~5 h), às 10:00, 15:00
 e 20:00 e, desde 04/11, a cada 30 min das 05:17 às 23:47, para a lite
 acompanhar as mudanças do dia. Um agendador externo
-(cron-job.org) dispara a tarefa pela API do GitHub, sem atraso, **a cada 15 min
-desde 18/12/2026** (antes, de hora em hora). Entre 00:00 e 00:40 a rodada atualiza
+(cron-job.org) dispara a tarefa pela API do GitHub, sem atraso: a cada 15 min de
+18/12 a 21/12/2026 e, **desde 21/12, de hora em hora** (decisão do dono do projeto). Entre 00:00 e 00:40 a rodada atualiza
 as regras e as notícias, mas não mexe na grade (`cedo_demais`); o agendamento
-do GitHub fica como reserva. O download do feed tenta três vezes (espera 10 s e
+do GitHub fica como reserva. Se só a grade falhar (21/12: o Metrofor respondeu 403
+por horas), a rodada mantém a grade anterior e publica mesmo assim os avisos de
+operação especial e as notícias; o passo "Grade do Metrofor" falha para a próxima
+máquina tentar a grade. O download do feed tenta três vezes (espera 10 s e
 depois 30 s), porque o site do Metrofor às vezes não responde. Se nenhuma der
 certo, a rodada se repete em outra máquina do GitHub, até três no total: desde
 10/12 algumas máquinas não conseguem conexão com o Metrofor, e insistir na mesma
@@ -1902,9 +1905,9 @@ só no que precisa de gente:
 | Conferência vencendo | fonte do `regras.json` que vence neste mês ou no próximo |
 | Link da loja | link da descrição da loja (`fastlane/metadata/android/`) que o revisor da Play acharia quebrado: erro de certificado, fora do ar, 404, baixa arquivo em vez de abrir página, colado em pontuação, ou descrição sem link de fonte ([`tools/links_da_loja.py`](tools/links_da_loja.py)) |
 
-A parte das notícias também roda na rodada de dados, a cada 15 minutos
+A parte das notícias também roda na rodada de dados, de hora em hora
 (`vigia.py --so-noticias --issues`, sem fechar nada e sem derrubar a rodada se
-falhar): a notícia nova chega por e-mail em uns 15 minutos. Foi pedida em 14/11/2026,
+falhar, nem quando só a grade do Metrofor falha): a notícia nova chega por e-mail em até uma hora. Foi pedida em 14/11/2026,
 quando a notícia de 12/11 ("Segundo domingo de Enem terá metrô e VLT
 gratuitamente") passou sem o leitor entender e ninguém viu.
 
@@ -2486,7 +2489,7 @@ páginas —, então os horários chegam prontos:
   vai o zip original (`gtfs-<tipo>.zip`), que as versões até a 1.75 do app
   Android baixam (desde a 1.76 o app baixa do Metrofor).
 - A tarefa [`dados-web.yml`](.github/workflows/dados-web.yml) roda o script
-  de madrugada, às 10:00, 15:00 e 20:00 e a cada 30 min das 05:17 às 23:47 de Fortaleza (reserva), e a cada 15 min pelo cron-job.org (ou à mão, em Actions → "Dados da versão
+  de madrugada, às 10:00, 15:00 e 20:00 e a cada 30 min das 05:17 às 23:47 de Fortaleza (reserva), e de hora em hora pelo cron-job.org (ou à mão, em Actions → "Dados da versão
   web" → Run workflow) e publica o resultado no ramo **`dados`**, fora da
   `main`, para não encher o histórico do app. A web lê de
   `raw.githubusercontent.com/giovanildo/metro-ceara-horarios/dados/…`.

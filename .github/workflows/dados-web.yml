@@ -21,7 +21,7 @@ on:
     # 12h27), e a lite só a vê por aqui: de 05:17 a 23:47, a cada 30 min. Só
     # publica se mudou. O disparo principal é o do cron-job.org (o GitHub atrasa
     # e pula agendamentos); estes são a reserva. Nenhum entre 00:00 e 00:40.
-    # Desde 18/12 o cron-job.org dispara a cada 15 min, o dia todo: antes das 00:40
+    # O cron-job.org dispara de hora em hora (15 min de 18 a 21/12), o dia todo: antes das 00:40
     # o build_web_data.py não mexe na grade. Cada mudança de horário fica anotada
     # em mudancas.jsonl (tools/mudancas.py).
     - cron: "17,47 8-23 * * *"
@@ -49,6 +49,9 @@ concurrency:
   group: dados-web
   cancel-in-progress: false
 
+# Se só a grade falhar (o Metrofor fora do ar ou respondendo 403, como em 21/12), o
+# build_web_data.py sai com 75: os avisos e as notícias são publicados mesmo assim, e
+# o passo "Grade do Metrofor" falha para a próxima máquina tentar a grade.
 # Até três máquinas: algumas do GitHub não conseguem conexão com o Metrofor (desde
 # 10/12), e tentar de novo na mesma quase nunca resolve. Cada job é uma máquina
 # nova e só roda se a anterior não gerou os horários. Só a última pode falhar: o
@@ -57,7 +60,7 @@ jobs:
   dados:
     runs-on: ubuntu-latest
     outputs:
-      ok: ${{ steps.gerar.outcome == 'success' }}
+      ok: ${{ steps.grade.outcome == 'success' }}
     steps: &passos
       - uses: actions/checkout@v4
 
@@ -81,7 +84,10 @@ jobs:
           SIMULAR_FALHA: ${{ inputs.simular_falha && github.job == 'dados' }}
         run: |
           if [ "$SIMULAR_FALHA" = true ]; then echo "Falha simulada."; exit 1; fi
-          python3 tools/build_web_data.py out
+          codigo=0
+          python3 tools/build_web_data.py out || codigo=$?
+          if [ "$codigo" = 75 ]; then echo "grade=falhou" >> "$GITHUB_OUTPUT"; exit 0; fi
+          exit "$codigo"
 
       - name: Publicar se mudou
         if: steps.gerar.outcome == 'success'
@@ -91,7 +97,11 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nada mudou."
           else
-            git commit -q -m "Horários de $(date +%F)"
+            if [ "${{ steps.gerar.outputs.grade }}" = falhou ]; then
+              git commit -q -m "Avisos de $(date +%F) (grade do Metrofor sem resposta)"
+            else
+              git commit -q -m "Horários de $(date +%F)"
+            fi
             git push origin dados
           fi
 
@@ -105,6 +115,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TZ: America/Fortaleza
         run: python3 tools/vigia.py --so-noticias --issues
+
+      # Por último, para os avisos já terem saído: sem a grade, a máquina conta como
+      # falha e a próxima tenta (na última, sai o e-mail de falha).
+      - name: Grade do Metrofor
+        id: grade
+        if: steps.gerar.outcome == 'success'
+        continue-on-error: ${{ github.job != 'dados-3' }}
+        run: |
+          if [ "${{ steps.gerar.outputs.grade }}" = falhou ]; then
+            echo "O Metrofor não entregou a grade: ficou a anterior."
+            exit 1
+          fi
 
   dados-2:
     needs: dados
