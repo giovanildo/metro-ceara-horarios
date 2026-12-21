@@ -1,0 +1,2 @@
+• O app é feito por um passageiro e é mais uma opção ao lado do site do Metrofor. Agora isso aparece na primeira tela e no Sobre, com um botão para abrir o site do Metrofor.
+• Se o Metrofor mudar o endereço dos horários, o app passa a usar o novo sem precisar de atualização.
