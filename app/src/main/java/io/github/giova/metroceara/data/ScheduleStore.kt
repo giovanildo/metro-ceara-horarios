@@ -11,6 +11,9 @@ import java.util.Locale
 import java.util.TimeZone
 import javax.net.ssl.HttpsURLConnection
 
+/** O servidor respondeu, mas recusou (403 do Metrofor em 21/12): não é falta de internet. */
+class HttpRefused(val code: Int, url: String) : java.io.IOException("HTTP $code em $url")
+
 /** Tipo de dia, para escolher a grade guardada mais parecida com hoje. */
 enum class DayType { WEEKDAY, SATURDAY, SUNDAY }
 
@@ -141,10 +144,24 @@ object ScheduleStore {
      * com a guardada: o arquivo é pequeno (~30 KB) e assim qualquer mudança do
      * dia chega na próxima abertura do app.
      */
+    /**
+     * O último download da grade chegou ao Metrofor e ele recusou. A tela diz isso em
+     * vez de "Conecte-se à internet", que culparia a conexão da pessoa (21/12/2026).
+     */
+    @Volatile
+    var metroforRefused: Boolean = false
+        private set
+
     fun sync(context: Context, bikeSource: File?) {
         val type = todayType()
         check(!beforeFeedTime()) { "antes de 00:40 o Metrofor pode servir a grade de ontem" }
-        val zip = fetch(FEED_URL, connectTimeout = 8_000, readTimeout = 15_000)
+        val zip = try {
+            fetch(FEED_URL, connectTimeout = 8_000, readTimeout = 15_000)
+        } catch (e: Exception) {
+            metroforRefused = e is HttpRefused
+            throw e
+        }
+        metroforRefused = false
         val target = file(context, type)
         installZip(zip, target, bikeSource, FEED_URL)
         val date = today()
@@ -213,7 +230,8 @@ object ScheduleStore {
         connection.useCaches = false
         connection.setRequestProperty("User-Agent", "metro-ceara-horarios/1.0")
         return try {
-            check(connection.responseCode == 200) { "HTTP ${connection.responseCode} em $url" }
+            val code = connection.responseCode
+            if (code != 200) throw HttpRefused(code, url)
             val bytes = connection.inputStream.use { it.readBytes() }
             // Conexão que cai no meio pode entregar menos bytes sem dar erro.
             val expected = connection.contentLengthLong

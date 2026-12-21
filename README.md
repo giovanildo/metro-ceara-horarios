@@ -1651,7 +1651,11 @@ já tem." (em cinza, e não "Conecte-se à internet"); com o app aberto, ele
 baixa sozinho às 00:40. Num **domingo sem operação anunciada** o app não baixa:
 a grade desses dias é cópia da de dia útil e não mostraria nada.
 Não há reserva no espelho: se o Metrofor falhar, o app fica com a última grade
-guardada do mesmo tipo de dia, e o banco do APK é o último recurso. O banco é
+guardada do mesmo tipo de dia, e o banco do APK é o último recurso. Se o
+Metrofor responde mas recusa (21/12/2026: "403 Proibido" para tudo que não era
+navegador, app incluído), a tela com a grade do APK diz "O Metrofor não liberou os de
+hoje agora; o app tenta de novo sempre que você abre." em vez de "Conecte-se à
+internet", que culparia a conexão da pessoa (`HttpRefused` em `ScheduleStore.kt`). O banco é
 montado com o mesmo resultado de `tools/build_db.py` (`data/GtfsImporter.kt`,
 uma tradução direta do script, que gera tabelas idênticas para o mesmo feed), e
 o app guarda a última grade de cada tipo de dia (dia útil, sábado e domingo) com

@@ -77,6 +77,7 @@ fun scheduleStatusText(source: ScheduleSource, syncing: Boolean): String {
             if (stamp != null) stringResource(R.string.schedule_day_type_synced, dayType, stamp)
             else stringResource(R.string.schedule_day_type, dayType)
         }
+        ScheduleStore.metroforRefused -> stringResource(R.string.schedule_bundled_refused)
         else -> stringResource(R.string.schedule_bundled)
     }
 }
