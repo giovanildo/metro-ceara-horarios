@@ -402,6 +402,10 @@ def main():
         try:
             atualizar_grade(out, source, indice, normais, agora, tipo, especial, grade_comum(regras, hoje))
             indice["atualizado"] = agora.isoformat(timespec="seconds")
+            if not source:
+                # A ultima vez que o Metrofor entregou a grade: o app diz "nao libera desde..."
+                # quando usa a copia. Copia feita a mao (source) nao conta.
+                leitura_boa(saude, "grade")
         except Exception as e:  # noqa: BLE001
             print(f"grade do Metrofor: {e}; mantida a anterior, o resto segue", flush=True)
             grade_falhou = True

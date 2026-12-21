@@ -1,7 +1,13 @@
 package io.github.giova.metroceara.data
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.core.content.edit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.json.JSONObject
 import java.io.File
 import java.net.URL
 import java.text.SimpleDateFormat
@@ -22,8 +28,12 @@ data class ScheduleSource(
     val kind: Kind,
     /** Dia em que a grade foi baixada (`yyyy-MM-dd`), ou `null` para a do APK. */
     val date: String?,
-    /** Quando foi baixada, em millis, ou 0 para a do APK. */
+    /** Quando foi baixada, em millis, ou 0 para a do APK. Da cópia: a hora em que a cópia foi feita. */
     val syncedAt: Long,
+    /** Veio da cópia do GitHub, porque o Metrofor não liberou (21/12/2026). */
+    val mirror: Boolean = false,
+    /** Com [mirror]: a última vez que a cópia conseguiu a grade do Metrofor, em millis (0 = não se sabe). */
+    val metroforOkAt: Long = 0L,
 ) {
     enum class Kind {
         /** Baixada hoje: é a grade do dia. */
@@ -46,11 +56,13 @@ data class ScheduleSource(
  * GitHub (`.github/workflows/dados-web.yml`) baixa o feed várias vezes por dia
  * e guarda o zip de cada tipo de dia no ramo `dados` (o espelho).
  *
- * O app baixa a grade só do Metrofor: ela muda também durante o dia (em 04/11,
+ * O app baixa a grade do Metrofor: ela muda também durante o dia (em 04/11,
  * seis versões da Linha Sul até as 12h27), e o espelho só a vê quando a tarefa
- * roda. O espelho fica para a lite (o navegador não consegue baixar do
- * Metrofor) e para o regras.json. Se o Metrofor falhar, fica a última grade
- * guardada. A grade de um dia comum também é guardada à parte: é a previsão de
+ * roda. Desde 21/12/2026 (o Metrofor passou a recusar o app com 403), o espelho é
+ * a reserva, como um DNS secundário: três tentativas no Metrofor (3 s e 10 s entre
+ * elas) e, se nenhuma der, a cópia do GitHub, só se for de hoje e mais nova que a
+ * guardada. O espelho também serve a lite e o regras.json. Sem nenhuma, fica a
+ * última grade guardada. A grade de um dia comum também é guardada à parte: é a previsão de
  * amanhã quando a guardada for de um dia especial (feriado, eleição).
  */
 object ScheduleStore {
@@ -133,7 +145,11 @@ object ScheduleStore {
         val date = prefs(context).getString(keyDate(type), null)
         if (!file.exists() || date == null) return null
         val kind = if (date == today()) ScheduleSource.Kind.TODAY else ScheduleSource.Kind.SAME_DAY_TYPE
-        return file to ScheduleSource(kind, date, prefs(context).getLong(keySyncedAt(type), 0L))
+        val p = prefs(context)
+        return file to ScheduleSource(
+            kind, date, p.getLong(keySyncedAt(type), 0L),
+            mirror = p.getBoolean(keyMirror(type), false), metroforOkAt = p.getLong(keyMetroforOk(type), 0L),
+        )
     }
 
     /**
@@ -152,25 +168,116 @@ object ScheduleStore {
     var metroforRefused: Boolean = false
         private set
 
-    fun sync(context: Context, bikeSource: File?) {
+    /** Esperas entre as tentativas no Metrofor (pedido do dono em 21/12/2026: 3 tentativas, 3 s e 10 s). */
+    val METROFOR_WAITS_MS = longArrayOf(3_000, 10_000)
+
+    /** Passo do download, para a tela: 1 a 3 = tentativa no Metrofor; [STEP_MIRROR] = a cópia; 0 = parado. */
+    val syncStep = MutableStateFlow(0)
+    const val STEP_MIRROR = 9
+
+    /** Internet de verdade (rede validada). Sem ela, não repete nem vai à cópia: falharia igual. */
+    fun hasInternet(context: Context): Boolean = runCatching {
+        val cm = context.getSystemService(ConnectivityManager::class.java)
+        cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+    }.getOrDefault(true)
+
+    suspend fun sync(context: Context, bikeSource: File?) {
         val type = todayType()
         check(!beforeFeedTime()) { "antes de 00:40 o Metrofor pode servir a grade de ontem" }
-        val zip = try {
-            fetch(FEED_URL, connectTimeout = 8_000, readTimeout = 15_000)
-        } catch (e: Exception) {
-            metroforRefused = e is HttpRefused
-            throw e
+        try {
+            val zip = try {
+                fetchMetrofor(context)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                metroforRefused = e is HttpRefused
+                if (!hasInternet(context)) throw e
+                syncStep.value = STEP_MIRROR
+                val ok = try {
+                    syncFromMirror(context, type, bikeSource)
+                } catch (m: Exception) {
+                    if (m is CancellationException) throw m
+                    DevLog.log("mirror_fail", "reason" to (m.message ?: m.javaClass.simpleName))
+                    false
+                }
+                if (ok) return
+                throw e
+            }
+            metroforRefused = false
+            val target = install(context, type, zip, bikeSource, FEED_URL, System.currentTimeMillis(), mirror = false, metroforOkAt = 0L)
+            if (DevLog.isEnabled) {
+                DevLog.log("sync_ok", "source" to "metrofor", "day_type" to type.name, "date" to today(), "bytes" to zip.size, "lines" to summary(target))
+            }
+        } finally {
+            syncStep.value = 0
         }
-        metroforRefused = false
+    }
+
+    private suspend fun fetchMetrofor(context: Context): ByteArray {
+        var attempt = 1
+        while (true) {
+            syncStep.value = attempt
+            try {
+                return fetch(FEED_URL, connectTimeout = 8_000, readTimeout = 15_000)
+            } catch (e: Exception) {
+                if (e is CancellationException || attempt > METROFOR_WAITS_MS.size || !hasInternet(context)) throw e
+                DevLog.log("sync_retry", "attempt" to attempt, "reason" to (e.message ?: e.javaClass.simpleName))
+                delay(METROFOR_WAITS_MS[attempt - 1])
+                attempt++
+            }
+        }
+    }
+
+    /** A chave do tipo de dia no indice.json do espelho. */
+    fun mirrorKey(type: DayType) = when (type) {
+        DayType.WEEKDAY -> "dia-util"
+        DayType.SATURDAY -> "sabado"
+        DayType.SUNDAY -> "domingo"
+    }
+
+    /**
+     * Usar a cópia? Só se ela é de hoje e mais nova que a grade de hoje já guardada:
+     * uma cópia velha não pode tomar o lugar de uma grade baixada depois dela.
+     */
+    fun mirrorIsBetter(copyDate: String?, copiedAt: Long, today: String, storedDate: String?, storedAt: Long): Boolean =
+        copyDate == today && copiedAt > 0 && !(storedDate == today && storedAt >= copiedAt)
+
+    /** "2026-12-21T11:25:00-03:00" em millis, ou 0. */
+    fun parseStamp(text: String?): Long = runCatching {
+        SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).parse(text!!)!!.time
+    }.getOrDefault(0L)
+
+    /** A grade de hoje pela cópia do GitHub. false = não serve (outro dia, ou a guardada é mais nova). */
+    private fun syncFromMirror(context: Context, type: DayType, bikeSource: File?): Boolean {
+        val indice = JSONObject(String(fetch(MIRROR + "indice.json")))
+        val info = indice.optJSONObject("tipos")?.optJSONObject(mirrorKey(type))
+        val copiedAt = parseStamp(info?.optString("atualizado"))
+        val p = prefs(context)
+        if (info == null || !mirrorIsBetter(info.optString("data"), copiedAt, today(), p.getString(keyDate(type), null), p.getLong(keySyncedAt(type), 0L))) {
+            DevLog.log("mirror_skip", "date" to info?.optString("data"), "copied_at" to info?.optString("atualizado"))
+            return false
+        }
+        val zip = fetch(MIRROR + info.getString("gtfs"))
+        val okAt = parseStamp(indice.optJSONObject("saude")?.optString("grade"))
+        val target = install(context, type, zip, bikeSource, MIRROR + info.getString("gtfs"), copiedAt, mirror = true, metroforOkAt = okAt)
+        if (DevLog.isEnabled) {
+            DevLog.log("sync_ok", "source" to "mirror", "day_type" to type.name, "date" to today(), "copied_at" to info.optString("atualizado"), "bytes" to zip.size, "lines" to summary(target))
+        }
+        return true
+    }
+
+    /** Instala a grade de hoje e guarda de onde veio. */
+    private fun install(
+        context: Context, type: DayType, zip: ByteArray, bikeSource: File?, sourceUrl: String,
+        syncedAt: Long, mirror: Boolean, metroforOkAt: Long,
+    ): File {
         val target = file(context, type)
-        installZip(zip, target, bikeSource, FEED_URL)
+        installZip(zip, target, bikeSource, sourceUrl)
         val date = today()
         prefs(context).edit {
             putString(keyDate(type), date)
-            putLong(keySyncedAt(type), System.currentTimeMillis())
-        }
-        if (DevLog.isEnabled) {
-            DevLog.log("sync_ok", "source" to "metrofor", "day_type" to type.name, "date" to date, "bytes" to zip.size, "lines" to summary(target))
+            putLong(keySyncedAt(type), syncedAt)
+            putBoolean(keyMirror(type), mirror)
+            putLong(keyMetroforOk(type), metroforOkAt)
         }
         // Dia comum: guarda também à parte, para a previsão depois de um dia
         // especial. Falhar aqui não desfaz a grade de hoje.
@@ -184,6 +291,7 @@ object ScheduleStore {
                 prefs(context).edit { putString(keyNormalDate(type), date) }
             }.onFailure { DevLog.log("previsao_sync_fail", "reason" to (it.message ?: it.javaClass.simpleName)) }
         }
+        return target
     }
 
     /** Monta o banco em [target] a partir do zip; só troca o atual se o novo tiver viagens. */
@@ -331,4 +439,6 @@ object ScheduleStore {
     private fun keyDate(type: DayType) = "date_${type.name.lowercase()}"
     private fun keySyncedAt(type: DayType) = "synced_at_${type.name.lowercase()}"
     private fun keyNormalDate(type: DayType) = "normal_date_${type.name.lowercase()}"
+    private fun keyMirror(type: DayType) = "mirror_${type.name.lowercase()}"
+    private fun keyMetroforOk(type: DayType) = "metrofor_ok_${type.name.lowercase()}"
 }

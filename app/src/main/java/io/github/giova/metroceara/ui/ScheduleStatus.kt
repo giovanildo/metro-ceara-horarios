@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,7 +56,12 @@ import java.util.TimeZone
  */
 @Composable
 fun scheduleStatusText(source: ScheduleSource, syncing: Boolean): String {
-    if (syncing) return stringResource(R.string.schedule_syncing)
+    val step = ScheduleStore.syncStep.collectAsState().value
+    if (syncing) return when (step) {
+        ScheduleStore.STEP_MIRROR -> stringResource(R.string.schedule_syncing_mirror)
+        in 2..3 -> stringResource(R.string.schedule_syncing_retry, step)
+        else -> stringResource(R.string.schedule_syncing)
+    }
     // Data e hora da última vez que a grade em uso veio do Metrofor, sempre que houver.
     val stamp = source.syncedAt.takeIf { it > 0 }?.let { syncStamp(it) }
     val lastSync = stamp?.let { " " + stringResource(R.string.schedule_last_sync, it) }.orEmpty()
@@ -63,6 +69,12 @@ fun scheduleStatusText(source: ScheduleSource, syncing: Boolean): String {
         isSundayWithoutService() ->
             stringResource(R.string.schedule_day_type, stringResource(R.string.day_type_weekday)) + lastSync
         scheduleStatusIsEarly(source) -> stringResource(R.string.schedule_before_feed) + lastSync
+        source.kind == ScheduleSource.Kind.TODAY && stamp != null && source.mirror ->
+            if (source.metroforOkAt > 0) {
+                stringResource(R.string.schedule_today_mirror_since, formatClock(source.syncedAt), syncStamp(source.metroforOkAt))
+            } else {
+                stringResource(R.string.schedule_today_mirror, formatClock(source.syncedAt))
+            }
         source.kind == ScheduleSource.Kind.TODAY && stamp != null -> stringResource(R.string.schedule_today, stamp)
         source.kind == ScheduleSource.Kind.SAME_DAY_TYPE && specialToday() ->
             stringResource(R.string.schedule_special_missing) + lastSync
@@ -120,7 +132,8 @@ fun ScheduleStatus(
     val warning = scheduleStatusIsWarning(source) && !scheduleStatusIsEarly(source)
     // No dia normal, só o ícone com a data e a hora do último download: a frase
     // inteira, ao lado das notícias do Metrofor, parecia mais uma notícia.
-    val compact = !syncing && !warning && !scheduleStatusIsEarly(source) && source.syncedAt > 0
+    // A cópia do GitHub vai com a frase inteira: a pessoa precisa saber que o Metrofor não liberou.
+    val compact = !syncing && !warning && !scheduleStatusIsEarly(source) && source.syncedAt > 0 && !source.mirror
     val color = if (syncing || !warning) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
     val fullText = scheduleStatusText(source, syncing)
     Row(

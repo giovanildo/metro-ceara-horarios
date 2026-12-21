@@ -1655,7 +1655,15 @@ guardada do mesmo tipo de dia, e o banco do APK é o último recurso. Se o
 Metrofor responde mas recusa (21/12/2026: "403 Proibido" para tudo que não era
 navegador, app incluído), a tela com a grade do APK diz "O Metrofor não liberou os de
 hoje agora; o app tenta de novo sempre que você abre." em vez de "Conecte-se à
-internet", que culparia a conexão da pessoa (`HttpRefused` em `ScheduleStore.kt`). O banco é
+internet", que culparia a conexão da pessoa (`HttpRefused` em `ScheduleStore.kt`).
+**Reserva pelo GitHub (1.155, 21/12/2026)**, como um DNS secundário: três tentativas
+no Metrofor, com 3 s e 10 s entre elas ("Tentando de novo (2 de 3)…" na tela) e, se
+nenhuma der, a cópia do ramo `dados` (`indice.json` → o zip do tipo de dia), só se
+for de hoje e mais nova que a grade guardada (`mirrorIsBetter`). Sem internet não
+repete nem busca a cópia. Com a cópia, a tela diz a frase inteira: "Horários de hoje,
+cópia das 11:25. O Metrofor não liberou agora…" ou, quando a tarefa sabe,
+"…não libera os horários desde 21/12 às 09:00" (`saude.grade` no `indice.json`, gravado
+só quando a tarefa baixa do Metrofor; cópia feita à mão não conta). O banco é
 montado com o mesmo resultado de `tools/build_db.py` (`data/GtfsImporter.kt`,
 uma tradução direta do script, que gera tabelas idênticas para o mesmo feed), e
 o app guarda a última grade de cada tipo de dia (dia útil, sábado e domingo) com
