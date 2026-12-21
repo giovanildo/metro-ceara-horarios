@@ -1,0 +1,1 @@
+• Quando o Metrofor não libera os horários de hoje, o app tenta de novo algumas vezes e, se não der, usa uma cópia de hoje guardada pelo app. A tela diz de que horas é a cópia.
