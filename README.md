@@ -1663,7 +1663,15 @@ for de hoje e mais nova que a grade guardada (`mirrorIsBetter`). Sem internet n�
 repete nem busca a cópia. Com a cópia, a tela diz a frase inteira: "Horários de hoje,
 cópia das 11:25. O Metrofor não liberou agora…" ou, quando a tarefa sabe,
 "…não libera os horários desde 21/12 às 09:00" (`saude.grade` no `indice.json`, gravado
-só quando a tarefa baixa do Metrofor; cópia feita à mão não conta). O banco é
+só quando a tarefa baixa do Metrofor; cópia feita à mão não conta).
+
+**Cópia feita à mão** (21/12/2026, com o Metrofor recusando robôs e o navegador
+conseguindo): baixe o arquivo pelo navegador em `info.metrofor.ce.gov.br/gtfs_file` e
+publique no ramo `dados` com `python3 tools/build_web_data.py <pasta com o ramo dados>
+<arquivo.zip>`; depois troque, no `indice.json`, o `atualizado` gerado pela hora real
+do download (a lite e o app mostram essa hora) e marque a linha nova de `mudancas.jsonl`
+com `"manual": true`. Com um arquivo local, a tarefa não grava `saude.grade`. Foi assim
+às 11:25 de 21/12 (commit "Horários de 2026-12-21 (baixados à mão…)" no ramo `dados`). O banco é
 montado com o mesmo resultado de `tools/build_db.py` (`data/GtfsImporter.kt`,
 uma tradução direta do script, que gera tabelas idênticas para o mesmo feed), e
 o app guarda a última grade de cada tipo de dia (dia útil, sábado e domingo) com
@@ -1697,7 +1705,10 @@ dia logo depois da meia-noite e o GitHub chega a atrasar ~5 h), às 10:00, 15:00
 e 20:00 e, desde 04/11, a cada 30 min das 05:17 às 23:47, para a lite
 acompanhar as mudanças do dia. Um agendador externo
 (cron-job.org) dispara a tarefa pela API do GitHub, sem atraso: a cada 15 min de
-18/12 a 21/12/2026 e, **desde 21/12, de hora em hora** (decisão do dono do projeto). Entre 00:00 e 00:40 a rodada atualiza
+18/12 a 21/12/2026 e, **desde 21/12, de hora em hora** (decisão do dono do projeto). Na
+tarde de 21/12 ele **pausou** o agendamento por causa do 403 do Metrofor: até reativar,
+só o agendamento do GitHub dispara, e cada rodada sem a grade fica vermelha e manda o
+e-mail de falha (a 3ª máquina falha de propósito no passo "Grade do Metrofor"). Entre 00:00 e 00:40 a rodada atualiza
 as regras e as notícias, mas não mexe na grade (`cedo_demais`); o agendamento
 do GitHub fica como reserva. Se só a grade falhar (21/12: o Metrofor respondeu 403
 por horas), a rodada mantém a grade anterior e publica mesmo assim os avisos de
