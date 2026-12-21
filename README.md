@@ -1775,7 +1775,12 @@ Detalhes que valem saber:
   A tarefa do espelho lê as notícias dos últimos 45 dias pela API do site
   ([`tools/operacoes.py`](tools/operacoes.py)) e publica em `operacoes` do
   `regras.json`: por data, a manchete, o link, se o horário segue normal e as
-  linhas paradas. **Quando a notícia traz a tabela de horários** ("Linha Sul:
+  linhas paradas. **Uma notícia vira um aviso só** (21/12/2026): app e lite juntam os
+  dias de mesmo título, e a notícia de Natal saía duas vezes (24 e 31 com horário, 25 e
+  1º com a manchete). Agora o dia sem nenhuma linha diz "Sem metrô e VLT." e, se a mesma
+  notícia ainda tiver textos diferentes, eles viram um só: "Em 24/12 e 31/12, tem metrô
+  e VLT, das 05:27 às 18:48 (varia por linha). Em 25/12 e 1/1, sem metrô e VLT."
+  (`um_aviso_por_noticia`). **Quando a notícia traz a tabela de horários** ("Linha Sul:
   10h30 às 19h10", "VLT de Sobral – Linha Norte: 10h30 às 19h33"), o leitor
   guarda a primeira e a última hora de cada linha em `horarios` e troca a
   manchete por um aviso que responde se vai ter metrô: "**Metrofor, amanhã:**

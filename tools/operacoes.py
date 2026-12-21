@@ -314,6 +314,38 @@ def extrair(titulo, conteudo, publicada, link=""):
             gratuita = bool(re.search(r"gratuit|de gra[çc]a", titulo + " " + abertura, re.I))
             e["titulo"] = aviso_com_horario(titulo, e["horarios"], e.get("paradas", []), gratuita)
         out[d.isoformat()] = e
+    return um_aviso_por_noticia(out)
+
+
+def _dias_curtos(dias):
+    """["2026-12-24", "2026-12-31"] -> "24/12 e 31/12"."""
+    ds = [f"{int(d[8:])}/{int(d[5:7])}" for d in dias]
+    return ds[0] if len(ds) == 1 else ", ".join(ds[:-1]) + " e " + ds[-1]
+
+
+def um_aviso_por_noticia(out):
+    """Uma noticia, um aviso. O app junta os dias de mesmo titulo; com titulos diferentes
+    (21/12/2026: "24 e 31 fecham mais cedo" e "25/12 e 1/1 sem trens"), a mesma noticia
+    aparecia duas vezes. Aqui os titulos viram um so, com os dias de cada parte, e o dia
+    sem nenhuma linha diz isso em vez de repetir a manchete."""
+    for e in out.values():
+        if not e["normal"] and set(e.get("paradas", [])) >= set(TODAS):
+            e["titulo"] = "Sem metrô e VLT."
+    titulos = list(dict.fromkeys(e["titulo"] for e in out.values()))
+    if len(titulos) < 2:
+        return out
+    partes = []
+    for t in titulos:
+        dias = _dias_curtos(sorted(d for d, e in out.items() if e["titulo"] == t))
+        primeira, resto = t.split(" ", 1) if " " in t else (t, "")
+        # "Tem metrô..." e "Sem metrô..." continuam a frase; outro texto vai depois de dois-pontos.
+        if primeira in ("Tem", "Sem"):
+            partes.append(f"Em {dias}, {primeira.lower()} {resto}".rstrip())
+        else:
+            partes.append(f"Em {dias}: {t}")
+    junto = " ".join(x if x.endswith((".", "!", "?")) else x + "." for x in partes)
+    for e in out.values():
+        e["titulo"] = junto
     return out
 
 
