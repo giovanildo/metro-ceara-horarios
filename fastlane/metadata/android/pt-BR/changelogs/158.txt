@@ -1,0 +1,2 @@
+• Os horários de hoje chegam mais rápido: o app busca primeiro uma cópia que fazemos do site do Metrofor algumas vezes por dia, e só vai direto ao Metrofor quando essa cópia ainda não tem os horários de hoje.
+• Quando o Metrofor não libera os horários, o app não fica mais esperando por ele a cada abertura.
