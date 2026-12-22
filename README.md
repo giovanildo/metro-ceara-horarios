@@ -1632,9 +1632,11 @@ os dias:
 | sábado, 03/10 | 5h30 – 17h08, 37 viagens por sentido |
 | domingo, 04/10 (eleição) | 7h30 – 18h10 (operação especial) |
 
-Por isso o **app baixa o feed direto do Metrofor**
-(`https://info.metrofor.ce.gov.br/gtfs_file`, em `data/ScheduleStore.kt`),
-**sempre que é aberto ou volta para a frente**, sem comparar com a guardada: são
+Por isso o app baixa a grade **sempre que é aberto ou volta para a frente**. Da
+1.76 à 1.156 ele baixava direto do Metrofor
+(`https://info.metrofor.ce.gov.br/gtfs_file`, em `data/ScheduleStore.kt`); **desde a
+1.157 baixa primeiro da cópia no GitHub**, e o Metrofor fica como segundo servidor
+(ver "Ordem dos servidores", abaixo). Direto do Metrofor, sem comparar com a guardada: são
 ~30 KB, e qualquer mudança chega na abertura seguinte. A grade muda também
 **durante o dia**: em 04/11 o Metrofor publicou seis versões da Linha Sul até as
 12h27 (40–50 viagens deslocadas de −2 a +10 min de manhã; às 10h17, 39 viagens
@@ -2551,10 +2553,12 @@ páginas —, então os horários chegam prontos:
   traz a ordem das estações e as viagens como listas de minutos alinhadas a
   ela (`null` = não para): a grade de um dia útil inteiro tem ~23 KB. Junto
   vai o zip original (`gtfs-<tipo>.zip`), que as versões até a 1.75 do app
-  Android baixam (desde a 1.76 o app baixa do Metrofor).
+  Android baixam (da 1.76 à 1.156 o app baixava do Metrofor; desde a 1.157 volta a
+  baixar daqui primeiro, nos horários de cópia de `download_grade.copias`).
 - A tarefa [`dados-web.yml`](.github/workflows/dados-web.yml) roda o script
   de madrugada, às 10:00, 15:00 e 20:00 e a cada 30 min das 05:17 às 23:47 de Fortaleza (reserva), e de hora em hora pelo cron-job.org (ou à mão, em Actions → "Dados da versão
-  web" → Run workflow) e publica o resultado no ramo **`dados`**, fora da
+  web" → Run workflow); desde 22/12/2026 só vai ao Metrofor no primeiro disparo depois de
+  cada horário de `download_grade.copias` (os outros atualizam avisos, notícias e Bicicletar) e publica o resultado no ramo **`dados`**, fora da
   `main`, para não encher o histórico do app. A web lê de
   `raw.githubusercontent.com/giovanildo/metro-ceara-horarios/dados/…`.
   O commit diário também mantém a tarefa viva (o GitHub desliga tarefas
