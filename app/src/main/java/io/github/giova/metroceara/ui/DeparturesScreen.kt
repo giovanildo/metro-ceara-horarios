@@ -541,7 +541,7 @@ fun DeparturesScreen(
                     item { NameStorySection(stop.name, story, modifier = Modifier.padding(top = 12.dp)) }
                 }
 
-                if (!sundayOff) item {
+                if (!sundayOff && Regras.current.showScheduleStatus) item {
                     Text(
                         text = scheduleStatusText(schedule, syncing = false),
                         style = MaterialTheme.typography.bodySmall,

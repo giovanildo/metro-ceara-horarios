@@ -1607,7 +1607,8 @@ fun AppRoot() {
     // Lê [now] para reavaliar a cada minuto com o app aberto.
     val syncedAt = repo.source.syncedAt
     val staleSchedule = now >= 0 && syncedAt > 0 && System.currentTimeMillis() - syncedAt > STALE_SCHEDULE_MILLIS
-    val showStatus = staleSchedule || scheduleStatusIsWarning(repo.source)
+    // Desligável pelo regras.json (download_grade > mostrar_situacao); as notícias seguem.
+    val showStatus = Regras.current.showScheduleStatus && (staleSchedule || scheduleStatusIsWarning(repo.source))
     val homeHeader: (@Composable () -> Unit)? = if (!showStatus) null else ({
         ScheduleStatus(source = repo.source, syncing = scheduleSyncing)
     })

@@ -198,6 +198,13 @@ class Regras(
     val downloadOrder: List<String> = DEFAULT_DOWNLOAD_ORDER,
     /** Esperas entre as tentativas no servidor primário ("esperas_seg"): 3 tentativas = 2 esperas. */
     val retryWaitsMs: List<Long> = DEFAULT_RETRY_WAITS_MS,
+    /**
+     * Mostrar de quando e de onde são os horários ("mostrar_situacao"): a data do último
+     * download, "cópia das…", "vieram com o app", "operação especial sem a grade do dia".
+     * Desligado pelo dono em 22/12/2026, com o Metrofor recusando sem previsão de volta:
+     * aviso de grade velha sem perspectiva de grade nova só assusta. As notícias seguem.
+     */
+    val showScheduleStatus: Boolean = true,
 ) {
     /**
      * As notícias de [oldest] até [today] ("AAAA-MM-DD"), da mais nova para a mais
@@ -477,6 +484,7 @@ class Regras(
                 downloadOrder = validDownloadOrder(
                     root.optJSONObject("download_grade")?.optJSONArray("ordem")?.let { a -> (0 until a.length()).map { a.optString(it) } },
                 ),
+                showScheduleStatus = root.optJSONObject("download_grade")?.optBoolean("mostrar_situacao", true) ?: true,
                 retryWaitsMs = validRetryWaits(
                     root.optJSONObject("download_grade")?.optJSONArray("esperas_seg")?.let { a ->
                         (0 until a.length()).map { if (a.get(it) is Number) a.getInt(it) else -1 }
