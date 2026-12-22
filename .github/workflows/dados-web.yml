@@ -1,8 +1,11 @@
-# Baixa o GTFS do Metrofor todo dia e publica os horários em JSON para a
-# versão web, no ramo "dados" (fora da main, para não gerar um commit por dia
-# no histórico do app). O navegador não consegue baixar o feed direto: o site
-# não libera acesso de outras páginas (sem CORS). Por isso este espelho é da
-# lite; o app Android baixa a grade só do Metrofor (daqui, só o regras.json).
+# Baixa o GTFS do Metrofor e publica os horários em JSON para a versão web, no
+# ramo "dados" (fora da main, para não gerar um commit por dia no histórico do
+# app). O navegador não consegue baixar o feed direto: o site não libera acesso
+# de outras páginas (sem CORS). Desde 22/12/2026 o app Android também baixa
+# daqui primeiro (regras.json > download_grade > ordem), e só esta tarefa vai ao
+# Metrofor: no primeiro disparo depois de cada horário de download_grade > copias
+# (00:45, 06:00, 08:00, 11:00, 14:00, 18:00). Os outros disparos só atualizam
+# avisos, notícias e Bicicletar.
 name: Dados da versão web
 
 on:
@@ -82,11 +85,15 @@ jobs:
         env:
           TZ: America/Fortaleza
           SIMULAR_FALHA: ${{ inputs.simular_falha && github.job == 'dados' }}
+          # A 2ª e a 3ª máquina só rodam se a grade falhou na anterior: insistem mesmo
+          # com a tentativa deste horário de cópia já anotada.
+          GRADE_INSISTIR: ${{ github.job != 'dados' && '1' || '' }}
         run: |
           if [ "$SIMULAR_FALHA" = true ]; then echo "Falha simulada."; exit 1; fi
           codigo=0
           python3 tools/build_web_data.py out || codigo=$?
           if [ "$codigo" = 75 ]; then echo "grade=falhou" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$codigo" = 76 ]; then echo "grade=pulada" >> "$GITHUB_OUTPUT"; exit 0; fi
           exit "$codigo"
 
       - name: Publicar se mudou
@@ -99,6 +106,8 @@ jobs:
           else
             if [ "${{ steps.gerar.outputs.grade }}" = falhou ]; then
               git commit -q -m "Avisos de $(date +%F) (grade do Metrofor sem resposta)"
+            elif [ "${{ steps.gerar.outputs.grade }}" = pulada ]; then
+              git commit -q -m "Avisos de $(date +%F) (sem ir ao Metrofor: fora dos horários de cópia)"
             else
               git commit -q -m "Horários de $(date +%F)"
             fi

@@ -275,6 +275,33 @@ def cedo_demais(agora):
     return agora.hour * 60 + agora.minute < GRADE_DEPOIS_DE
 
 
+def vez_da_copia(regras, saude, agora):
+    """Hora de ir ao Metrofor? So no primeiro disparo depois de cada horario de
+    download_grade > copias (22/12/2026: os apps baixam da copia, e so esta tarefa vai
+    ao Metrofor, poucas vezes por dia). Sem a lista, toda rodada vai, como antes.
+    Conta a tentativa, nao o sucesso: um Metrofor recusando nao vira um pedido a cada
+    disparo; as outras maquinas da mesma rodada insistem (GRADE_INSISTIR)."""
+    copias = (regras.get("download_grade") or {}).get("copias")
+    if not copias:
+        return True
+    minutos = agora.hour * 60 + agora.minute
+    vencidos = []
+    for h in copias:
+        try:
+            hh, mm = (int(x) for x in str(h).split(":"))
+        except ValueError:
+            continue
+        if 0 <= hh < 24 and 0 <= mm < 60 and hh * 60 + mm <= minutos:
+            vencidos.append(agora.replace(hour=hh, minute=mm, second=0, microsecond=0))
+    if not vencidos:
+        return False
+    ultima = saude.get("grade_tentativa")
+    try:
+        return not ultima or datetime.fromisoformat(ultima) < max(vencidos)
+    except ValueError:
+        return True
+
+
 def grade_comum(regras, dia):
     """Dia com aviso, mas com a grade de sempre nas linhas que rodam (os sabados sem VLT em
     Sobral e no Cariri): o registro de mudancas o compara como um dia comum."""
@@ -365,6 +392,9 @@ def atualizar_grade(out, source, indice, normais, agora, tipo, especial, comum=F
 # Saida quando so a grade falhou: o resto (avisos de operacao especial, noticias,
 # Bicicletar) foi gerado e pode ser publicado; a tarefa tenta a grade em outra maquina.
 SO_A_GRADE_FALHOU = 75
+# Saida quando nao era hora de ir ao Metrofor: o resto foi publicado, e a rodada nao
+# conta como falha nem diz "Horarios de" no commit.
+GRADE_NAO_ERA_HORA = 76
 
 
 def main():
@@ -395,10 +425,16 @@ def main():
         if t not in normais and not dia_especial(regras, info["data"]):
             normais[t] = info
 
-    grade_falhou = False
+    grade_falhou = grade_pulada = False
     if cedo_demais(agora) and not source:
         print("antes das 00:40 o Metrofor pode servir a grade de ontem: grade mantida")
+        grade_pulada = True
+    elif not source and not os.environ.get("GRADE_INSISTIR") and not vez_da_copia(regras, saude, agora):
+        print("fora dos horarios de copia (download_grade > copias): grade mantida")
+        grade_pulada = True
     else:
+        if not source:
+            saude["grade_tentativa"] = agora.isoformat(timespec="seconds")
         # 21/12: o Metrofor ficou horas respondendo 403, e a rodada morria aqui sem
         # publicar o aviso de Natal que saiu nas noticias. Agora a grade guardada fica
         # e o resto segue.
@@ -441,6 +477,8 @@ def main():
     escrever(indice_path, indice)
     if grade_falhou:
         sys.exit(SO_A_GRADE_FALHOU)
+    if grade_pulada:
+        sys.exit(GRADE_NAO_ERA_HORA)
 
 
 if __name__ == "__main__":

@@ -2,8 +2,11 @@
   "_sobre": "Regras do Metrofor que não vêm no GTFS. Fonte única: o app Android, o tools/build_db.py e a versão web leem daqui. Mudou uma regra? Edite este arquivo e gere uma versão nova. Nomes de estação e de linha como aparecem no app; maiúsculas e minúsculas não importam.",
 
   "download_grade": {
-    "_sobre": "De onde o app e a tarefa do GitHub (tools/build_db.py, build_web_data.py) baixam a grade do Metrofor, na ordem; com mais de um, as tentativas alternam entre eles. Só vale https num domínio do governo do Ceará (ce.gov.br): o resto é ignorado. Vazio ou sem este bloco, vale o endereço do código. Mudar aqui chega a todos sem versão nova (o app lê o regras.json publicado no ramo dados, refeito na rodada seguinte da tarefa). O app lê este bloco a partir da 1.156 (criado em 21/12/2026, quando o Metrofor passou a recusar o app).",
-    "enderecos": ["https://info.metrofor.ce.gov.br/gtfs_file"]
+    "_sobre": "De onde o app e a tarefa do GitHub (tools/build_db.py, build_web_data.py) baixam a grade do Metrofor, na ordem; com mais de um, as tentativas alternam entre eles. Só vale https num domínio do governo do Ceará (ce.gov.br): o resto é ignorado. Vazio ou sem este bloco, vale o endereço do código. Mudar aqui chega a todos sem versão nova (o app lê o regras.json publicado no ramo dados, refeito na rodada seguinte da tarefa). O app lê este bloco a partir da 1.156 (criado em 21/12/2026, quando o Metrofor passou a recusar o app). Desde 22/12/2026 (app a partir da 1.157): \"ordem\" diz de onde o app baixa, na ordem: \"github\" (a cópia que a tarefa faz do Metrofor nos horários de \"copias\") e \"metrofor\" (os endereços acima); o primeiro é o primário e tem 3 tentativas, com as esperas de \"esperas_seg\" entre elas; os outros, uma tentativa só. A tarefa só vai ao Metrofor no primeiro disparo depois de cada horário de \"copias\" (hora de Fortaleza), para desafogar o servidor dele.",
+    "enderecos": ["https://info.metrofor.ce.gov.br/gtfs_file"],
+    "ordem": ["github", "metrofor"],
+    "esperas_seg": [3, 5],
+    "copias": ["00:45", "06:00", "08:00", "11:00", "14:00", "18:00"]
   },
 
   "bike": {
