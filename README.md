@@ -1693,6 +1693,17 @@ vira seis por dia) e para não depender dele no dia a dia. Tudo no `regras.json`
   Metrofor primeiro (3 tentativas e a cópia em ~17 s) e só GitHub, com e sem internet.
   Os apps até a 1.156 seguem como antes: Metrofor primeiro e a cópia como reserva.
 
+**Situação dos horários desligável** (22/12/2026): `regras.json` › `download_grade` ›
+`mostrar_situacao`. Com `false`, o app (a partir da 1.159) não mostra de quando e de onde
+são os horários, nem na tela inicial (a data do último download, "cópia das…", "vieram
+com o app", "Hoje tem operação especial e os horários do dia ainda não chegaram") nem no
+fim da tela da estação; a lite apaga a linha `#status` e o aviso de cópia velha
+(`situacaoVisivel` em `dados.js`, evento `situacao` para o `copia.js`). As notícias do
+Metrofor continuam, e "De onde vem cada informação" segue com a origem e a hora.
+Desligado pelo dono enquanto o Metrofor recusa sem previsão de volta: aviso de grade velha
+sem perspectiva de grade nova só assusta. `true` (ou sem o campo) volta como antes, sem
+versão nova.
+
 **Identificador nos pedidos ao Metrofor** (22/12/2026): os scripts (GTFS, notícias,
 páginas oficiais, Bicicletar) se identificam como `metro-ceara-horarios/1.0 (app nao
 oficial; +https://metrocearahorarios.com.br)`, definido num lugar só,
