@@ -1662,10 +1662,12 @@ internet", que culparia a conexão da pessoa (`HttpRefused` em `ScheduleStore.kt
 no Metrofor, com 3 s e 10 s entre elas ("Tentando de novo (2 de 3)…" na tela) e, se
 nenhuma der, a cópia do ramo `dados` (`indice.json` → o zip do tipo de dia), só se
 for de hoje e mais nova que a grade guardada (`mirrorIsBetter`). Sem internet não
-repete nem busca a cópia. Com a cópia, a tela diz a frase inteira: "Horários de hoje,
-cópia das 11:25. O Metrofor não liberou agora…" ou, quando a tarefa sabe,
+repete nem busca a cópia. Com a cópia, a tela dizia a frase inteira: "Horários de hoje,
+cópia das 11:25. O Metrofor não liberou agora…" ou, quando a tarefa sabia,
 "…não libera os horários desde 21/12 às 09:00" (`saude.grade` no `indice.json`, gravado
-só quando a tarefa baixa do Metrofor; cópia feita à mão não conta).
+só quando a tarefa baixa do Metrofor; cópia feita à mão não conta). Desde 22/12/2026
+(app a partir da 1.159) é só "Horários de hoje, atualizados às 11:25.", sem falar do
+Metrofor nem de cópia, e só aparece com `mostrar_situacao` ligado.
 
 **Ordem dos servidores (22/12/2026, app a partir da 1.157):** o app baixa a grade
 **primeiro da cópia do GitHub**, e só a tarefa `dados-web.yml` vai ao Metrofor. Decisão
@@ -1688,8 +1690,7 @@ vira seis por dia) e para não depender dele no dia a dia. Tudo no `regras.json`
 - A cópia que a tarefa leu do Metrofor naquela hora (`saude.grade` ≥ `atualizado`,
   `ScheduleSource.relayed`) aparece como grade do Metrofor ("Horários de hoje,
   baixados do Metrofor em…" e, em Fonte, "lido pela cópia do app no GitHub às…").
-  A feita à mão continua dizendo que é cópia ("…O Metrofor não liberou os horários
-  agora."). Testado no emulador com o 403 real nas três ordens: GitHub primeiro (~4 s),
+  A feita à mão diz só "Horários de hoje, atualizados às…" (a partir da 1.159). Testado no emulador com o 403 real nas três ordens: GitHub primeiro (~4 s),
   Metrofor primeiro (3 tentativas e a cópia em ~17 s) e só GitHub, com e sem internet.
   Os apps até a 1.156 seguem como antes: Metrofor primeiro e a cópia como reserva.
 

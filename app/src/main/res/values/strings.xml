@@ -130,8 +130,7 @@
     <string name="schedule_syncing_first">Baixando os horários de hoje…</string>
     <string name="schedule_syncing_retry">O Metrofor não respondeu. Tentando de novo (%1$d de 3)…</string>
     <string name="schedule_syncing_mirror">O Metrofor não respondeu. Buscando a cópia dos horários de hoje…</string>
-    <string name="schedule_today_mirror">Horários de hoje, cópia das %1$s. O Metrofor não liberou os horários agora.</string>
-    <string name="schedule_today_mirror_since">Horários de hoje, cópia das %1$s. O Metrofor não libera os horários desde %2$s.</string>
+    <string name="schedule_today_mirror">Horários de hoje, atualizados às %1$s.</string>
     <string name="schedule_today">Horários de hoje, baixados do Metrofor em %1$s.</string>
     <string name="schedule_day_type">Horários de %1$s, publicados pelo Metrofor.</string>
     <string name="schedule_day_type_synced">Horários de %1$s, baixados do Metrofor em %2$s.</string>

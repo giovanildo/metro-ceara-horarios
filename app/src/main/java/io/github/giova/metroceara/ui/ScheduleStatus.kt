@@ -72,11 +72,8 @@ fun scheduleStatusText(source: ScheduleSource, syncing: Boolean): String {
         scheduleStatusIsEarly(source) -> stringResource(R.string.schedule_before_feed) + lastSync
         // A cópia que a tarefa leu do Metrofor naquela hora é a grade dele: mesma frase de sempre.
         source.kind == ScheduleSource.Kind.TODAY && stamp != null && source.mirror && !source.relayed ->
-            if (source.metroforOkAt > 0) {
-                stringResource(R.string.schedule_today_mirror_since, formatClock(source.syncedAt), syncStamp(source.metroforOkAt))
-            } else {
-                stringResource(R.string.schedule_today_mirror, formatClock(source.syncedAt))
-            }
+            // Sem falar do Metrofor nem de cópia (pedido do dono em 22/12/2026): só de quando são.
+            stringResource(R.string.schedule_today_mirror, formatClock(source.syncedAt))
         source.kind == ScheduleSource.Kind.TODAY && stamp != null -> stringResource(R.string.schedule_today, stamp)
         source.kind == ScheduleSource.Kind.SAME_DAY_TYPE && specialToday() ->
             stringResource(R.string.schedule_special_missing) + lastSync
