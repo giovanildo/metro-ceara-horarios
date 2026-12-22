@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import io.github.giova.metroceara.data.ScheduleStore
 import java.io.File
 import java.io.InputStream
 import java.net.HttpURLConnection
@@ -122,6 +123,7 @@ private object Passatempos {
         for (pagina in PAGINAS) {
             try {
                 val conexao = URL(BASE + pagina).openConnection() as HttpURLConnection
+                conexao.setRequestProperty("User-Agent", ScheduleStore.USER_AGENT)
                 conexao.connectTimeout = 5000
                 conexao.readTimeout = 8000
                 try {

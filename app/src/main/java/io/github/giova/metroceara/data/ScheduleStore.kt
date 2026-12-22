@@ -79,6 +79,13 @@ object ScheduleStore {
     /** O GTFS do Metrofor: gerado a cada pedido, com a grade do dia. Padrão, se o regras.json não disser outro. */
     const val FEED_URL = "https://info.metrofor.ce.gov.br/gtfs_file"
 
+    /**
+     * Como o app se identifica nos pedidos (Metrofor, cópia no GitHub, site): diz que é um
+     * app não oficial e onde achar o responsável. O mesmo dos scripts (tools/agente.py),
+     * desde 22/12/2026; antes, "metro-ceara-horarios/1.0".
+     */
+    const val USER_AGENT = "metro-ceara-horarios/1.0 (app nao oficial; +https://metrocearahorarios.com.br)"
+
     /** Onde baixar a grade: os endereços do regras.json ("download_grade") ou, sem eles, [FEED_URL]. */
     fun feedUrls(): List<String> = Regras.current.feedUrls.ifEmpty { listOf(FEED_URL) }
 
@@ -384,7 +391,7 @@ object ScheduleStore {
         connection.connectTimeout = connectTimeout
         connection.readTimeout = readTimeout
         connection.useCaches = false
-        connection.setRequestProperty("User-Agent", "metro-ceara-horarios/1.0")
+        connection.setRequestProperty("User-Agent", USER_AGENT)
         return try {
             val code = connection.responseCode
             if (code != 200) throw HttpRefused(code, url)
@@ -433,7 +440,7 @@ object ScheduleStore {
         connection.connectTimeout = 20_000
         connection.readTimeout = 30_000
         connection.useCaches = false
-        connection.setRequestProperty("User-Agent", "metro-ceara-horarios/1.0")
+        connection.setRequestProperty("User-Agent", USER_AGENT)
         if (etag != null) connection.setRequestProperty("If-None-Match", etag)
         try {
             val code = connection.responseCode
