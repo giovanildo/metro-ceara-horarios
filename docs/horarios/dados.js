@@ -96,6 +96,14 @@ async function carregarGrade(indice, tipo, prever = false) {
   return new Grade(g);
 }
 
+/**
+ * Mostrar de quando e de onde são os horários (a linha de situação e o aviso de cópia velha)?
+ * regras.json > download_grade > mostrar_situacao; sem o campo, mostra (22/12/2026).
+ */
+export function situacaoVisivel(regras) {
+  return regras?.download_grade?.mostrar_situacao !== false;
+}
+
 /** Dia com operação especial anunciada que muda o horário ("normal": a notícia diz que não muda). */
 export function diaEspecial(regras, data) {
   const op = regras?.operacoes?.[data];
@@ -113,6 +121,8 @@ export async function carregar() {
     json("regras.json").catch(() => null),
     json("bicicletar.json").catch(() => []),
   ]);
+  // copia.js só avisa da cópia velha se a situação estiver ligada.
+  globalThis.dispatchEvent?.(new CustomEvent("situacao", { detail: situacaoVisivel(regras) }));
   for (const l of regras?.lugares?.lista || []) l.estacao = nomeOficial(l.estacao);
   // Onde o GTFS põe a estação no lugar errado (Sobral, Escola do Cariri), vale a posição de regras.json.
   for (const [id, e] of Object.entries(grade?.estacoes || {})) {

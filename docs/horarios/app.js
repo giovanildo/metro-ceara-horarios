@@ -1,7 +1,7 @@
 import {
   agora, bikeAgora, carregar, dataCurta, distancia, falta, hora, infoEstacao, janelasBike, janelasVolumes, noticiasRecentes, metros, minutosAte, passagem,
   diaEspecial, linhaParada, voltaDaSegunda, passagemDaLinha, fonteLinha, proximas, somarDias, veiculo, avisosDaLinha,
-  esperasLongas, duracaoCurta, regraBike, nomeOficial, diasDoAviso, avisoCurto,
+  esperasLongas, duracaoCurta, regraBike, nomeOficial, diasDoAviso, avisoCurto, situacaoVisivel,
 } from "./dados.js";
 import { PERFIS, Roteador } from "./roteiro.js";
 import { destinoIdaVolta, escolherMetro, escolherVia, mesmaEstacao, viagensSugeridas } from "./idavolta.js";
@@ -2697,9 +2697,14 @@ function status() {
   // A grade de um dia útil comum é igual à do dia útil anterior: a de outro dia do
   // mesmo tipo só preocupa (e vira aviso) quando o Metrofor anunciou operação para
   // hoje. Num domingo sem operação, nenhum horário na tela (nem esta linha).
-  const especial = !domingoSemOperacao(t) && grade.data !== t.data && regras?.operacoes?.[t.data];
+  // Desligável pelo regras.json (download_grade > mostrar_situacao), como no app: desligada
+  // em 22/12/2026, com o Metrofor recusando sem previsão de volta. As notícias seguem.
+  const mostrar = situacaoVisivel(regras);
+  const especial = mostrar && !domingoSemOperacao(t) && grade.data !== t.data && regras?.operacoes?.[t.data];
   el.classList.toggle("alerta", Boolean(especial));
-  if (especial) {
+  if (!mostrar) {
+    el.textContent = "";
+  } else if (especial) {
     el.textContent = "Hoje tem operação especial e os horários do dia ainda não chegaram. Veja a notícia do Metrofor.";
   } else if (!domingoSemOperacao(t) && grade.data === t.data) {
     const hora = indice.tipos?.[grade.tipo]?.atualizado?.slice(11, 16);

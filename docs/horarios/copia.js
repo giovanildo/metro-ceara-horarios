@@ -19,14 +19,17 @@ export function avisoDeCopia(atualizado, date = new Date()) {
 
 if (globalThis.document) {
   let atualizado = null;
+  // Desligado pelo regras.json (download_grade > mostrar_situacao): nenhum aviso de cópia velha.
+  let visivel = true;
   const mostrar = () => {
     const el = document.getElementById("copia-velha");
-    const texto = avisoDeCopia(atualizado);
+    const texto = visivel ? avisoDeCopia(atualizado) : null;
     el.hidden = !texto;
     if (texto && el.textContent !== texto) el.textContent = texto;
   };
   // dados.js avisa a cada vez que lê os horários; o relógio cobre a tela deixada aberta.
   addEventListener("horarios-lidos", (e) => { atualizado = e.detail; mostrar(); });
+  addEventListener("situacao", (e) => { visivel = e.detail; mostrar(); });
   setInterval(mostrar, 30000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) mostrar(); });
 }
