@@ -30,8 +30,7 @@ class MirrorFallbackTest {
         assertFalse(ScheduleStore.mirrorIsBetter(hoje, 0L, hoje, null, 0L))              // sem hora
     }
 
-    @Test fun tresTentativasComTresEDezSegundos() {
-        assertEquals(listOf(3_000L, 10_000L), ScheduleStore.METROFOR_WAITS_MS.toList())
+    @Test fun chavesDoIndice() {
         assertEquals("dia-util", ScheduleStore.mirrorKey(DayType.WEEKDAY))
         assertEquals("sabado", ScheduleStore.mirrorKey(DayType.SATURDAY))
     }

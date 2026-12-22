@@ -35,6 +35,12 @@ data class ScheduleSource(
     /** Com [mirror]: a última vez que a cópia conseguiu a grade do Metrofor, em millis (0 = não se sabe). */
     val metroforOkAt: Long = 0L,
 ) {
+    /**
+     * A cópia é a grade que a tarefa leu do Metrofor naquela hora (não uma feita à mão
+     * com ele recusando): a tela trata como grade do Metrofor (22/12/2026).
+     */
+    val relayed: Boolean get() = mirror && metroforOkAt > 0 && metroforOkAt >= syncedAt
+
     enum class Kind {
         /** Baixada hoje: é a grade do dia. */
         TODAY,
@@ -174,12 +180,13 @@ object ScheduleStore {
     var metroforRefused: Boolean = false
         private set
 
-    /** Esperas entre as tentativas no Metrofor (pedido do dono em 21/12/2026: 3 tentativas, 3 s e 10 s). */
-    val METROFOR_WAITS_MS = longArrayOf(3_000, 10_000)
-
-    /** Passo do download, para a tela: 1 a 3 = tentativa no Metrofor; [STEP_MIRROR] = a cópia; 0 = parado. */
+    /**
+     * Passo do download, para a tela: 1 a 3 = tentativa no Metrofor; [STEP_MIRROR] = a cópia,
+     * depois de o Metrofor falhar; [STEP_MIRROR_FIRST] = a cópia como servidor primário; 0 = parado.
+     */
     val syncStep = MutableStateFlow(0)
     const val STEP_MIRROR = 9
+    const val STEP_MIRROR_FIRST = 10
 
     /** Internet de verdade (rede validada). Sem ela, não repete nem vai à cópia: falharia igual. */
     fun hasInternet(context: Context): Boolean = runCatching {
@@ -187,52 +194,78 @@ object ScheduleStore {
         cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
     }.getOrDefault(true)
 
+    /**
+     * Baixa a grade de hoje dos servidores na ordem do regras.json ([Regras.downloadOrder]).
+     * O primeiro (primário) tem as tentativas de [Regras.retryWaitsMs]; os outros, uma só
+     * (pedido do dono em 22/12/2026). A cópia do GitHub vale se for de hoje, de qualquer
+     * hora. Tudo falhando, lança e a grade guardada fica.
+     */
     suspend fun sync(context: Context, bikeSource: File?) {
         val type = todayType()
         check(!beforeFeedTime()) { "antes de 00:40 o Metrofor pode servir a grade de ontem" }
+        val order = Regras.current.downloadOrder
+        var failure: Exception? = null
         try {
-            val (zip, url) = try {
-                fetchMetrofor(context)
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                metroforRefused = e is HttpRefused
-                if (!hasInternet(context)) throw e
-                syncStep.value = STEP_MIRROR
-                val ok = try {
-                    syncFromMirror(context, type, bikeSource)
-                } catch (m: Exception) {
-                    if (m is CancellationException) throw m
-                    DevLog.log("mirror_fail", "reason" to (m.message ?: m.javaClass.simpleName))
-                    false
+            for ((index, source) in order.withIndex()) {
+                // Sem internet, o próximo servidor falharia igual.
+                if (index > 0 && !hasInternet(context)) break
+                val waits = if (index == 0) Regras.current.retryWaitsMs else emptyList()
+                try {
+                    when (source) {
+                        Regras.SOURCE_GITHUB -> {
+                            val step = if (failure == null) STEP_MIRROR_FIRST else STEP_MIRROR
+                            val today = withRetries(context, waits, { syncStep.value = step }) {
+                                syncFromMirror(context, type, bikeSource)
+                            }
+                            if (today) return
+                            if (failure == null) failure = IllegalStateException("a cópia do GitHub não tem a grade de hoje")
+                        }
+                        Regras.SOURCE_METROFOR -> {
+                            val (zip, url) = withRetries(context, waits, { syncStep.value = it }) { fetchMetrofor(it) }
+                            metroforRefused = false
+                            val target = install(context, type, zip, bikeSource, url, System.currentTimeMillis(), mirror = false, metroforOkAt = 0L)
+                            if (DevLog.isEnabled) {
+                                DevLog.log("sync_ok", "source" to "metrofor", "day_type" to type.name, "date" to today(), "bytes" to zip.size, "lines" to summary(target))
+                            }
+                            return
+                        }
+                    }
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    if (source == Regras.SOURCE_METROFOR) metroforRefused = e is HttpRefused
+                    DevLog.log("sync_source_fail", "source" to source, "reason" to (e.message ?: e.javaClass.simpleName))
+                    failure = e
                 }
-                if (ok) return
-                throw e
             }
-            metroforRefused = false
-            val target = install(context, type, zip, bikeSource, url, System.currentTimeMillis(), mirror = false, metroforOkAt = 0L)
-            if (DevLog.isEnabled) {
-                DevLog.log("sync_ok", "source" to "metrofor", "day_type" to type.name, "date" to today(), "bytes" to zip.size, "lines" to summary(target))
-            }
+            throw failure ?: IllegalStateException("nenhum servidor da grade configurado")
         } finally {
             syncStep.value = 0
         }
     }
 
-    private suspend fun fetchMetrofor(context: Context): Pair<ByteArray, String> {
-        val urls = feedUrls()
+    /**
+     * Roda [block] até dar certo: uma tentativa a mais que [waits], esperando cada uma entre
+     * elas. Sem internet não repete (falharia igual). [onAttempt] recebe o número da tentativa.
+     */
+    private suspend fun <T> withRetries(context: Context, waits: List<Long>, onAttempt: (Int) -> Unit, block: (Int) -> T): T {
         var attempt = 1
         while (true) {
-            syncStep.value = attempt
-            val url = feedUrlFor(urls, attempt)
+            onAttempt(attempt)
             try {
-                return fetch(url, connectTimeout = 8_000, readTimeout = 15_000) to url
+                return block(attempt)
             } catch (e: Exception) {
-                if (e is CancellationException || attempt > METROFOR_WAITS_MS.size || !hasInternet(context)) throw e
+                if (e is CancellationException || attempt > waits.size || !hasInternet(context)) throw e
                 DevLog.log("sync_retry", "attempt" to attempt, "reason" to (e.message ?: e.javaClass.simpleName))
-                delay(METROFOR_WAITS_MS[attempt - 1])
+                delay(waits[attempt - 1])
                 attempt++
             }
         }
+    }
+
+    /** Um pedido ao Metrofor, alternando entre os endereços do regras.json a cada tentativa. */
+    private fun fetchMetrofor(attempt: Int): Pair<ByteArray, String> {
+        val url = feedUrlFor(feedUrls(), attempt)
+        return fetch(url, connectTimeout = 8_000, readTimeout = 15_000) to url
     }
 
     /** A chave do tipo de dia no indice.json do espelho. */
@@ -254,15 +287,22 @@ object ScheduleStore {
         SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).parse(text!!)!!.time
     }.getOrDefault(0L)
 
-    /** A grade de hoje pela cópia do GitHub. false = não serve (outro dia, ou a guardada é mais nova). */
+    /**
+     * A grade de hoje pela cópia do GitHub. true = a grade de hoje está em dia (instalada
+     * agora, ou a guardada já é essa ou mais nova); false = a cópia não é de hoje.
+     */
     private fun syncFromMirror(context: Context, type: DayType, bikeSource: File?): Boolean {
         val indice = JSONObject(String(fetch(MIRROR + "indice.json")))
         val info = indice.optJSONObject("tipos")?.optJSONObject(mirrorKey(type))
         val copiedAt = parseStamp(info?.optString("atualizado"))
-        val p = prefs(context)
-        if (info == null || !mirrorIsBetter(info.optString("data"), copiedAt, today(), p.getString(keyDate(type), null), p.getLong(keySyncedAt(type), 0L))) {
+        if (info == null || info.optString("data") != today() || copiedAt <= 0) {
             DevLog.log("mirror_skip", "date" to info?.optString("data"), "copied_at" to info?.optString("atualizado"))
             return false
+        }
+        val p = prefs(context)
+        if (!mirrorIsBetter(info.optString("data"), copiedAt, today(), p.getString(keyDate(type), null), p.getLong(keySyncedAt(type), 0L))) {
+            DevLog.log("mirror_current", "copied_at" to info.optString("atualizado"))
+            return true
         }
         val zip = fetch(MIRROR + info.getString("gtfs"))
         val okAt = parseStamp(indice.optJSONObject("saude")?.optString("grade"))

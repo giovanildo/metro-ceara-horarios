@@ -66,7 +66,11 @@ fun SourcesScreen(schedule: ScheduleSource, onBack: () -> Unit) {
                 title = stringResource(R.string.sources_schedule_title),
                 line = when (schedule.kind) {
                     ScheduleSource.Kind.TODAY -> stringResource(
-                        if (schedule.mirror) R.string.sources_schedule_today_mirror else R.string.sources_schedule_today,
+                        when {
+                            schedule.relayed -> R.string.sources_schedule_today_relayed
+                            schedule.mirror -> R.string.sources_schedule_today_mirror
+                            else -> R.string.sources_schedule_today
+                        },
                         formatClock(schedule.syncedAt),
                     )
                     else -> stringResource(

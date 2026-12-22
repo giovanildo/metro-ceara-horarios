@@ -59,6 +59,7 @@ fun scheduleStatusText(source: ScheduleSource, syncing: Boolean): String {
     val step = ScheduleStore.syncStep.collectAsState().value
     if (syncing) return when (step) {
         ScheduleStore.STEP_MIRROR -> stringResource(R.string.schedule_syncing_mirror)
+        ScheduleStore.STEP_MIRROR_FIRST -> stringResource(R.string.schedule_syncing_first)
         in 2..3 -> stringResource(R.string.schedule_syncing_retry, step)
         else -> stringResource(R.string.schedule_syncing)
     }
@@ -69,7 +70,8 @@ fun scheduleStatusText(source: ScheduleSource, syncing: Boolean): String {
         isSundayWithoutService() ->
             stringResource(R.string.schedule_day_type, stringResource(R.string.day_type_weekday)) + lastSync
         scheduleStatusIsEarly(source) -> stringResource(R.string.schedule_before_feed) + lastSync
-        source.kind == ScheduleSource.Kind.TODAY && stamp != null && source.mirror ->
+        // A cópia que a tarefa leu do Metrofor naquela hora é a grade dele: mesma frase de sempre.
+        source.kind == ScheduleSource.Kind.TODAY && stamp != null && source.mirror && !source.relayed ->
             if (source.metroforOkAt > 0) {
                 stringResource(R.string.schedule_today_mirror_since, formatClock(source.syncedAt), syncStamp(source.metroforOkAt))
             } else {
@@ -132,8 +134,8 @@ fun ScheduleStatus(
     val warning = scheduleStatusIsWarning(source) && !scheduleStatusIsEarly(source)
     // No dia normal, só o ícone com a data e a hora do último download: a frase
     // inteira, ao lado das notícias do Metrofor, parecia mais uma notícia.
-    // A cópia do GitHub vai com a frase inteira: a pessoa precisa saber que o Metrofor não liberou.
-    val compact = !syncing && !warning && !scheduleStatusIsEarly(source) && source.syncedAt > 0 && !source.mirror
+    // A cópia feita com o Metrofor recusando vai com a frase inteira: a pessoa precisa saber.
+    val compact = !syncing && !warning && !scheduleStatusIsEarly(source) && source.syncedAt > 0 && (!source.mirror || source.relayed)
     val color = if (syncing || !warning) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
     val fullText = scheduleStatusText(source, syncing)
     Row(

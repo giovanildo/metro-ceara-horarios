@@ -189,6 +189,15 @@ class Regras(
      * ([ScheduleStore.FEED_URL]). Mudar aqui vale para todos sem versão nova (21/12/2026).
      */
     val feedUrls: List<String> = emptyList(),
+    /**
+     * De onde o app baixa a grade, na ordem ("download_grade" › "ordem"): "github" (a cópia
+     * que a tarefa faz do Metrofor algumas vezes por dia) e "metrofor" (os [feedUrls]).
+     * O primeiro é o primário: tem as tentativas de [retryWaitsMs]; os outros, uma só.
+     * Decisão do dono em 22/12/2026: o app busca na cópia e só a tarefa vai ao Metrofor.
+     */
+    val downloadOrder: List<String> = DEFAULT_DOWNLOAD_ORDER,
+    /** Esperas entre as tentativas no servidor primário ("esperas_seg"): 3 tentativas = 2 esperas. */
+    val retryWaitsMs: List<Long> = DEFAULT_RETRY_WAITS_MS,
 ) {
     /**
      * As notícias de [oldest] até [today] ("AAAA-MM-DD"), da mais nova para a mais
@@ -245,6 +254,10 @@ class Regras(
         operations[day]?.hours?.get(routeName.trim().lowercase())
 
     companion object {
+        // Antes de [current]: ele é criado com estes padrões.
+        val DEFAULT_DOWNLOAD_ORDER = listOf(SOURCE_GITHUB, SOURCE_METROFOR)
+        val DEFAULT_RETRY_WAITS_MS = listOf(3_000L, 5_000L)
+
         /** Sem arquivo (ou com erro nele), o app segue sem avisos de bike e de passagem. */
         @Volatile var current = Regras(emptyMap(), emptyMap(), emptyList())
             private set
@@ -284,6 +297,18 @@ class Regras(
         }.getOrDefault(false)
 
         fun validFeedUrls(list: List<String>): List<String> = list.map { it.trim() }.filter(::validFeedUrl).distinct()
+
+        const val SOURCE_GITHUB = "github"
+        const val SOURCE_METROFOR = "metrofor"
+
+        /** Só os nomes conhecidos, sem repetir; nenhum válido = o padrão. */
+        fun validDownloadOrder(list: List<String>?): List<String> =
+            list.orEmpty().map { it.trim().lowercase() }.filter { it == SOURCE_GITHUB || it == SOURCE_METROFOR }
+                .distinct().ifEmpty { DEFAULT_DOWNLOAD_ORDER }
+
+        /** De 0 a 5 esperas, cada uma de 1 a 30 s; fora disso, o padrão (um erro não deixa a pessoa esperando minutos). */
+        fun validRetryWaits(seconds: List<Int>?): List<Long> =
+            seconds?.takeIf { it.size <= 5 && it.all { s -> s in 1..30 } }?.map { it * 1_000L } ?: DEFAULT_RETRY_WAITS_MS
 
         fun parse(json: String): Regras {
             val root = JSONObject(json)
@@ -449,6 +474,14 @@ class Regras(
                 feedUrls = root.optJSONObject("download_grade")?.optJSONArray("enderecos")?.let { a ->
                     validFeedUrls((0 until a.length()).map { a.optString(it) })
                 }.orEmpty(),
+                downloadOrder = validDownloadOrder(
+                    root.optJSONObject("download_grade")?.optJSONArray("ordem")?.let { a -> (0 until a.length()).map { a.optString(it) } },
+                ),
+                retryWaitsMs = validRetryWaits(
+                    root.optJSONObject("download_grade")?.optJSONArray("esperas_seg")?.let { a ->
+                        (0 until a.length()).map { if (a.get(it) is Number) a.getInt(it) else -1 }
+                    },
+                ),
             )
         }
 
