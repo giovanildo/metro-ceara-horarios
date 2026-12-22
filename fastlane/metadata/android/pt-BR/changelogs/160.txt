@@ -1,0 +1,1 @@
+• Tela mais limpa: o app não mostra mais avisos sobre de quando são os horários. As notícias do Metrofor, como os horários especiais de fim de ano, continuam aparecendo.
