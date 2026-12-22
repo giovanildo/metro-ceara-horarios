@@ -51,6 +51,7 @@ import datas_especiais  # noqa: E402
 import mudancas  # noqa: E402
 import operacoes  # noqa: E402
 import paginas  # noqa: E402
+from agente import AGENTE
 
 FORTALEZA = timezone(timedelta(hours=-3))  # sem horario de verao
 TIPOS = {5: "sabado", 6: "domingo"}  # weekday() -> tipo; o resto e dia util
@@ -157,7 +158,7 @@ def baixar_feed(source):
     esperas = [10, 30]
     for tentativa in range(len(esperas) + 1):
         url = urls[tentativa % len(urls)]
-        req = urllib.request.Request(url, headers={"User-Agent": "metro-ceara-horarios/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": AGENTE})
         print(f"baixando {url} (tentativa {tentativa + 1})", flush=True)
         try:
             with urllib.request.urlopen(req, context=ctx, timeout=20) as resp:
@@ -177,7 +178,7 @@ def avisos_do_metrofor():
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
-    req = urllib.request.Request(NOTICIAS_URL, headers={"User-Agent": "Mozilla/5.0 (metro-ceara-horarios)"})
+    req = urllib.request.Request(NOTICIAS_URL, headers={"User-Agent": AGENTE})
     with urllib.request.urlopen(req, context=ctx, timeout=60) as resp:
         xml = resp.read().decode("utf-8", "replace")
     avisos = []

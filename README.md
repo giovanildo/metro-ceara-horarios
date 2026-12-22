@@ -1693,6 +1693,13 @@ vira seis por dia) e para não depender dele no dia a dia. Tudo no `regras.json`
   Metrofor primeiro (3 tentativas e a cópia em ~17 s) e só GitHub, com e sem internet.
   Os apps até a 1.156 seguem como antes: Metrofor primeiro e a cópia como reserva.
 
+**Identificador nos pedidos ao Metrofor** (22/12/2026): os scripts (GTFS, notícias,
+páginas oficiais, Bicicletar) se identificam como `metro-ceara-horarios/1.0 (app nao
+oficial; +https://metrocearahorarios.com.br)`, definido num lugar só,
+[`tools/agente.py`](tools/agente.py). Antes, as notícias e as páginas iam como
+`Mozilla/5.0 (metro-ceara-horarios)`, que começava como navegador. O app ainda manda
+`metro-ceara-horarios/1.0` (trocar na próxima versão).
+
 **Endereço da grade configurável** (21/12/2026, lido pelo app a partir da 1.156): o
 bloco `download_grade` › `enderecos` do `regras.json` diz de onde baixar a grade, na
 ordem; com mais de um, as três tentativas alternam entre eles. Só vale `https` num

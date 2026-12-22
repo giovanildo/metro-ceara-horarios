@@ -28,6 +28,7 @@ STATE = os.path.join(ROOT, "tools", "data-state.json")
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_db  # noqa: E402
+from agente import AGENTE
 
 # O mesmo endereco do app e da tarefa: regras.json ("download_grade") ou o padrao.
 GTFS_URL = build_db.feed_urls()[0]
@@ -45,7 +46,7 @@ def fetch(url, insecure=False):
         context = ssl.create_default_context()
         context.check_hostname = False
         context.verify_mode = ssl.CERT_NONE
-    request = urllib.request.Request(url, headers={"User-Agent": "metro-ceara-horarios/1.0"})
+    request = urllib.request.Request(url, headers={"User-Agent": AGENTE})
     with urllib.request.urlopen(request, context=context, timeout=90) as response:
         return response.read()
 

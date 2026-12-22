@@ -21,6 +21,7 @@ import sys
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
+from agente import AGENTE
 
 FORTALEZA = timezone(timedelta(hours=-3))
 API = "https://www.ce.gov.br/metrofor/wp-json/wp/v2/posts"
@@ -143,7 +144,7 @@ def posts_recentes(hoje, dias, busca=None):
     if busca:
         params["search"] = busca
     req = urllib.request.Request(API + "?" + urllib.parse.urlencode(params),
-                                 headers={"User-Agent": "Mozilla/5.0 (metro-ceara-horarios)"})
+                                 headers={"User-Agent": AGENTE})
     with urllib.request.urlopen(req, context=ctx, timeout=60) as resp:
         return json.load(resp)
 

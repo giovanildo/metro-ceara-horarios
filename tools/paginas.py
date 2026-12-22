@@ -27,6 +27,7 @@ import ssl
 import sys
 import urllib.error
 import urllib.request
+from agente import AGENTE
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 CERTIFICADO = os.path.join(RAIZ, "certificados", "amazon-rsa-2048-m01.pem")
@@ -60,7 +61,7 @@ MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "
 def baixar(url):
     ctx = ssl.create_default_context()
     ctx.load_verify_locations(CERTIFICADO)
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (metro-ceara-horarios)"})
+    req = urllib.request.Request(url, headers={"User-Agent": AGENTE})
     with urllib.request.urlopen(req, context=ctx, timeout=60) as resp:
         return resp.read()
 
