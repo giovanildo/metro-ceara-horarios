@@ -109,6 +109,21 @@ jobs:
           if [ "$codigo" = 0 ]; then echo "::notice title=Grade::Baixada do Metrofor agora."; fi
           exit "$codigo"
 
+      # Etapa 2 do gerador (23/12/2026): sem grade real do dia (do Metrofor ou cópia manual),
+      # publica a grade montada pelos planos e avisos, marcada como gerada. A real sempre ganha.
+      # Só com regras.json > gerador > publicar = true. Falhar aqui não derruba a rodada.
+      - name: Grade montada (gerador)
+        id: montada
+        if: steps.gerar.outcome == 'success'
+        continue-on-error: true
+        env:
+          TZ: America/Fortaleza
+        run: |
+          if ! git fetch --depth 1 origin arquivo; then echo "Sem o ramo arquivo."; exit 0; fi
+          git worktree add arq FETCH_HEAD
+          git -C arq switch -c arquivo
+          python3 tools/publicar_gerada.py out arq
+
       - name: Publicar se mudou
         if: steps.gerar.outcome == 'success'
         run: |
@@ -117,7 +132,9 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nada mudou."
           else
-            if [ "${{ steps.gerar.outputs.grade }}" = falhou ]; then
+            if [ "${{ steps.montada.outputs.publicada }}" = 1 ]; then
+              git commit -q -m "Horários de $(date +%F) montados pelo gerador (sem grade real do dia)"
+            elif [ "${{ steps.gerar.outputs.grade }}" = falhou ]; then
               git commit -q -m "Avisos de $(date +%F) (grade do Metrofor sem resposta)"
             elif [ "${{ steps.gerar.outputs.grade }}" = pulada ]; then
               git commit -q -m "Avisos de $(date +%F) (sem ir ao Metrofor: fora dos horários de cópia)"
@@ -161,9 +178,11 @@ jobs:
         env:
           TZ: America/Fortaleza
         run: |
-          if ! git fetch --depth 1 origin arquivo; then echo "Sem o ramo arquivo."; exit 0; fi
-          git worktree add arq FETCH_HEAD
-          git -C arq switch -c arquivo
+          if [ ! -d arq ]; then
+            if ! git fetch --depth 1 origin arquivo; then echo "Sem o ramo arquivo."; exit 0; fi
+            git worktree add arq FETCH_HEAD
+            git -C arq switch -c arquivo
+          fi
           python3 tools/arquivo_grade.py out arq
           cd arq
           git add -A
