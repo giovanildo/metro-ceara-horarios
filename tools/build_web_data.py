@@ -225,33 +225,7 @@ def regras_com_datas_especiais(out, saude):
             automaticas = {}
     regras["datas_especiais"] = {**automaticas, **manuais}
     regras["operacoes"] = operacoes_das_noticias(out, regras.get("operacoes", {}), saude)
-    regras["operacoes"] = com_comunicado(regras, datetime.now(FORTALEZA).date())
     return regras
-
-
-def com_comunicado(regras, hoje, dias=7):
-    """O nosso comunicado (regras.json > comunicado) como aviso de "funcionamento normal" de hoje
-    e dos proximos dias (7), para aparecer no topo de TODAS as versoes do app (desde a 1.46) e da lite, que so
-    sabem mostrar os avisos de operacao (23/12/2026, pedido dele: compativel com todas as versoes).
-    O titulo diz de quem e, porque as versoes poem "Metrofor," na frente. Cuidados:
-    - "normal": nao mexe na grade nem notifica (as notificacoes, desde a 1.77, so avisam operacao
-      que muda o horario);
-    - nunca no domingo: desde a 1.60, domingo com aviso conta como domingo com operacao;
-    - nunca num dia que ja tem aviso do Metrofor (o dele vale mais).
-    Com 7 dias, ele aparece mesmo quando os proximos dias tem aviso do Metrofor (24 a 27/12).
-    A tarefa refaz a cada rodada, entao os dias andam sozinhos."""
-    c = regras.get("comunicado") or {}
-    ops = dict(regras.get("operacoes") or {})
-    if not c.get("ativo") or not c.get("titulo_aviso"):
-        return ops
-    for i in range(dias):
-        dia = hoje + timedelta(days=i)
-        d = dia.isoformat()
-        if dia.weekday() == 6 or d in ops:
-            continue
-        ops[d] = {"titulo": c["titulo_aviso"], "link": c.get("link", ""), "publicada": c.get("desde", d),
-                  "normal": True, "comunicado": True}
-    return ops
 
 
 def operacoes_das_noticias(out, manuais, saude):
