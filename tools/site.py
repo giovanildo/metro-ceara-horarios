@@ -345,15 +345,15 @@ CABECA = """<!doctype html>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <nav class="topo"><div class="largura">
   <a class="marca" href="{raiz}"><img src="{raiz}img/icon.png" alt="" width="32" height="32"><span class="marca-nome">Metrô Ceará</span></a>
-  <span class="menu"><a href="{raiz}estacoes/">Estações</a><a href="{raiz}linhas/">Linhas</a><a class="opcional" href="{raiz}perguntas-frequentes/">Dúvidas</a><a class="opcional" href="{raiz}fortaleza-de-metro/">Fortaleza de metrô</a><a class="opcional" href="{raiz}literatura/">Literatura e artes</a><a class="duas-linhas" href="{raiz}mulheres/#vagao">Vagão Feminino</a><a href="{raiz}mulheres/#nina">Nina</a><a class="abrir" href="{raiz}horarios/">Horários<span class="so-largo"> agora</span></a></span>
+  <span class="menu"><a href="{raiz}estacoes/">Estações</a><a href="{raiz}linhas/">Linhas</a><a class="opcional" href="{raiz}perguntas-frequentes/">Dúvidas</a><a class="opcional" href="{raiz}fortaleza-de-metro/">Fortaleza de metrô</a><a class="opcional" href="{raiz}noticias/">Notícias</a><a class="opcional" href="{raiz}literatura/">Literatura e artes</a><a class="duas-linhas" href="{raiz}mulheres/#vagao">Vagão Feminino</a><a href="{raiz}mulheres/#nina">Nina</a><a class="abrir" href="{raiz}horarios/">Horários<span class="so-largo"> agora</span></a></span>
 </div></nav>
 """
 
 RODAPE = """<footer class="rodape"><div class="largura">
   <p><strong>Metrô Ceará</strong> é um guia independente, feito por um passageiro. <strong>Não é o site oficial do Metrofor</strong>
-  nem do Governo do Ceará. Os horários vêm do GTFS que o Metrofor publica; endereços, passagem e acessibilidade, do site
+  nem do Governo do Ceará. Os horários vêm do quadro oficial do Metrofor (<a href="{raiz}noticias/horarios-do-app/">como estão agora</a>); endereços, passagem e acessibilidade, do site
   do Metrofor (conferidos em {conferido}). Lugares por perto: © colaboradores do OpenStreetMap. Fotos das estações: Wikimedia Commons, com o autor e a licença em cada uma; as marcadas “foto do guia, em campo” são de quem faz este guia. Vídeos: YouTube, com o canal de cada um.</p>
-  <p>Viu algo errado? <a href="{whats}">Conte pelo WhatsApp</a> · <a href="{raiz}perguntas-frequentes/">Perguntas frequentes</a> · <a href="{raiz}">Sobre o app</a> · <a href="{raiz}historia/">História do app</a> · <a href="{raiz}literatura/">Literatura e artes</a> · <a href="{raiz}nomes-das-estacoes/">Nomes das estações</a> · <a href="{raiz}mulheres/">Vagão feminino e Nina</a> · <a href="{raiz}privacidade.html">Privacidade</a></p>
+  <p>Viu algo errado? <a href="{whats}">Conte pelo WhatsApp</a> · <a href="{raiz}perguntas-frequentes/">Perguntas frequentes</a> · <a href="{raiz}">Sobre o app</a> · <a href="{raiz}historia/">História do app</a> · <a href="{raiz}noticias/">Notícias</a> · <a href="{raiz}literatura/">Literatura e artes</a> · <a href="{raiz}nomes-das-estacoes/">Nomes das estações</a> · <a href="{raiz}mulheres/">Vagão feminino e Nina</a> · <a href="{raiz}privacidade.html">Privacidade</a></p>
   <p class="gerado">Página gerada em {gerado}.</p>
 </div></footer>
 <script src="{raiz}site/passeio.js" defer></script>
@@ -1367,27 +1367,77 @@ def pagina_conheca_app(d):
                   corpo="\n".join(h))
 
 
-# ---------- comunicado nosso (regras.json > comunicado, 23/12/2026)
+# ---------- notícias do site (tools/site_noticias.json, 23/12/2026)
 
-def pagina_comunicado(d):
-    """A pagina completa do comunicado: o aviso do topo do app e da lite leva para ca."""
-    c = d.regras.get("comunicado") or {}
+NOTICIAS = os.path.join(RAIZ, "tools", "site_noticias.json")
+
+
+def carregar_noticias():
+    try:
+        with open(NOTICIAS, encoding="utf-8") as fh:
+            return json.load(fh).get("noticias", [])
+    except (OSError, ValueError):
+        return []
+
+
+def data_noticia(iso):
+    meses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
+             "setembro", "outubro", "novembro", "dezembro"]
+    a, m, d = iso.split("-")
+    return f"{int(d)} de {meses[int(m) - 1]} de {a}"
+
+
+def paragrafo_noticia(t):
+    """'Rótulo: resto' vira <strong>Rótulo:</strong> resto, se o rótulo for curto."""
+    rotulo, _, resto = t.partition(": ")
+    if resto and len(rotulo) <= 40 and "." not in rotulo:
+        return f"<p><strong>{esc(rotulo)}:</strong> {esc(resto)}</p>"
+    return f"<p>{esc(t)}</p>"
+
+
+def pagina_noticias(d, noticias):
+    raiz = "../"
+    h = ['<header class="faixa"><div class="largura">', migalhas(raiz, [("Notícias", None)]),
+         "<h1>Notícias</h1>",
+         '<p class="endereco">Notícias do app Metrô Ceará, feito por um passageiro. Não são notícias do Metrofor: '
+         f'as dele ficam no <a href="https://www.ce.gov.br/metrofor/" target="_blank" rel="noopener">site do Metrofor</a> '
+         "e aparecem como avisos no app.</p>",
+         "</div></header>", '<main id="conteudo" class="largura"><section><ul class="lista">']
+    for n in noticias:
+        h.append(f'<li><a href="{esc(n["slug"])}/"><strong>{esc(n["titulo"])}</strong></a>'
+                 f'<br><span class="dica">{esc(data_noticia(n["data"]))}</span><br>{esc(n.get("resumo", ""))}</li>')
+    h.append("</ul></section></main>")
+    return pagina(d, caminho="noticias/", titulo="Notícias | Metrô Ceará",
+                  descricao="Notícias do app Metrô Ceará, de horários do metrô e VLT do Ceará: o que muda no app e por quê.",
+                  corpo="\n".join(h))
+
+
+def pagina_noticia(d, n):
     raiz = "../../"
-    desde = c.get("desde", "")
-    data = f"{int(desde[8:10])}/{int(desde[5:7])}/{desde[:4]}" if len(desde) == 10 else ""
     h = ['<header class="faixa"><div class="largura">',
-         migalhas(raiz, [("Avisos", None)]),
-         f"<h1>{esc(c.get('titulo', 'Aviso'))}</h1>",
-         f'<p class="endereco">Aviso do app Metrô Ceará, não do Metrofor{f" · {data}" if data else ""}</p>',
-         "</div></header>",
-         '<main id="conteudo" class="largura"><section>']
-    h += [f"<p>{esc(t)}</p>" for t in c.get("texto", [])]
-    if c.get("link_oficial"):
-        h.append(f'<p><a class="botao" href="{esc(c["link_oficial"])}" target="_blank" rel="noopener">Abrir o site do Metrofor ↗</a> '
-                 f'<a class="botao vazado-escuro" href="{raiz}horarios/">Abrir os horários do app</a></p>')
-    h.append("</section></main>")
-    return pagina(d, caminho="avisos/horarios-do-app/", titulo=f"{c.get('titulo', 'Aviso')} | Metrô Ceará",
-                  descricao=c.get("resumo", ""), corpo="\n".join(h))
+         migalhas(raiz, [("Notícias", f"{raiz}noticias/"), (n["titulo"], None)]),
+         f"<h1>{esc(n['titulo'])}</h1>",
+         f'<p class="endereco">Notícia do app Metrô Ceará, não do Metrofor · {esc(data_noticia(n["data"]))}</p>',
+         "</div></header>", '<main id="conteudo" class="largura"><section>']
+    h += [paragrafo_noticia(t) for t in n.get("texto", [])]
+    links = []
+    for i, l in enumerate(n.get("links", [])):
+        url = l["url"] if l["url"].startswith("https://") else raiz + l["url"]
+        alvo = ' target="_blank" rel="noopener"' if l["url"].startswith("https://") else ""
+        links.append(f'<a class="botao{"" if i == 0 else " vazado-escuro"}" href="{esc(url)}"{alvo}>{esc(l["texto"])}</a>')
+    if links:
+        h.append(f'<p class="acoes">{" ".join(links)}</p>')
+    h.append(f'<p><a href="{raiz}noticias/">‹ Todas as notícias</a></p></section></main>')
+    return pagina(d, caminho=f"noticias/{n['slug']}/", titulo=f"{n['titulo']} | Metrô Ceará",
+                  descricao=n.get("resumo", ""), corpo="\n".join(h))
+
+
+def pagina_mudou_para(para, titulo):
+    """Endereço antigo que passou para outro (redireciona e não entra na busca)."""
+    return (f'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<title>{esc(titulo)} | Metrô Ceará</title>'
+            f'<link rel="canonical" href="{SITE}{para}"><meta http-equiv="refresh" content="0; url=../../{para}">'
+            f'<meta name="robots" content="noindex"></head><body><p><a href="../../{para}">{esc(titulo)}</a></p></body></html>\n')
 
 
 # ---------- Nina e vagão feminino (tools/site_nina.json)
@@ -2154,9 +2204,16 @@ def main():
     escrever(os.path.join(DOCS, "nomes-das-estacoes", "index.html"), pagina_nomes(d))
     escrever(os.path.join(DOCS, "passeio", "index.html"), pagina_passeio(d))
     escrever(os.path.join(DOCS, "conheca-o-app", "index.html"), pagina_conheca_app(d))
-    if (d.regras.get("comunicado") or {}).get("ativo"):
-        escrever(os.path.join(DOCS, "avisos", "horarios-do-app", "index.html"), pagina_comunicado(d))
-        caminhos.append("avisos/horarios-do-app/")
+    noticias = carregar_noticias()
+    if noticias:
+        escrever(os.path.join(DOCS, "noticias", "index.html"), pagina_noticias(d, noticias))
+        caminhos.append("noticias/")
+        for nt in noticias:
+            escrever(os.path.join(DOCS, "noticias", nt["slug"], "index.html"), pagina_noticia(d, nt))
+            caminhos.append(f"noticias/{nt['slug']}/")
+    # 23/12/2026: a primeira notícia nasceu em /avisos/horarios-do-app/ e passou para /noticias/.
+    escrever(os.path.join(DOCS, "avisos", "horarios-do-app", "index.html"),
+             pagina_mudou_para("noticias/horarios-do-app/", "Como estão os horários do app"))
     escrever(os.path.join(DOCS, "site", "passeio.js"), passeio_js())
     if d.turismo:
         escrever(os.path.join(DOCS, "fortaleza-de-metro", "index.html"), pagina_turismo(d))

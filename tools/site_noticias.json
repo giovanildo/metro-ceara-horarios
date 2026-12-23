@@ -1,0 +1,30 @@
+{
+  "_sobre": "Notícias do site (tools/site.py → /noticias/ e /noticias/<slug>/), da mais nova para a mais antiga. Notícias nossas, do app, não do Metrofor. Para publicar uma nova, acrescente uma entrada no começo da lista; 'texto' é uma lista de parágrafos (cada um pode começar por um rótulo terminado em dois-pontos, que sai em negrito). Criada em 23/12/2026.",
+  "noticias": [
+    {
+      "slug": "horarios-do-app",
+      "data": "2026-12-23",
+      "titulo": "Como estão os horários do app",
+      "resumo": "Desde 21/12, o site do Metrofor não libera mais o arquivo de horários para aplicativos. Contamos o que mudou, como o app monta os horários agora e o quanto dá para confiar neles.",
+      "texto": [
+        "O que aconteceu: desde a manhã de 21 de dezembro de 2026, o site do Metrofor deixou de liberar o arquivo de horários para aplicativos. Pelo navegador ele continua aberto, mas programas, como o nosso app, recebem uma resposta de acesso proibido. Não sabemos se foi uma decisão sobre o app ou uma regra geral de proteção do servidor.",
+        "O que o app faz agora: para você não ficar sem horário, o app (a partir da versão 1.155; a mais nova é a 1.160) usa uma grade montada a cada dia a partir do último quadro oficial do Metrofor e dos avisos que ele publica no site dele. Isso inclui os dias especiais: as vésperas de Natal e de Ano-Novo, quando o metrô fecha mais cedo, os feriados, os dias sem operação e as linhas que não rodam em certos dias. Quem ainda está numa versão mais antiga fica com os últimos horários que baixou: vale atualizar pela Play Store.",
+        "O quanto dá para confiar: antes de usar esse jeito de montar os horários, testamos com dois meses de histórico. Nos dias comuns, os horários montados bateram com os oficiais em mais de 99% das viagens. A grade de 24/12 ficou igual ao quadro especial publicado pelo próprio Metrofor. E, na conferência de 23/12 com o quadro oficial baixado pelo navegador, os horários estavam iguais nas 337 viagens do dia.",
+        "O que pode ficar diferente: o Metrofor às vezes ajusta horários durante o dia, para acompanhar a operação, e esses ajustes podem não aparecer no app. Se o Metrofor trocar o quadro de uma linha sem anunciar, o app só acompanha depois que conferirmos. O app nunca mostrou a posição do trem em tempo real: são os horários programados.",
+        "O que fizemos para pesar menos: na versão 1.160, o app não consulta mais o servidor do Metrofor. Os horários chegam por uma cópia nossa, e o nosso serviço tenta o arquivo oficial uma única vez por dia, às 5h, se identificando como app não oficial.",
+        "O que pedimos: em 23 de dezembro, pedimos ao Metrofor, pela ouvidoria, que libere essa consulta diária ao arquivo. Estamos aguardando a resposta. Quando o acesso voltar, contamos aqui.",
+        "Como conferir: os horários oficiais continuam no site do Metrofor, na opção Horários. Este app é feito por um passageiro, não é oficial e é só mais uma opção."
+      ],
+      "links": [
+        {
+          "texto": "Abrir o site do Metrofor ↗",
+          "url": "https://www.ce.gov.br/metrofor/"
+        },
+        {
+          "texto": "Abrir os horários do app",
+          "url": "horarios/"
+        }
+      ]
+    }
+  ]
+}
