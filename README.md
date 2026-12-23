@@ -1705,18 +1705,6 @@ vira seis por dia) e para não depender dele no dia a dia. Tudo no `regras.json`
   Metrofor primeiro (3 tentativas e a cópia em ~17 s) e só GitHub, com e sem internet.
   Os apps até a 1.156 seguem como antes: Metrofor primeiro e a cópia como reserva.
 
-**Comunicado sobre os horários** (23/12/2026, pedido dele: "seja transparente", compatível com
-todas as versões instaladas). O texto fica no `regras.json` › `comunicado`. Como as versões do app
-só sabem mostrar no topo os avisos de operação (`operacoes`, lidos desde a 1.46), o
-`build_web_data.py` (`com_comunicado`) publica o comunicado como aviso de **funcionamento normal**
-para hoje e os próximos 7 dias. O `titulo_aviso` diz de quem é ("Aviso do app Metrô Ceará, não do
-Metrofor: …"), porque o app põe "Metrofor," na frente. Ficam de fora os domingos (desde a 1.60,
-domingo com aviso conta como domingo com operação) e os dias que já têm aviso do Metrofor.
-"normal" não mexe na grade nem notifica (as notificações, desde a 1.77, só avisam operação que
-muda o horário). O "Saiba mais" leva à página `avisos/horarios-do-app/` do site, gerada pelo
-`tools/site.py` a partir do `texto`; a página inicial do site também aponta para ela.
-`ativo: false` tira tudo, sem versão nova.
-
 **Gerador de grade, etapa 1: modo sombra** (23/12/2026). A grade do Metrofor é feita de poucos
 planos que se repetem (dia útil, sábado e moldes de feriado, domingo de ENEM, sábado de ENEM e
 eleição), e cada sentido tem um tempo fixo entre as estações. [`tools/gerador.py`](tools/gerador.py)
