@@ -31,9 +31,9 @@
   },
 
   "gerador": {
-      "_sobre": "Gerador de grade (tools/gerador.py e tools/arquivo_grade.py). ligado=false para a geração e o arquivo; publicar=false = modo sombra: gera e guarda no ramo arquivo, mas não publica para os usuários (etapa 1, 23/12/2026).",
+      "_sobre": "Gerador de grade (tools/gerador.py e tools/arquivo_grade.py). ligado=false para a geração e o arquivo; publicar=false = modo sombra: gera e guarda no ramo arquivo, mas não publica para os usuários (etapa 1, 23/12/2026). publicar=true (ligado por ele em 23/12/2026): sem grade real do dia, a montada é publicada para o app e a lite.",
       "ligado": true,
-      "publicar": false
+      "publicar": true
   },
 
   "bike": {
