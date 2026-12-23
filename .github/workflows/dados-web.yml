@@ -152,6 +152,25 @@ jobs:
           fi
           echo "Grade baixada do Metrofor."
 
+      # Gerador de grade em modo sombra (etapa 1, 23/12/2026): monta a grade de hoje e dos
+      # próximos 7 dias e guarda no ramo "arquivo" (com a grade real do dia, quando houver, e a
+      # comparação). Nada daqui chega aos usuários. Falhar aqui não derruba a rodada.
+      - name: Arquivo da grade (gerador em modo sombra)
+        if: steps.gerar.outcome == 'success'
+        continue-on-error: true
+        env:
+          TZ: America/Fortaleza
+        run: |
+          if ! git fetch --depth 1 origin arquivo; then echo "Sem o ramo arquivo."; exit 0; fi
+          git worktree add arq FETCH_HEAD
+          git -C arq switch -c arquivo
+          python3 tools/arquivo_grade.py out arq
+          cd arq
+          git add -A
+          if git diff --cached --quiet; then echo "Arquivo sem mudança."; exit 0; fi
+          git commit -q -m "Arquivo da grade de $(date +%F)"
+          git push origin arquivo
+
       # Depois de mais de um dia sem a grade, a volta vira uma issue (chega por e-mail).
       - name: Avisar que o Metrofor voltou
         if: steps.gerar.outputs.voltou == '1'
