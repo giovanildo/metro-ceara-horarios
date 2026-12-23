@@ -2464,7 +2464,10 @@ function telaFontes() {
       mudança. Estimativas do app não são dados do Metrofor.</p>
     <div class="fonte-item"><strong>Horários</strong>
       <p>O app baixa a grade do dia publicada pelo Metrofor. São os horários programados: o app não sabe de atrasos.</p>
-      <p class="fonte">${hoje ? `Fonte: GTFS do Metrofor · baixados hoje${horaBaixada ? ` às ${horaBaixada}` : ""} · valem só para hoje`
+      <p class="fonte">${hoje && indice.tipos?.[grade.tipo]?.gerada
+        // Grade montada pelo gerador (tools/gerador.py, 23/12/2026), quando ninguém conseguiu baixar a do dia.
+        ? `Montados a partir do último quadro oficial do Metrofor e dos avisos dele · hoje${horaBaixada ? ` às ${horaBaixada}` : ""} · valem só para hoje`
+        : hoje ? `Fonte: GTFS do Metrofor · baixados hoje${horaBaixada ? ` às ${horaBaixada}` : ""} · valem só para hoje`
         : `Fonte: GTFS do Metrofor · grade de ${dataCurta(grade.data)} · o Metrofor publica a grade de cada dia`}</p></div>`;
   for (const id of Object.keys(regras?.fontes || {})) {
     const f = fonteLinha(regras, id, t.data);
