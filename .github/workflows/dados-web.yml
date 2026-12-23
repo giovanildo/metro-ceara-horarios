@@ -63,7 +63,7 @@ jobs:
   dados:
     runs-on: ubuntu-latest
     outputs:
-      ok: ${{ steps.grade.outcome == 'success' }}
+      ok: ${{ steps.gerar.outcome == 'success' && steps.grade.outcome != 'failure' }}
     steps: &passos
       - uses: actions/checkout@v4
 
@@ -88,12 +88,25 @@ jobs:
           # A 2ª e a 3ª máquina só rodam se a grade falhou na anterior: insistem mesmo
           # com a tentativa deste horário de cópia já anotada.
           GRADE_INSISTIR: ${{ github.job != 'dados' && '1' || '' }}
+          # O script grava aqui quando o Metrofor volta a entregar depois de mais de um dia.
+          GRADE_VOLTOU: ${{ runner.temp }}/grade-voltou.txt
         run: |
           if [ "$SIMULAR_FALHA" = true ]; then echo "Falha simulada."; exit 1; fi
           codigo=0
           python3 tools/build_web_data.py out || codigo=$?
-          if [ "$codigo" = 75 ]; then echo "grade=falhou" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if [ "$codigo" = 76 ]; then echo "grade=pulada" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Verde não quer dizer "baixou do Metrofor": o aviso no topo da rodada diz o que houve.
+          if [ -s "$GRADE_VOLTOU" ]; then echo "voltou=1" >> "$GITHUB_OUTPUT"; fi
+          if [ "$codigo" = 75 ]; then
+            echo "grade=falhou" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Grade::O Metrofor recusou ou não respondeu. Ficou a grade anterior."
+            exit 0
+          fi
+          if [ "$codigo" = 76 ]; then
+            echo "grade=pulada" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Grade::Não foi ao Metrofor (fora dos horários de cópia ou antes das 00:40). Ficou a grade anterior."
+            exit 0
+          fi
+          if [ "$codigo" = 0 ]; then echo "::notice title=Grade::Baixada do Metrofor agora."; fi
           exit "$codigo"
 
       - name: Publicar se mudou
@@ -127,22 +140,35 @@ jobs:
 
       # Por último, para os avisos já terem saído: sem a grade, a máquina conta como
       # falha e a próxima tenta (na última, sai o e-mail de falha).
+      # Quando a rodada nem foi ao Metrofor, este passo aparece pulado (cinza), não verde.
       - name: Grade do Metrofor
         id: grade
-        if: steps.gerar.outcome == 'success'
+        if: steps.gerar.outcome == 'success' && steps.gerar.outputs.grade != 'pulada'
         continue-on-error: ${{ github.job != 'dados-3' }}
         run: |
           if [ "${{ steps.gerar.outputs.grade }}" = falhou ]; then
             echo "O Metrofor não entregou a grade: ficou a anterior."
             exit 1
           fi
+          echo "Grade baixada do Metrofor."
+
+      # Depois de mais de um dia sem a grade, a volta vira uma issue (chega por e-mail).
+      - name: Avisar que o Metrofor voltou
+        if: steps.gerar.outputs.voltou == '1'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "O Metrofor voltou a liberar a grade" \
+            --body "$(cat "${{ runner.temp }}/grade-voltou.txt")"
 
   dados-2:
     needs: dados
     if: needs.dados.outputs.ok != 'true'
     runs-on: ubuntu-latest
     outputs:
-      ok: ${{ steps.grade.outcome == 'success' }}
+      ok: ${{ steps.gerar.outcome == 'success' && steps.grade.outcome != 'failure' }}
     steps: *passos
 
   dados-3:

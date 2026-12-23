@@ -303,6 +303,26 @@ def vez_da_copia(regras, saude, agora):
         return True
 
 
+def avisar_se_voltou(ultima, agora, horas=24):
+    """Depois de mais de [horas] sem a grade (ou sem nunca ter lido), a tarefa abre uma
+    issue: verde na rodada nao quer dizer que o Metrofor voltou (22/12/2026). O texto vai
+    para o arquivo de GRADE_VOLTOU; sem a variavel (fora da tarefa), nada."""
+    caminho = os.environ.get("GRADE_VOLTOU")
+    if not caminho:
+        return
+    try:
+        antes = datetime.fromisoformat(ultima) if ultima else None
+    except ValueError:
+        antes = None
+    if antes and (agora - antes) < timedelta(hours=horas):
+        return
+    desde = f"desde {antes.strftime('%d/%m às %H:%M')}" if antes else "depois de um tempo sem ler"
+    with open(caminho, "w", encoding="utf-8") as fh:
+        fh.write(f"A tarefa baixou a grade do Metrofor em {agora.strftime('%d/%m às %H:%M')}, "
+                 f"{desde}. Se for o fim do bloqueio, dá para religar o cron-job.org e, se quiser, "
+                 f"a situação dos horários (download_grade > mostrar_situacao).\n")
+
+
 def grade_comum(regras, dia):
     """Dia com aviso, mas com a grade de sempre nas linhas que rodam (os sabados sem VLT em
     Sobral e no Cariri): o registro de mudancas o compara como um dia comum."""
@@ -443,6 +463,7 @@ def main():
             atualizar_grade(out, source, indice, normais, agora, tipo, especial, grade_comum(regras, hoje))
             indice["atualizado"] = agora.isoformat(timespec="seconds")
             if not source:
+                avisar_se_voltou(saude.get("grade"), agora)
                 # A ultima vez que o Metrofor entregou a grade: o app diz "nao libera desde..."
                 # quando usa a copia. Copia feita a mao (source) nao conta.
                 leitura_boa(saude, "grade")
