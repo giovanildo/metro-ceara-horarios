@@ -1367,6 +1367,29 @@ def pagina_conheca_app(d):
                   corpo="\n".join(h))
 
 
+# ---------- comunicado nosso (regras.json > comunicado, 23/12/2026)
+
+def pagina_comunicado(d):
+    """A pagina completa do comunicado: o aviso do topo do app e da lite leva para ca."""
+    c = d.regras.get("comunicado") or {}
+    raiz = "../../"
+    desde = c.get("desde", "")
+    data = f"{int(desde[8:10])}/{int(desde[5:7])}/{desde[:4]}" if len(desde) == 10 else ""
+    h = ['<header class="faixa"><div class="largura">',
+         migalhas(raiz, [("Avisos", None)]),
+         f"<h1>{esc(c.get('titulo', 'Aviso'))}</h1>",
+         f'<p class="endereco">Aviso do app Metrô Ceará, não do Metrofor{f" · {data}" if data else ""}</p>',
+         "</div></header>",
+         '<main id="conteudo" class="largura"><section>']
+    h += [f"<p>{esc(t)}</p>" for t in c.get("texto", [])]
+    if c.get("link_oficial"):
+        h.append(f'<p><a class="botao" href="{esc(c["link_oficial"])}" target="_blank" rel="noopener">Abrir o site do Metrofor ↗</a> '
+                 f'<a class="botao vazado-escuro" href="{raiz}horarios/">Abrir os horários do app</a></p>')
+    h.append("</section></main>")
+    return pagina(d, caminho="avisos/horarios-do-app/", titulo=f"{c.get('titulo', 'Aviso')} | Metrô Ceará",
+                  descricao=c.get("resumo", ""), corpo="\n".join(h))
+
+
 # ---------- Nina e vagão feminino (tools/site_nina.json)
 
 def fonte_link(n, chave):
@@ -2131,6 +2154,9 @@ def main():
     escrever(os.path.join(DOCS, "nomes-das-estacoes", "index.html"), pagina_nomes(d))
     escrever(os.path.join(DOCS, "passeio", "index.html"), pagina_passeio(d))
     escrever(os.path.join(DOCS, "conheca-o-app", "index.html"), pagina_conheca_app(d))
+    if (d.regras.get("comunicado") or {}).get("ativo"):
+        escrever(os.path.join(DOCS, "avisos", "horarios-do-app", "index.html"), pagina_comunicado(d))
+        caminhos.append("avisos/horarios-do-app/")
     escrever(os.path.join(DOCS, "site", "passeio.js"), passeio_js())
     if d.turismo:
         escrever(os.path.join(DOCS, "fortaleza-de-metro", "index.html"), pagina_turismo(d))
