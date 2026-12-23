@@ -236,11 +236,12 @@ def operacoes_das_noticias(out, manuais, saude):
         leitura_boa(saude, "operacoes")
         print(f"operacoes especiais nas noticias: {', '.join(automaticas) or 'nenhuma'}")
     except Exception as e:  # noqa: BLE001
+        # Aviso nosso ("comunicado") nao e noticia do Metrofor: nunca e reaproveitado daqui.
         print(f"operacoes especiais: {e}; mantidas as da publicacao anterior")
         try:
             with open(os.path.join(out, "regras.json"), encoding="utf-8") as fh:
                 automaticas = {d: o for d, o in json.load(fh).get("operacoes", {}).items()
-                               if not d.startswith("_") and "link" in o}
+                               if not d.startswith("_") and "link" in o and not o.get("comunicado")}
         except (OSError, ValueError):
             automaticas = {}
     # "_sobre" e "_fonte..." explicam o arquivo, não são datas: a lite compara as
