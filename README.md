@@ -2720,6 +2720,10 @@ Google já conhece, em pastas próprias — a lite em `docs/horarios/` não é t
   horários do app", conta que o Metrofor deixou de liberar o arquivo de horários e como o app monta
   a grade agora. A página inicial e o rodapé apontam para ela, e o endereço em que ela nasceu
   (`/avisos/horarios-do-app/`) redireciona. O app e a lite não mostram as notícias do site.
+  Na página inicial, o quadro "Avisos do Metrofor e do app" mostra primeiro a notícia que estiver
+  em `data-noticia-titulo`/`data-noticia-link` da seção (`docs/index.html`), como "Do app Metrô
+  Ceará: …", e depois os avisos do Metrofor (`docs/site/inicio.js`); a notícia aparece mesmo sem
+  aviso do Metrofor.
 - **Página principal** (`docs/index.html`, feita à mão): busca de estação,
   mapa de Fortaleza desenhado pelas posições reais das estações (cada ponto
   leva à página da estação), avisos do Metrofor dos próximos dias (ao vivo),
