@@ -1679,8 +1679,10 @@ vira seis por dia) e para não depender dele no dia a dia. Tudo no `regras.json`
   `[3, 5]`: 3 s e 5 s; até 5 esperas de 1 a 30 s). Os outros, **uma tentativa só**.
   A cópia vale se for de hoje, de qualquer hora (`syncFromMirror`); sem a de hoje,
   passa ao próximo. Sem internet, não passa ao próximo (falharia igual).
-- `copias`: os horários em que a tarefa vai ao Metrofor (padrão 00:45, 06:00, 08:00,
-  11:00, 14:00 e 18:00, hora de Fortaleza): só no primeiro disparo depois de cada
+- `copias`: os horários em que a tarefa vai ao Metrofor (hora de Fortaleza). De 22 a 23/12/2026
+  eram 00:45, 06:00, 08:00, 11:00, 14:00 e 18:00; desde 23/12, a pedido dele, **só 05:00**: a
+  grade base do dia já está lá antes dos ajustes da manhã, e o gerador cobre o resto. A tarefa
+  vai ao Metrofor só no primeiro disparo depois de cada
   um (`vez_da_copia`, que conta a tentativa em `saude.grade_tentativa`, para um
   Metrofor recusando não virar um pedido a cada disparo). A 2ª e a 3ª máquina da
   mesma rodada insistem (`GRADE_INSISTIR`). Nos outros disparos o script sai com

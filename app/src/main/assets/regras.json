@@ -6,7 +6,7 @@
     "enderecos": ["https://info.metrofor.ce.gov.br/gtfs_file"],
     "ordem": ["github", "metrofor"],
     "esperas_seg": [3, 5],
-    "copias": ["00:45", "06:00", "08:00", "11:00", "14:00", "18:00"],
+    "copias": ["05:00"],
     "mostrar_situacao": false
   },
 

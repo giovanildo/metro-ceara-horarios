@@ -4,7 +4,7 @@
 # de outras páginas (sem CORS). Desde 22/12/2026 o app Android também baixa
 # daqui primeiro (regras.json > download_grade > ordem), e só esta tarefa vai ao
 # Metrofor: no primeiro disparo depois de cada horário de download_grade > copias
-# (00:45, 06:00, 08:00, 11:00, 14:00, 18:00). Os outros disparos só atualizam
+# (desde 23/12/2026, uma vez por dia às 05:00). Os outros disparos só atualizam
 # avisos, notícias e Bicicletar.
 name: Dados da versão web
 
