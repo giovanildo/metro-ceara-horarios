@@ -90,7 +90,8 @@ def main():
     planos = ler_json(os.path.join(arq, "planos.json"))
     if not planos:
         sys.exit("ramo arquivo sem planos.json")
-    agora = datetime.now(FORTALEZA)
+    # DADOS_AGORA (só em teste): simula a data e a hora, como no build_web_data.py.
+    agora = datetime.fromisoformat(os.environ["DADOS_AGORA"]) if os.environ.get("DADOS_AGORA") else datetime.now(FORTALEZA)
     hoje = gerador.hoje_fortaleza(agora)
 
     # 1. A grade real de hoje (a primeira do dia fica guardada como a base) ensina e e comparada.

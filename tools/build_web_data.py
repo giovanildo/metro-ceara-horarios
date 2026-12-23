@@ -392,8 +392,12 @@ def atualizar_grade(out, source, indice, normais, agora, tipo, especial, comum=F
         # O zip original vai junto: o app Android baixa daqui, com certificado
         # válido, em vez de ir ao site do Metrofor.
         zip_nome = f"gtfs-{tipo}{sufixo}.zip"
-        anterior = leitura_anterior(indice["tipos"].get(tipo), normais.get(tipo), hoje, especial, comum)
-        bruto = comparar_com_anterior(out, bruto, anterior, agora, tipo, especial and not comum)
+        # Grade montada pelo gerador (GRADE_GERADA, tools/publicar_gerada.py): nao e leitura do
+        # Metrofor, entao nao entra no registro de mudancas.
+        gerada = os.environ.get("GRADE_GERADA")
+        if not gerada:
+            anterior = leitura_anterior(indice["tipos"].get(tipo), normais.get(tipo), hoje, especial, comum)
+            bruto = comparar_com_anterior(out, bruto, anterior, agora, tipo, especial and not comum)
         tmp = os.path.join(out, zip_nome + ".tmp")
         with open(tmp, "wb") as fh:
             fh.write(bruto)
@@ -404,6 +408,9 @@ def atualizar_grade(out, source, indice, normais, agora, tipo, especial, comum=F
         }
         if especial and comum:
             indice["tipos"][tipo]["grade_comum"] = True
+        if gerada:
+            indice["tipos"][tipo]["gerada"] = True
+            indice["tipos"][tipo]["gerada_chave"] = gerada
         if not especial:
             normais[tipo] = indice["tipos"][tipo]
         print(f"{arquivo}: {len(dados['linhas'])} linhas, {total} viagens"
@@ -425,7 +432,8 @@ def main():
     source = sys.argv[2] if len(sys.argv) > 2 else None
     os.makedirs(out, exist_ok=True)
 
-    agora = datetime.now(FORTALEZA)
+    # DADOS_AGORA (só em teste): simula a data e a hora, para ensaiar um dia especial.
+    agora = datetime.fromisoformat(os.environ["DADOS_AGORA"]) if os.environ.get("DADOS_AGORA") else datetime.now(FORTALEZA)
     hoje, tipo = agora.date().isoformat(), tipo_do_dia(agora)
     indice_path = os.path.join(out, "indice.json")
     indice = {"tipos": {}}

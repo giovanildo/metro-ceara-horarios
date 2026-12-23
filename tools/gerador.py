@@ -236,9 +236,80 @@ def gerar(planos, regras, dia):
                     g[linha] = sentidos
             g = cortar(g, horas)
             exp["como"] = f"molde de {tipo} de {molde.get('data')}, recortes refeitos do plano atual"
-    g = {l: s for l, s in g.items() if chave(l) not in paradas}
-    exp["viagens"] = sum(len(vs) for s in g.values() for vs in s.values())
+    # Linha parada continua no arquivo, com o plano normal, como o Metrofor faz: o app e a lite
+    # mostram "parada hoje" pelo aviso (regras.json > operacoes). Sem ela no arquivo, a linha
+    # sumiria das telas naquele dia.
+    if paradas:
+        normal = plano_normal(planos, "sabado" if dia.weekday() == 5 else "dia_util")
+        for linha, sentidos in normal.items():
+            if chave(linha) in paradas:
+                g[linha] = sentidos
+    exp["viagens"] = sum(len(vs) for l, s in g.items() if chave(l) not in paradas for vs in s.values())
     return g, exp
+
+
+def gtfs_zip(g, modelo):
+    """O zip GTFS da grade [g], no mesmo formato do Metrofor: os arquivos fixos (agencia, linhas,
+    estacoes, calendario) vem da ultima grade real [modelo, bytes]; viagens e horarios sao refeitos.
+    Cada viagem copia a estrutura de uma viagem do modelo com o mesmo destino na mesma linha
+    (sentido, letreiro, estacoes), trocando so os horarios."""
+    zm = zipfile.ZipFile(io.BytesIO(modelo))
+
+    def tabela(nome):
+        with zm.open(nome) as fh:
+            texto = io.TextIOWrapper(fh, encoding="utf-8-sig")
+            leitor = csv.DictReader(texto)
+            return leitor.fieldnames, list(leitor)
+
+    _, rotas = tabela("routes.txt")
+    _, estacoes = tabela("stops.txt")
+    campos_v, viagens = tabela("trips.txt")
+    campos_h, horarios = tabela("stop_times.txt")
+    nome_rota = {r["route_id"]: r["route_long_name"].strip() for r in rotas}
+    nome_est = {e["stop_id"]: e["stop_name"].strip() for e in estacoes}
+    por_viagem = {}
+    for h in horarios:
+        por_viagem.setdefault(h["trip_id"], []).append(h)
+    # molde de viagem por (linha, destino): a primeira viagem do modelo com esse destino
+    moldes = {}
+    for v in viagens:
+        hs = sorted(por_viagem.get(v["trip_id"], []), key=lambda h: int(h["stop_sequence"]))
+        if not hs:
+            continue
+        k = (chave(nome_rota.get(v["route_id"], "")), nome_est.get(hs[-1]["stop_id"], ""))
+        moldes.setdefault(k, (v, hs))
+    novas_v, novas_h, seq = [], [], {}
+    for linha, sentidos in g.items():
+        for destino, vs in sentidos.items():
+            k = (chave(linha), destino)
+            if k not in moldes:
+                raise ValueError(f"sem modelo para {linha} → {destino}")
+            mv, mh = moldes[k]
+            pos = {nome_est.get(h["stop_id"], ""): h for h in mh}
+            for viagem in vs:
+                seq[mv["route_id"]] = seq.get(mv["route_id"], 0) + 1
+                tid = f"{mv['route_id']}{seq[mv['route_id']]:03d}"
+                novas_v.append({**mv, "trip_id": tid})
+                for i, (parada, minuto) in enumerate(viagem, 1):
+                    h = pos.get(parada)
+                    if h is None:
+                        raise ValueError(f"estação {parada} fora do modelo em {linha} → {destino}")
+                    hhmm = f"{minuto // 60:02d}:{minuto % 60:02d}:00"
+                    novas_h.append({**h, "trip_id": tid, "stop_sequence": str(i),
+                                    "departure_time": hhmm, "arrival_time": hhmm})
+    saida = io.BytesIO()
+    with zipfile.ZipFile(saida, "w", zipfile.ZIP_DEFLATED) as zs:
+        for nome in zm.namelist():
+            if nome in ("trips.txt", "stop_times.txt"):
+                continue
+            zs.writestr(nome, zm.read(nome))
+        for nome, campos, linhas in (("trips.txt", campos_v, novas_v), ("stop_times.txt", campos_h, novas_h)):
+            texto = io.StringIO()
+            w = csv.DictWriter(texto, fieldnames=campos, lineterminator="\n")
+            w.writeheader()
+            w.writerows(linhas)
+            zs.writestr(nome, texto.getvalue())
+    return saida.getvalue()
 
 
 def comparar(real, gerada, paradas=()):
