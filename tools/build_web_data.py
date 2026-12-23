@@ -316,11 +316,24 @@ def avisar_se_voltou(ultima, agora, horas=24):
         antes = None
     if antes and (agora - antes) < timedelta(hours=horas):
         return
-    desde = f"desde {antes.strftime('%d/%m às %H:%M')}" if antes else "depois de um tempo sem ler"
+    # Sem leitura boa guardada, conta desde o inicio do bloqueio (21/12/2026, ~09:15).
+    inicio = antes or datetime(2026, 12, 21, 9, 15, tzinfo=FORTALEZA)
+    dias = max(1, (agora - inicio).days)
     with open(caminho, "w", encoding="utf-8") as fh:
-        fh.write(f"A tarefa baixou a grade do Metrofor em {agora.strftime('%d/%m às %H:%M')}, "
-                 f"{desde}. Se for o fim do bloqueio, dá para religar o cron-job.org e, se quiser, "
-                 f"a situação dos horários (download_grade > mostrar_situacao).\n")
+        fh.write(
+            f"# 🎉🚇 VOLTOU!!! O Metrofor liberou a grade de novo!\n\n"
+            f"Depois de **{dias} {'dia' if dias == 1 else 'dias'}** de portas fechadas, a tarefa conseguiu baixar a grade "
+            f"direto do Metrofor em **{agora.strftime('%d/%m às %H:%M')}**! 🥳\n\n"
+            f"O app e a lite já estão recebendo os horários oficiais de novo. Valeu a paciência — "
+            f"e o gerador segurou as pontas direitinho enquanto isso. 💪\n\n"
+            f"## Para fechar com chave de ouro\n"
+            f"- [ ] Religar o cron-job.org (de hora em hora)\n"
+            f"- [ ] Decidir se volta a mostrar a situação dos horários (`regras.json` › `download_grade` › `mostrar_situacao`)\n"
+            f"- [ ] Decidir quantas cópias por dia (`download_grade` › `copias`, hoje só 05:00)\n"
+            f"- [ ] Se a ouvidoria tiver respondido, agradecer à equipe do Metrofor 🙏\n\n"
+            f"Bora! 🚆✨\n\n"
+            # A mencao garante o e-mail, mesmo sem acompanhar o repositorio (Watch).
+            f"@giovanildo\n")
 
 
 def grade_comum(regras, dia):
