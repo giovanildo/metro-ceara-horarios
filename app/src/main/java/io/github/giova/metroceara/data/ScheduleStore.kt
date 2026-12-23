@@ -34,6 +34,8 @@ data class ScheduleSource(
     val mirror: Boolean = false,
     /** Com [mirror]: a última vez que a cópia conseguiu a grade do Metrofor, em millis (0 = não se sabe). */
     val metroforOkAt: Long = 0L,
+    /** Com [mirror]: a grade foi montada pelo gerador da tarefa (planos + avisos), não baixada (23/12/2026). */
+    val generated: Boolean = false,
 ) {
     /**
      * A cópia é a grade que a tarefa leu do Metrofor naquela hora (não uma feita à mão
@@ -168,6 +170,7 @@ object ScheduleStore {
         return file to ScheduleSource(
             kind, date, p.getLong(keySyncedAt(type), 0L),
             mirror = p.getBoolean(keyMirror(type), false), metroforOkAt = p.getLong(keyMetroforOk(type), 0L),
+            generated = p.getBoolean(keyGenerated(type), false),
         )
     }
 
@@ -313,7 +316,10 @@ object ScheduleStore {
         }
         val zip = fetch(MIRROR + info.getString("gtfs"))
         val okAt = parseStamp(indice.optJSONObject("saude")?.optString("grade"))
-        val target = install(context, type, zip, bikeSource, MIRROR + info.getString("gtfs"), copiedAt, mirror = true, metroforOkAt = okAt)
+        val target = install(
+            context, type, zip, bikeSource, MIRROR + info.getString("gtfs"), copiedAt, mirror = true, metroforOkAt = okAt,
+            generated = info.optBoolean("gerada"),
+        )
         if (DevLog.isEnabled) {
             DevLog.log("sync_ok", "source" to "mirror", "day_type" to type.name, "date" to today(), "copied_at" to info.optString("atualizado"), "bytes" to zip.size, "lines" to summary(target))
         }
@@ -323,7 +329,7 @@ object ScheduleStore {
     /** Instala a grade de hoje e guarda de onde veio. */
     private fun install(
         context: Context, type: DayType, zip: ByteArray, bikeSource: File?, sourceUrl: String,
-        syncedAt: Long, mirror: Boolean, metroforOkAt: Long,
+        syncedAt: Long, mirror: Boolean, metroforOkAt: Long, generated: Boolean = false,
     ): File {
         val target = file(context, type)
         installZip(zip, target, bikeSource, sourceUrl)
@@ -333,6 +339,7 @@ object ScheduleStore {
             putLong(keySyncedAt(type), syncedAt)
             putBoolean(keyMirror(type), mirror)
             putLong(keyMetroforOk(type), metroforOkAt)
+            putBoolean(keyGenerated(type), generated)
         }
         // Dia comum: guarda também à parte, para a previsão depois de um dia
         // especial. Falhar aqui não desfaz a grade de hoje.
@@ -495,5 +502,6 @@ object ScheduleStore {
     private fun keySyncedAt(type: DayType) = "synced_at_${type.name.lowercase()}"
     private fun keyNormalDate(type: DayType) = "normal_date_${type.name.lowercase()}"
     private fun keyMirror(type: DayType) = "mirror_${type.name.lowercase()}"
+    private fun keyGenerated(type: DayType) = "generated_${type.name.lowercase()}"
     private fun keyMetroforOk(type: DayType) = "metrofor_ok_${type.name.lowercase()}"
 }

@@ -711,6 +711,7 @@
     <string name="sources_intro">Este app não é oficial. Para você poder confiar e conferir, cada informação diz de onde vem e quando foi conferida. A próxima conferência é a data em que vamos olhar a fonte de novo; até lá, nenhuma notícia do Metrofor indicou mudança. Estimativas do app não são dados do Metrofor.</string>
     <string name="sources_schedule_title">Horários</string>
     <string name="sources_schedule_today_mirror">Fonte: GTFS do Metrofor, pela cópia do app no GitHub · cópia de hoje das %1$s · vale só para hoje</string>
+    <string name="sources_schedule_today_generated">Montados a partir do último quadro oficial do Metrofor e dos avisos dele · hoje às %1$s · valem só para hoje</string>
     <string name="sources_schedule_today_relayed">Fonte: GTFS do Metrofor, lido pela cópia do app no GitHub às %1$s · valem só para hoje</string>
     <string name="sources_schedule_today">Fonte: GTFS do Metrofor · baixados hoje às %1$s · valem só para hoje</string>
     <string name="sources_schedule_other">Fonte: GTFS do Metrofor · grade de %1$s · o Metrofor publica a grade de cada dia</string>
