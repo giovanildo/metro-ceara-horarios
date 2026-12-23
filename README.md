@@ -1694,7 +1694,10 @@ vira seis por dia) e para não depender dele no dia a dia. Tudo no `regras.json`
   ao Metrofor (fora dos horários de cópia ou antes das 00:40)…"; nesta última, o passo
   "Grade do Metrofor" aparece pulado (cinza). Quando o Metrofor volta a entregar depois de
   mais de um dia sem a grade (`avisar_se_voltou`, pela `saude.grade`), a tarefa abre a issue
-  "O Metrofor voltou a liberar a grade", que chega por e-mail.
+  "🎉 VOLTOU! O Metrofor liberou a grade de novo!" (pedido dele: "um e-mail bem empolgado"),
+  com quantos dias durou, a lista do que fazer depois (religar o cron-job.org, decidir
+  `mostrar_situacao` e `copias`, agradecer ao Metrofor) e a menção ao dono, para o e-mail
+  chegar mesmo sem acompanhar o repositório.
 - A cópia que a tarefa leu do Metrofor naquela hora (`saude.grade` ≥ `atualizado`,
   `ScheduleSource.relayed`) aparece como grade do Metrofor ("Horários de hoje,
   baixados do Metrofor em…" e, em Fonte, "lido pela cópia do app no GitHub às…").
