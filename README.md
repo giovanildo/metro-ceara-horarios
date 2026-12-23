@@ -1736,7 +1736,7 @@ sem registrar mudança na grade. Uma linha parada continua no arquivo, como o Me
 aviso é que diz "parada hoje"; sem ela, a linha sumiria das telas. Domingo comum, Natal e
 Ano-Novo não publicam nada. A montada só é republicada se mudar, e o commit sai como "Horários
 de … montados pelo gerador". Na lite, "De onde vem cada informação" diz "Montados a partir do último
-quadro oficial do Metrofor e dos avisos dele"; no app, o mesmo a partir da versão seguinte à 1.159
+quadro oficial do Metrofor e dos avisos dele"; no app, o mesmo a partir da 1.160
 (`ScheduleSource.generated`). Para ligar: `regras.json` › `gerador` › `publicar: true`.
 `DADOS_AGORA` (só em teste) simula a data nos três scripts.
 Ensaio de 24/12, com a data simulada: idêntico ao quadro publicado pelo Metrofor (Sul até 18:48, Oeste até 18:15,
