@@ -1,0 +1,1 @@
+• Quando ninguém consegue baixar os horários do dia no site do Metrofor, o app usa horários montados a partir do último quadro oficial e dos avisos do Metrofor, inclusive nos dias especiais, como as vésperas de Natal e de Ano-Novo. A tela "De onde vem cada informação" avisa quando é assim.
