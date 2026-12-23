@@ -1700,6 +1700,34 @@ vira seis por dia) e para não depender dele no dia a dia. Tudo no `regras.json`
   Metrofor primeiro (3 tentativas e a cópia em ~17 s) e só GitHub, com e sem internet.
   Os apps até a 1.156 seguem como antes: Metrofor primeiro e a cópia como reserva.
 
+**Gerador de grade, etapa 1: modo sombra** (23/12/2026). A grade do Metrofor é feita de poucos
+planos que se repetem (dia útil, sábado e moldes de feriado, domingo de ENEM, sábado de ENEM e
+eleição), e cada sentido tem um tempo fixo entre as estações. [`tools/gerador.py`](tools/gerador.py)
+monta a grade de qualquer dia sem baixar nada:
+1. escolhe o tipo do dia pela notícia (`regras.json` › `operacoes`), pelo calendário
+   (`regras.json` › `calendario`: feriados fixos e móveis, vésperas, Natal e Ano-Novo) ou pelo dia
+   da semana;
+2. corta pelos horários anunciados e tira as linhas paradas;
+3. nos dias especiais, usa o molde; a linha que no molde era recorte da grade normal é refeita
+   do plano atual, viagem a viagem;
+4. aos sábados, Nordeste, Oeste e Sobral vêm do plano de dia útil, que é igual.
+
+[`tools/arquivo_grade.py`](tools/arquivo_grade.py) roda na tarefa depois do `build_web_data.py`
+e guarda no ramo **`arquivo`**, que o app e a lite nunca baixam: `planos.json`, a grade gerada de
+hoje e dos próximos 7 dias (`geradas/`, com o porquê), a primeira grade real do dia quando houver
+(`reais/`) e o acerto de cada dia (`comparacao.jsonl`). Cada grade real nova também ensina: num dia
+comum, se a base mudou, o plano é atualizado; num dia especial, ela vira o molde daquele tipo.
+Nada é publicado para os usuários (`regras.json` › `gerador`: `ligado`, `publicar: false`).
+
+O teste com o histórico (21/10 a 22/12) e o relatório completo estão no KB ("Padrões da grade"):
+- dia útil: 99,3% das viagens exatas;
+- sábado: 94,4%;
+- dias especiais com molde: de 96% a 100%;
+- sem baixar nada por dois meses: ~97%;
+- véspera de 24/12: igual ao quadro publicado pelo Metrofor em 214 de 215 partidas.
+
+A etapa 2 seria publicar a grade gerada nos dias sem cópia, marcada como montada.
+
 **Situação dos horários desligável** (22/12/2026): `regras.json` › `download_grade` ›
 `mostrar_situacao`. Com `false`, o app (a partir da 1.159) não mostra de quando e de onde
 são os horários, nem na tela inicial (a data do último download, "cópia das…", "vieram
