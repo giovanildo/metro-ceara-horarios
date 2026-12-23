@@ -1726,7 +1726,23 @@ O teste com o histórico (21/10 a 22/12) e o relatório completo estão no KB ("
 - sem baixar nada por dois meses: ~97%;
 - véspera de 24/12: igual ao quadro publicado pelo Metrofor em 214 de 215 partidas.
 
-A etapa 2 seria publicar a grade gerada nos dias sem cópia, marcada como montada.
+**Etapa 2, pronta e desligada** (23/12/2026): [`tools/publicar_gerada.py`](tools/publicar_gerada.py)
+roda antes de "Publicar se mudou" e, se o dia não tem grade real (do Metrofor ou cópia manual,
+que sempre ganham), publica a grade montada no ramo `dados`, no mesmo formato. O zip sai de
+`gerador.gtfs_zip`: os arquivos fixos (agência, linhas, estações, calendário) vêm da última grade
+real, e cada viagem copia o letreiro e as estações de uma viagem real do mesmo destino. O
+`build_web_data.py` recebe a montada com `GRADE_GERADA` e marca `"gerada": true` no `indice.json`,
+sem registrar mudança na grade. Uma linha parada continua no arquivo, como o Metrofor faz, porque o
+aviso é que diz "parada hoje"; sem ela, a linha sumiria das telas. Domingo comum, Natal e
+Ano-Novo não publicam nada. A montada só é republicada se mudar, e o commit sai como "Horários
+de … montados pelo gerador". Na lite, "De onde vem cada informação" diz "Montados a partir do último
+quadro oficial do Metrofor e dos avisos dele"; no app, o mesmo a partir da versão seguinte à 1.159
+(`ScheduleSource.generated`). Para ligar: `regras.json` › `gerador` › `publicar: true`.
+`DADOS_AGORA` (só em teste) simula a data nos três scripts.
+Ensaio de 24/12, com a data simulada: idêntico ao quadro publicado pelo Metrofor (Sul até 18:48, Oeste até 18:15,
+Cariri até 18:07, Aeroporto até 16:45, Sobral até 17:57; Nordeste até 18:40, como na notícia
+corrigida); as tabelas fixas passaram pelo `build_db.py` (o mesmo importador do app) iguais às
+da grade real.
 
 **Situação dos horários desligável** (22/12/2026): `regras.json` › `download_grade` ›
 `mostrar_situacao`. Com `false`, o app (a partir da 1.159) não mostra de quando e de onde
