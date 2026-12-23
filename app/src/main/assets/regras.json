@@ -10,6 +10,32 @@
     "mostrar_situacao": false
   },
 
+  "calendario": {
+      "_sobre": "Dias que mudam a grade, para o gerador (tools/gerador.py, 23/12/2026). \"MM-DD\" vale todo ano; \"AAAA-MM-DD\" só naquele dia (feriados móveis). feriado = molde de feriado, com Sobral e Cariri parados se a notícia não disser outra coisa; feriado_fortaleza = feriado só em Fortaleza (Sobral e Cariri normais); vespera = plano de dia útil cortado nos horários da notícia; sem_operacao = nenhuma linha. A notícia do Metrofor sempre manda mais que o calendário.",
+      "01-01": "sem_operacao",
+      "03-19": "feriado",
+      "03-25": "feriado",
+      "04-13": "feriado_fortaleza",
+      "04-21": "feriado",
+      "05-01": "feriado",
+      "09-07": "feriado",
+      "10-12": "feriado",
+      "11-02": "feriado",
+      "11-15": "feriado",
+      "11-20": "feriado",
+      "12-24": "vespera",
+      "12-25": "sem_operacao",
+      "12-31": "vespera",
+      "2027-03-26": "feriado",
+      "2027-05-27": "feriado"
+  },
+
+  "gerador": {
+      "_sobre": "Gerador de grade (tools/gerador.py e tools/arquivo_grade.py). ligado=false para a geração e o arquivo; publicar=false = modo sombra: gera e guarda no ramo arquivo, mas não publica para os usuários (etapa 1, 23/12/2026).",
+      "ligado": true,
+      "publicar": false
+  },
+
   "bike": {
     "_sobre": "Janelas em que dá para entrar com bicicleta, por tipo de dia. [\"09:00\", \"15:00\"] = das 9h às 15h; [\"20:00\", null] = das 20h até o fim da operação. Lista vazia = sem bike. Linha que não aparece aqui (Oeste e VLT do Cariri) não tem aviso de bike. \"limite_por_viagem\" e \"proibidas\" aparecem numa segunda linha do aviso, na tela da estação, quando dá para embarcar com bike hoje.",
     "proibidas": "Bike elétrica ou de carga não pode.",
