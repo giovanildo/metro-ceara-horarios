@@ -2713,6 +2713,13 @@ serve a quem está na plataforma; o site é "maximalista", para quem planeja ou
 chega pelo Google ("horário metrô Parangaba"). Tudo no mesmo endereço, que o
 Google já conhece, em pastas próprias — a lite em `docs/horarios/` não é tocada.
 
+- **Notícias** (`/noticias/`, desde 23/12/2026): notícias do app, não do Metrofor, em
+  [`tools/site_noticias.json`](tools/site_noticias.json), da mais nova para a mais antiga. Cada uma
+  vira `/noticias/<slug>/`; o parágrafo que começa por um rótulo curto ("O que aconteceu: …") sai
+  com o rótulo em negrito. "Notícias" fica no menu do topo e no rodapé. A primeira, "Como estão os
+  horários do app", conta que o Metrofor deixou de liberar o arquivo de horários e como o app monta
+  a grade agora. A página inicial e o rodapé apontam para ela, e o endereço em que ela nasceu
+  (`/avisos/horarios-do-app/`) redireciona. O app e a lite não mostram as notícias do site.
 - **Página principal** (`docs/index.html`, feita à mão): busca de estação,
   mapa de Fortaleza desenhado pelas posições reais das estações (cada ponto
   leva à página da estação), avisos do Metrofor dos próximos dias (ao vivo),
