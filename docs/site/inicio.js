@@ -21,8 +21,17 @@ form?.q.addEventListener("change", () => {
   if (o) location.href = `estacoes/${o.dataset.slug}/`;
 });
 
-// Avisos: só aparecem quando o Metrofor anunciou operação especial de hoje em diante.
+// Avisos: os do Metrofor (operação especial de hoje em diante) e, antes deles, a notícia do app
+// que estiver no data-noticia-* da seção (23/12/2026), dita como do app, não do Metrofor.
 const quadro = document.querySelector(".avisos");
+function avisoDoApp() {
+  const t = quadro?.dataset.noticiaTitulo, l = quadro?.dataset.noticiaLink;
+  return t && l ? `<p class="aviso-dia"><a href="${esc(l)}"><strong>Do app Metrô Ceará:</strong> ${esc(t)} ›</a></p>` : "";
+}
+if (quadro && avisoDoApp()) {
+  quadro.querySelector(".avisos-lista").innerHTML = avisoDoApp();
+  quadro.hidden = false;
+}
 carregar().then((dados) => {
   if (!quadro || !dados.avisos.length) return;
   const nomes = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
@@ -30,7 +39,7 @@ carregar().then((dados) => {
     const [a, m, n] = d.split("-").map(Number);
     return `${nomes[new Date(Date.UTC(a, m - 1, n)).getUTCDay()]} (${n}/${m})`;
   };
-  quadro.querySelector(".avisos-lista").innerHTML = dados.avisos.slice(0, 3).map((a) => {
+  quadro.querySelector(".avisos-lista").innerHTML = avisoDoApp() + dados.avisos.slice(0, 3).map((a) => {
     const quando = a.hoje ? diasDoAviso(a.dias, agora().data) : a.dias.map(dia).join(", ");
     const texto = `<strong>${esc(quando[0].toUpperCase() + quando.slice(1))}:</strong> ${esc(a.titulo)}`;
     return /^https:\/\//.test(a.link || "")
