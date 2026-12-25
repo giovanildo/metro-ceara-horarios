@@ -1715,6 +1715,14 @@ especial diz "com horário especial: veja o aviso do Metrofor". No app, `Schedul
 e `StopReturn`; na lite, `fraseDaVolta`. Antes, a tela dizia "sai em 5h26", com a grade comum, logo
 abaixo do aviso de que a linha não circula.
 
+**Amanhã com a linha parada** (25/12/2026, app a partir da 1.162 e lite): o fim do dia ("Último de
+hoje…") dizia "amanhã o horário é especial e só sai depois da meia-noite" diante de qualquer aviso
+do dia seguinte, até no Natal. Agora, com a linha parada amanhã (ou na segunda, quando amanhã é
+domingo): "Último de hoje: 18:43 · amanhã não circula · volta no sábado (26/12)". Aviso que mantém a
+grade comum nas linhas que rodam (`grade_comum`, escala 5x2) não é horário especial: o app e a lite
+preveem amanhã com a grade de sempre. No app, `DayEnd.nextStopped` e `ScheduleStore.commonGrade`; na
+lite, `fimDoDia` e `proximoEspecial`.
+
 **Gerador de grade, etapa 1: modo sombra** (23/12/2026). A grade do Metrofor é feita de poucos
 planos que se repetem (dia útil, sábado e moldes de feriado, domingo de ENEM, sábado de ENEM e
 eleição), e cada sentido tem um tempo fixo entre as estações. [`tools/gerador.py`](tools/gerador.py)
