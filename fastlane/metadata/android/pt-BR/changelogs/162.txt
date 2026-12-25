@@ -1,0 +1,1 @@
+• Nos dias em que o Metrofor avisa que uma linha não circula (como no Natal e no Ano-Novo, ou nos sábados sem VLT em Sobral e no Cariri), o app não mostra mais horários desse dia: diz quando a linha volta, por exemplo "Volta amanhã, a partir das 05:30".
