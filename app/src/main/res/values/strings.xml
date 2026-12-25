@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Metrô Ceará</string>
     <string name="subtitle">Fortaleza · Cariri · Sobral · app não oficial</string>
-    <string name="unofficial">App não oficial. Dados do GTFS público do Metrofor.</string>
+    <string name="unofficial">App não oficial. Horários do quadro oficial do Metrofor.</string>
     <string name="back">Voltar</string>
     <string name="next_departures">Próximas partidas</string>
     <string name="all_departures">Todos os horários</string>
@@ -425,7 +425,7 @@
     <string name="about_metrofor_site">Abrir o site do Metrofor</string>
     <string name="about_unofficial">Este app NÃO é oficial e não tem ligação com o Metrofor nem com o Governo do Ceará. Os horários são os publicados pelo Metrofor e podem não refletir atrasos ou mudanças de última hora. Em caso de dúvida, confira os canais oficiais.</string>
     <string name="about_sources_title">De onde vêm os dados</string>
-    <string name="about_sources">• Horários e estações: GTFS público do Metrofor (info.metrofor.ce.gov.br), atualizado várias vezes por dia.\n• Endereços e passagens: páginas das linhas no site do Metrofor. Posição de algumas estações de Sobral e do Cariri, que o GTFS põe no lugar errado: © colaboradores do OpenStreetMap.\n• Lugares da busca e de \"Perto desta estação\" (hospitais, universidades, terminais…), com a caminhada pelas ruas: © colaboradores do OpenStreetMap, conferidos com os pontos de referência das estações no site do Metrofor.\n• Estações do Bicicletar: dados abertos da Prefeitura de Fortaleza (AMC).\n• Regras de bicicleta no metrô e VLT: regulamento "Bike é bem-vinda no metrô" do Metrofor.</string>
+    <string name="about_sources">• Horários e estações: quadro oficial do Metrofor (o arquivo GTFS público em info.metrofor.ce.gov.br). Quando ele não está disponível, os horários são montados a partir do último quadro e dos avisos do Metrofor.\n• Endereços e passagens: páginas das linhas no site do Metrofor. Posição de algumas estações de Sobral e do Cariri, que o GTFS põe no lugar errado: © colaboradores do OpenStreetMap.\n• Lugares da busca e de \"Perto desta estação\" (hospitais, universidades, terminais…), com a caminhada pelas ruas: © colaboradores do OpenStreetMap, conferidos com os pontos de referência das estações no site do Metrofor.\n• Estações do Bicicletar: dados abertos da Prefeitura de Fortaleza (AMC).\n• Regras de bicicleta no metrô e VLT: regulamento "Bike é bem-vinda no metrô" do Metrofor.</string>
     <string name="about_license_title">Licença</string>
     <string name="about_license">Software livre, sob a GNU GPL versão 3. O código-fonte está no GitHub.</string>
     <string name="about_source_code">Ver o código-fonte</string>
