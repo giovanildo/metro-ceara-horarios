@@ -190,12 +190,44 @@ function fraseDaSegunda(linhaId, stopId, verbo) {
   return voltaDaSegunda(estado.dados.regras, data, estado.dados.grade.linha(linhaId)?.nome, primeiroDeSegunda(linhaId, stopId), verbo);
 }
 
+/** Linha parada hoje pelo aviso do Metrofor (Natal, Ano-Novo, sábados sem VLT no interior). */
+function paradaHoje(linha, t = agora()) {
+  return linhaParada(estado.dados.regras, t.data, linha.nome || "");
+}
+
+/**
+ * Linha parada hoje: quando ela volta, como no app (25/12/2026). O primeiro dia, nos próximos
+ * 7, em que ela roda (pula domingo sem operação e outros dias parados); a hora só quando se sabe.
+ */
+function fraseDaVolta(linha, stopId) {
+  const t = agora();
+  const regras = estado.dados.regras;
+  const nomes = ["no domingo", "na segunda", "na terça", "na quarta", "na quinta", "na sexta", "no sábado"];
+  const dataDoProximo = somarDias(t.data, estado.dados.proximoEhSegunda ? 2 : 1);
+  for (let i = 1; i <= 7; i++) {
+    const data = somarDias(t.data, i);
+    const dia = (t.diaSemana + i) % 7;
+    const op = regras?.operacoes?.[data];
+    if (dia === 0 && !op) continue;
+    if (linhaParada(regras, data, linha.nome || "")) continue;
+    const [, m, d] = data.split("-").map(Number);
+    const quando = i === 1 ? "amanhã" : `${nomes[dia]} (${d}/${m})`;
+    if (op && !op.normal && !op.grade_comum) return `Volta ${quando}, com horário especial: veja o aviso do Metrofor.`;
+    const primeiro = data === dataDoProximo ? primeiroDeSegunda(linha.id, stopId) : undefined;
+    return primeiro === undefined ? `Volta ${quando}.` : `Volta ${quando}, a partir das ${hora(primeiro)}.`;
+  }
+  return "";
+}
+
 function partidasComAmanha(linha, sentido, stopId) {
   const g = estado.dados.grade;
-  const hoje = domingoSemOperacao() ? [] : g.partidas(sentido, stopId);
+  // Domingo sem operação e linha parada hoje: nenhum horário de hoje (25/12/2026).
+  const hoje = domingoSemOperacao() || paradaHoje(linha) ? [] : g.partidas(sentido, stopId);
   let amanha = null;
   // Amanhã domingo: nada de horários de amanhã na lista; o fim do dia diz a segunda.
-  const ga = estado.dados.proximoEhSegunda ? null : estado.proximo;
+  // Amanhã com a linha também parada: nada de amanhã.
+  const paradaAmanha = linhaParada(estado.dados.regras, somarDias(agora().data, 1), linha.nome || "");
+  const ga = estado.dados.proximoEhSegunda || paradaAmanha ? null : estado.proximo;
   if (ga) {
     const s = ga.linha(linha.id)?.sentidos.find((x) => x.id === sentido.id);
     if (s) amanha = ga.partidas(s, stopId);
@@ -272,7 +304,7 @@ function telaNoticias() {
 
 /** "Último de hoje: 17:12 · primeiro de segunda: 05:44", para quando hoje acabou. */
 function fimDoDia(linha, sentido, stopId) {
-  const ultimo = domingoSemOperacao() ? undefined : estado.dados.grade.partidas(sentido, stopId).at(-1);
+  const ultimo = domingoSemOperacao() || paradaHoje(linha) ? undefined : estado.dados.grade.partidas(sentido, stopId).at(-1);
   let primeiro;
   const g = estado.proximo;
   const s = g?.linha(linha.id)?.sentidos.find((x) => x.id === sentido.id);
@@ -423,7 +455,8 @@ function telaInicio() {
         continue;
       }
       const domingo = domingoSemOperacao(t);
-      const filas = domingo ? [] : sentidos.map((s) => {
+      // Linha parada hoje: como no domingo, nenhum horário, só o aviso com a volta.
+      const filas = domingo || paradaHoje(linha, t) ? [] : sentidos.map((s) => {
         const { hoje, amanha } = partidasComAmanha(linha, s, id);
         const p = proximas(hoje, t.minutos, 1, amanha)[0];
         return { s, p, fim: p ? "" : fimDoDia(linha, s, id), via: viaDoCaminho(linha, s, id) };
@@ -431,7 +464,7 @@ function telaInicio() {
       const cabeca = `<h3>${esc(grade.nome(id))} <span class="ponto" style="background:${cor(linha)}"></span>
             <span class="linha-nome">${esc(linha.nome)}</span></h3>
           <span class="distancia">${d == null ? "★ Sua estação" : `${metros(d)} em linha reta, sem contar ruas nem trânsito`}</span>
-          ${avisoParada(linha, t)}
+          ${avisoParada(linha, t, id)}
           ${domingo ? `<p class="dica fim-do-dia">${textoVoltaSegunda(fraseDaSegunda(linha.id, id, "Volta"))}</p>` : ""}`;
       const estacao = `${linha.id}|${id}`;
       const estilo = estiloInicio();
@@ -1387,8 +1420,9 @@ function telaEstacao(linhaId, stopId, sentidoId) {
   const via = viaDoSentido(sentido, stopId);
   if (via) html += `<p class="dica via">${via}</p>`;
   // Domingo comum: nenhum horário; o metrô volta na segunda, então vale também a notícia de amanhã.
-  html += avisoDomingo(t, fraseDaSegunda(linha.id, stopId)) + avisosMetrofor(!domingo) + avisoParada(linha, t);
-  if (domingo) {
+  html += avisoDomingo(t, fraseDaSegunda(linha.id, stopId)) + avisosMetrofor(!domingo) + avisoParada(linha, t, stopId);
+  // Domingo sem operação ou linha parada hoje: nenhum horário de hoje (25/12/2026).
+  if (domingo || paradaHoje(linha, t)) {
     html += avisoBike(linha, stopId, t);
     html += `<a class="botao secundario largo" href="#/viagem/${linha.id}/${stopId}">${LUPA} Ir daqui para outra estação</a>`;
     html += blocoPerto(stopId);
@@ -2598,10 +2632,11 @@ function textoVoltaSegunda(frase) {
   return frase ? `Hoje não circula. ${frase}` : "Hoje não circula.";
 }
 
-/** "O Metrofor avisou que esta linha não circula hoje", se for o caso. */
-function avisoParada(linha, t) {
-  return linhaParada(estado.dados.regras, t.data, linha.nome)
-    ? `<div class="aviso">O Metrofor avisou que esta linha não circula hoje.</div>` : "";
+/** "O Metrofor avisou que esta linha não circula hoje. Volta amanhã…", se for o caso. */
+function avisoParada(linha, t, stopId) {
+  if (!linhaParada(estado.dados.regras, t.data, linha.nome)) return "";
+  const volta = stopId ? fraseDaVolta(linha, stopId) : "";
+  return `<div class="aviso">O Metrofor avisou que esta linha não circula hoje.${volta ? ` ${esc(volta)}` : ""}</div>`;
 }
 
 // ---------- lembrete na agenda (.ics: abre no Calendário do iPhone e na agenda do Android)
