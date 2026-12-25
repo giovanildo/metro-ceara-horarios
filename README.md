@@ -1705,6 +1705,16 @@ vira seis por dia) e para não depender dele no dia a dia. Tudo no `regras.json`
   Metrofor primeiro (3 tentativas e a cópia em ~17 s) e só GitHub, com e sem internet.
   Os apps até a 1.156 seguem como antes: Metrofor primeiro e a cópia como reserva.
 
+**Linha parada hoje** (25/12/2026, app a partir da 1.161 e lite): com o aviso do Metrofor dizendo
+que a linha não circula hoje (Natal, Ano-Novo, sábados sem VLT em Sobral e no Cariri), a tela
+inicial e a da estação não mostram nenhum horário de hoje, como no domingo sem operação. No aviso,
+dizem quando a linha volta: "Volta amanhã, a partir das 05:30", "Volta na segunda (28/12), a partir
+das 05:47" ou, sem grade prevista para o dia, só "Volta amanhã". A volta é o primeiro dia, nos
+próximos 7, em que a linha roda: pula domingo sem operação e outros dias parados; dia de operação
+especial diz "com horário especial: veja o aviso do Metrofor". No app, `ScheduleRepository.stopReturn`
+e `StopReturn`; na lite, `fraseDaVolta`. Antes, a tela dizia "sai em 5h26", com a grade comum, logo
+abaixo do aviso de que a linha não circula.
+
 **Gerador de grade, etapa 1: modo sombra** (23/12/2026). A grade do Metrofor é feita de poucos
 planos que se repetem (dia útil, sábado e moldes de feriado, domingo de ENEM, sábado de ENEM e
 eleição), e cada sentido tem um tempo fixo entre as estações. [`tools/gerador.py`](tools/gerador.py)
