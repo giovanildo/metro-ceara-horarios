@@ -54,8 +54,9 @@ internal object MetroforDatabase {
      * para dia de operação especial anunciada: a grade dele só sai depois da
      * meia-noite, e prever com a de um dia comum daria horário errado.
      */
-    fun openForecast(context: Context, date: String, type: DayType): SQLiteDatabase? {
-        if (ScheduleStore.isSpecial(date)) return null
+    fun openForecast(context: Context, date: String, type: DayType, commonGrade: Boolean = false): SQLiteDatabase? {
+        // Aviso que mantém a grade comum nas linhas que rodam (escala 5x2): a previsão vale.
+        if (ScheduleStore.isSpecial(date) && !commonGrade) return null
         val app = context.applicationContext
         val file = ScheduleStore.forecast(app, type)?.takeIf(::isValid)
             ?: bundledFile(app).takeIf { type == DayType.WEEKDAY }

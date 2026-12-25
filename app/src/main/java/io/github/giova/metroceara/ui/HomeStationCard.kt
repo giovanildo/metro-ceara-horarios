@@ -44,6 +44,7 @@ import io.github.giova.metroceara.data.nowDayOfWeek
 import io.github.giova.metroceara.data.Regras
 import io.github.giova.metroceara.data.ScheduleStore
 import io.github.giova.metroceara.data.MondayReturn
+import io.github.giova.metroceara.data.StopReturn
 import io.github.giova.metroceara.data.Station
 import io.github.giova.metroceara.data.formatTime
 import io.github.giova.metroceara.data.vehicleName
@@ -259,14 +260,16 @@ private fun StationSummary(
             }
             val stopped = Regras.current.stopped(day, station.routeName)
             if (stopped) {
-                SundayNotice(modifier = Modifier.padding(bottom = 6.dp), text = stringResource(R.string.line_stopped_today))
+                // Linha parada hoje: sem horário de hoje, só quando ela volta (25/12/2026).
+                val back = remember(station.stopId, station.routeId, day) { extras.stopReturn(station) }
+                SundayNotice(modifier = Modifier.padding(bottom = 6.dp), text = stopReturnText(LocalContext.current, back))
             }
             StyledDepartures(
                 styled = styled,
                 station = station,
                 hereLabel = hereLabel ?: station.stopName,
                 // Domingo sem operação: nenhum horário, só a viagem, sem previsão.
-                departures = if (sundayOff) emptyList() else departures,
+                departures = if (sundayOff || stopped) emptyList() else departures,
                 now = now,
             )
             // No domingo há só operação especial: com ela anunciada mas sem regra de bike,
@@ -387,6 +390,8 @@ data class HomeCardExtras(
     val onHideBikeRule: (String) -> Unit = {},
     /** Como a linha volta na segunda, para o aviso de domingo. */
     val mondayReturn: (Station) -> MondayReturn = { MondayReturn.Unknown },
+    /** Linha parada hoje: quando ela volta. */
+    val stopReturn: (Station) -> StopReturn = { StopReturn.Unknown },
     /** Até esta distância, o trilho diz "Você está aqui". */
     val hereMeters: Int = 0,
 )

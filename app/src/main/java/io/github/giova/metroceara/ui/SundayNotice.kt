@@ -22,12 +22,32 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.giova.metroceara.R
 import io.github.giova.metroceara.data.MondayReturn
+import io.github.giova.metroceara.data.StopReturn
 import io.github.giova.metroceara.data.formatTime
 
 /**
  * O aviso de domingo sem operação, com o que se sabe da segunda ([monday]). Nenhum
  * horário aparece no domingo comum: hora na tela dá a impressão de que hoje tem metrô.
  */
+/** "no sábado (26/12)", "na segunda (28/12)": o dia da volta de uma linha parada. */
+internal fun returnDayLabel(date: String): String {
+    val (y, m, d) = date.split("-").map(String::toInt)
+    val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("America/Fortaleza")).apply { set(y, m - 1, d) }
+    val nome = arrayOf("no domingo", "na segunda", "na terça", "na quarta", "na quinta", "na sexta", "no sábado")[cal.get(java.util.Calendar.DAY_OF_WEEK) - 1]
+    return "$nome ($d/$m)"
+}
+
+/** Linha parada hoje: quando ela volta, no lugar dos horários de hoje (25/12/2026). */
+fun stopReturnText(context: Context, back: StopReturn): String = when (back) {
+    is StopReturn.At -> if (back.daysAhead == 1) context.getString(R.string.line_stopped_back_tomorrow, formatTime(back.minutes))
+        else context.getString(R.string.line_stopped_back_day, returnDayLabel(back.date), formatTime(back.minutes))
+    is StopReturn.Day -> if (back.daysAhead == 1) context.getString(R.string.line_stopped_back_tomorrow_only)
+        else context.getString(R.string.line_stopped_back_day_only, returnDayLabel(back.date))
+    is StopReturn.Special -> if (back.daysAhead == 1) context.getString(R.string.line_stopped_back_tomorrow_special)
+        else context.getString(R.string.line_stopped_back_special, returnDayLabel(back.date))
+    StopReturn.Unknown -> context.getString(R.string.line_stopped_today)
+}
+
 fun sundayOffText(context: Context, monday: MondayReturn): String = when (monday) {
     is MondayReturn.At -> context.getString(R.string.sunday_off_back, formatTime(monday.minutes))
     MondayReturn.Stopped -> context.getString(R.string.sunday_off_monday_stopped)

@@ -8,6 +8,8 @@ private val PRACA = Regex("\\bPraca\\b")
 /** Consultas de leitura sobre o banco de horários em uso (baixado ou embarcado). */
 class ScheduleRepository(context: Context) {
 
+    private val app = context.applicationContext
+
     private val opened = MetroforDatabase.open(context)
     private val db = opened.first
 
@@ -143,6 +145,31 @@ class ScheduleRepository(context: Context) {
         }
         val stopped = route(routeId)?.let { Regras.current.stopped(date, it.name) } == true
         return mondayReturn(stopped, ScheduleStore.isSpecial(date), first)
+    }
+
+    /**
+     * Linha parada hoje: o primeiro dia, nos próximos 7, em que ela roda em [stopId], e a
+     * primeira partida dele. Pula domingo sem operação e dia em que o aviso também a para.
+     */
+    fun stopReturn(stopId: String, routeId: String): StopReturn {
+        val name = route(routeId)?.name ?: return StopReturn.Unknown
+        for (ahead in 1..7) {
+            val date = ScheduleStore.daysAhead(ahead)
+            val type = ScheduleStore.typeAhead(ahead)
+            val op = Regras.current.operations[date]
+            if (type == DayType.SUNDAY && op == null) continue
+            if (Regras.current.stopped(date, name)) continue
+            val common = op?.othersAsUsual == true
+            if (ScheduleStore.isSpecial(date) && !common) return StopReturn.Special(ahead, date)
+            // Sem grade prevista para esse tipo de dia (sábado nunca baixado): diz o dia, sem a hora.
+            val forecastDb = MetroforDatabase.openForecast(app, date, type, commonGrade = common) ?: return StopReturn.Day(ahead, date)
+            // Não fechar: o mesmo banco aberto é compartilhado com o resto do app (fechar derrubava
+            // a tela da estação, visto no emulador em 25/12/2026).
+            val first = boardingDirections(stopId, routeId)
+                .mapNotNull { departuresIn(forecastDb, stopId, routeId, it.id).firstOrNull() }.minOrNull()
+            return first?.let { StopReturn.At(ahead, date, it) } ?: StopReturn.Day(ahead, date)
+        }
+        return StopReturn.Unknown
     }
 
     private fun departuresIn(

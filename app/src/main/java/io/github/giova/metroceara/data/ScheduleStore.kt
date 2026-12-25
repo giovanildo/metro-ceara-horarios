@@ -127,6 +127,14 @@ object ScheduleStore {
 
     fun tomorrowType(): DayType = typeOf(Calendar.getInstance(zone).apply { add(Calendar.DAY_OF_MONTH, 1) })
 
+    /** A data daqui a [days] dias ("AAAA-MM-DD"), no horário de Fortaleza. */
+    fun daysAhead(days: Int): String = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        .apply { timeZone = zone }
+        .format(Calendar.getInstance(zone).apply { add(Calendar.DAY_OF_MONTH, days) }.time)
+
+    /** O tipo de dia daqui a [days] dias. */
+    fun typeAhead(days: Int): DayType = typeOf(Calendar.getInstance(zone).apply { add(Calendar.DAY_OF_MONTH, days) })
+
     /** Depois de amanhã: a segunda, quando amanhã é domingo. */
     fun dayAfterTomorrow(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         .apply { timeZone = zone }

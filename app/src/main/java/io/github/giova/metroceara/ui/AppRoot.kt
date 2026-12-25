@@ -1505,6 +1505,7 @@ fun AppRoot() {
                         }
                     },
                     mondayReturn = { repo.mondayReturn(it.stopId, it.routeId) },
+                    stopReturn = { repo.stopReturn(it.stopId, it.routeId) },
                     hereMeters = settings.tripMaxMeters,
                 )
                 // Como os cartões da viagem: uma estação aberta (no começo, a mais perto)
@@ -1991,6 +1992,7 @@ fun AppRoot() {
                     },
                     dayEndFor = { direction -> repo.dayEnd(stop.id, route.id, direction.id) },
                     mondayReturn = { repo.mondayReturn(stop.id, route.id) },
+                    stopReturn = { repo.stopReturn(stop.id, route.id) },
                     viaFor = { direction -> repo.via(stop.id, route.id, direction) },
                     onPlanJourney = {
                         journeyFrom = repo.station(stop.id, route.id)

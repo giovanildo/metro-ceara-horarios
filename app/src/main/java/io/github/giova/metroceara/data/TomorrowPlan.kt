@@ -15,6 +15,25 @@ sealed interface MondayReturn {
     data object Unknown : MondayReturn
 }
 
+/**
+ * Quando volta uma linha parada hoje pelo aviso do Metrofor (Natal, Ano-Novo, sábados sem VLT
+ * no interior): o primeiro dia, nos próximos 7, em que ela roda (25/12/2026). Sem isto, a tela
+ * mostrava "sai em 5h26" com a grade comum do dia, ao lado do aviso de que a linha não circula.
+ */
+sealed interface StopReturn {
+    /** Volta daqui a [daysAhead] dias, em [date], a partir de [minutes]. */
+    data class At(val daysAhead: Int, val date: String, val minutes: Int) : StopReturn
+
+    /** Volta em [date], mas sem grade prevista para dizer a hora (sábado nunca baixado). */
+    data class Day(val daysAhead: Int, val date: String) : StopReturn
+
+    /** Volta em [date], com operação especial anunciada: o horário sai na notícia. */
+    data class Special(val daysAhead: Int, val date: String) : StopReturn
+
+    /** Sem como saber (sem grade prevista, ou parada a semana toda). */
+    data object Unknown : StopReturn
+}
+
 /** A linha parada vem antes: é ela que decide se a pessoa tem metrô na segunda. */
 fun mondayReturn(stopped: Boolean, special: Boolean, first: Int?): MondayReturn = when {
     stopped -> MondayReturn.Stopped

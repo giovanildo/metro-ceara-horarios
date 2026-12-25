@@ -67,6 +67,7 @@ import io.github.giova.metroceara.data.longGaps
 import io.github.giova.metroceara.data.vehicleName
 import io.github.giova.metroceara.data.isSundayToday
 import io.github.giova.metroceara.data.MondayReturn
+import io.github.giova.metroceara.data.StopReturn
 import io.github.giova.metroceara.data.isSundayWithoutService
 import io.github.giova.metroceara.data.minutesUntil
 import io.github.giova.metroceara.data.nextDepartures
@@ -98,6 +99,8 @@ fun DeparturesScreen(
     dayEndFor: (Direction) -> DayEnd,
     /** Como a linha volta na segunda, para o aviso de domingo. */
     mondayReturn: () -> MondayReturn,
+    /** Linha parada hoje: quando ela volta (25/12/2026). */
+    stopReturn: () -> StopReturn = { StopReturn.Unknown },
     /** Por onde o sentido passa a partir desta estação. */
     viaFor: (Direction) -> DirectionVia?,
     onPlanJourney: () -> Unit,
@@ -144,6 +147,10 @@ fun DeparturesScreen(
     // Domingo comum: nenhum horário na tela, só o aviso e a hora em que o metrô volta.
     val sundayOff = remember(now) { isSundayWithoutService() }
     val monday = remember(stop.id, route.id, sundayOff, schedule) { if (sundayOff) mondayReturn() else MondayReturn.Unknown }
+    // Linha parada hoje pelo aviso do Metrofor: como no domingo, nenhum horário de hoje, só a volta.
+    val stoppedToday = remember(now) { Regras.current.stopped(ScheduleStore.today(), route.name) }
+    val back = remember(stop.id, route.id, stoppedToday, schedule) { if (stoppedToday) stopReturn() else StopReturn.Unknown }
+    val noService = sundayOff || stoppedToday
     // Tocar num horário: o aviso do app, num toque só depois da primeira vez.
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -217,7 +224,7 @@ fun DeparturesScreen(
                 },
                 actions = {
                     // Os próximos horários de cada sentido, prontos para mandar (só com metrô ainda hoje).
-                    if (!sundayOff && runningToday) {
+                    if (!noService && runningToday) {
                         IconButton(onClick = {
                             shareArrival(context, ShareTexts.station(
                                 stop.name, route.name, ScheduleStore.today(), nowMinutes(),
@@ -336,11 +343,11 @@ fun DeparturesScreen(
                         item { MetroforNotices(listOf(ScheduleStore.Notice(next.title, next.link, listOf(ScheduleStore.tomorrow())))) }
                     }
                 }
-                if (Regras.current.stopped(day, route.name)) {
-                    item { SundayNotice(text = stringResource(R.string.line_stopped_today)) }
+                if (stoppedToday) {
+                    item { SundayNotice(text = stopReturnText(context, back)) }
                 }
 
-                if (sundayOff) {
+                if (noService) {
                     // Sem horário nenhum: qualquer hora na tela daria a impressão de que hoje tem.
                 } else {
                 item {
@@ -469,7 +476,7 @@ fun DeparturesScreen(
                 }
 
                 // Baldeação: o primeiro trem da outra linha que ainda dá para pegar a pé.
-                if (transfers.isNotEmpty() && !sundayOff) {
+                if (transfers.isNotEmpty() && !noService) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             TransferBlock(
@@ -522,7 +529,7 @@ fun DeparturesScreen(
                     }
                 }
 
-                if (!sundayOff) {
+                if (!noService) {
                     item {
                         Text(
                             text = stringResource(R.string.all_departures),
@@ -541,7 +548,7 @@ fun DeparturesScreen(
                     item { NameStorySection(stop.name, story, modifier = Modifier.padding(top = 12.dp)) }
                 }
 
-                if (!sundayOff && Regras.current.showScheduleStatus) item {
+                if (!noService && Regras.current.showScheduleStatus) item {
                     Text(
                         text = scheduleStatusText(schedule, syncing = false),
                         style = MaterialTheme.typography.bodySmall,
