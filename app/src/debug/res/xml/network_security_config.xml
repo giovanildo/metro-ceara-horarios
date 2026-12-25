@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Só na versão de teste: a mesma do app (raiz ISRG para o Metrofor) e, além dela,
+    http para o espelho local do emulador (10.0.2.2 = o computador), usado pela
+    máquina do tempo (tools/emulador/maquina_do_tempo.py). A versão da loja usa
+    app/src/main/res/xml/network_security_config.xml, sem isso.
+-->
+<network-security-config>
+    <domain-config>
+        <domain includeSubdomains="false">info.metrofor.ce.gov.br</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_root_x1" />
+        </trust-anchors>
+    </domain-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

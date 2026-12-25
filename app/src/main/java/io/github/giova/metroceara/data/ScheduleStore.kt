@@ -9,13 +9,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import javax.net.ssl.HttpsURLConnection
 
 /** O servidor respondeu, mas recusou (403 do Metrofor em 21/12): não é falta de internet. */
 class HttpRefused(val code: Int, url: String) : java.io.IOException("HTTP $code em $url")
@@ -75,8 +75,18 @@ data class ScheduleSource(
  */
 object ScheduleStore {
 
-    /** O espelho dos dados no GitHub (ramo `dados`): aqui, só o regras.json. */
-    const val MIRROR = "https://raw.githubusercontent.com/giovanildo/metro-ceara-horarios/dados/"
+    /** O espelho dos dados no GitHub (ramo `dados`): a grade de reserva e o regras.json. */
+    const val MIRROR_GITHUB = "https://raw.githubusercontent.com/giovanildo/metro-ceara-horarios/dados/"
+
+    /**
+     * Só na versão de teste: um espelho local no lugar do GitHub, para simular dias passados
+     * (`tools/emulador/maquina_do_tempo.py`, lido de files/debug_mirror.txt em [MetroApp]).
+     * Na versão da loja fica sempre `null`.
+     */
+    @Volatile var debugMirror: String? = null
+
+    /** O espelho em uso: o do GitHub ou, só na versão de teste, o [debugMirror]. */
+    val MIRROR: String get() = debugMirror ?: MIRROR_GITHUB
 
     /** O GTFS do Metrofor: gerado a cada pedido, com a grade do dia. Padrão, se o regras.json não disser outro. */
     const val FEED_URL = "https://info.metrofor.ce.gov.br/gtfs_file"
@@ -408,7 +418,7 @@ object ScheduleStore {
     }.getOrDefault("?")
 
     private fun fetch(url: String, connectTimeout: Int = 20_000, readTimeout: Int = 30_000): ByteArray {
-        val connection = URL(url).openConnection() as HttpsURLConnection
+        val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = connectTimeout
         connection.readTimeout = readTimeout
         connection.useCaches = false
@@ -457,7 +467,7 @@ object ScheduleStore {
         val saved = File(context.applicationContext.filesDir, "regras.json")
         // Sem a cópia guardada, a etiqueta não vale: baixa inteiro.
         val etag = prefs(context).getString(KEY_RULES_ETAG, null)?.takeIf { saved.exists() }
-        val connection = URL(url).openConnection() as HttpsURLConnection
+        val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 20_000
         connection.readTimeout = 30_000
         connection.useCaches = false
@@ -465,7 +475,7 @@ object ScheduleStore {
         if (etag != null) connection.setRequestProperty("If-None-Match", etag)
         try {
             val code = connection.responseCode
-            if (code == HttpsURLConnection.HTTP_NOT_MODIFIED) {
+            if (code == HttpURLConnection.HTTP_NOT_MODIFIED) {
                 DevLog.log("regras_sync", "status" to 304)
                 return
             }
