@@ -199,12 +199,12 @@ function paradaHoje(linha, t = agora()) {
  * Linha parada hoje: quando ela volta, como no app (25/12/2026). O primeiro dia, nos próximos
  * 7, em que ela roda (pula domingo sem operação e outros dias parados); a hora só quando se sabe.
  */
-function fraseDaVolta(linha, stopId) {
+function fraseDaVolta(linha, stopId, de = 1) {
   const t = agora();
   const regras = estado.dados.regras;
   const nomes = ["no domingo", "na segunda", "na terça", "na quarta", "na quinta", "na sexta", "no sábado"];
   const dataDoProximo = somarDias(t.data, estado.dados.proximoEhSegunda ? 2 : 1);
-  for (let i = 1; i <= 7; i++) {
+  for (let i = de; i < de + 7; i++) {
     const data = somarDias(t.data, i);
     const dia = (t.diaSemana + i) % 7;
     const op = regras?.operacoes?.[data];
@@ -321,6 +321,16 @@ function fimDoDia(linha, sentido, stopId) {
     const texto = h ? `amanhã (domingo): das ${h[0]} às ${h[1]}, aproximado`
       : "amanhã (domingo) tem operação especial; o horário sai depois da meia-noite";
     partes.push(partes.length ? texto : texto[0].toUpperCase() + texto.slice(1));
+  }
+  // Linha parada no próximo dia (Natal, Ano-Novo, sábado sem VLT no interior): não é "horário
+  // especial", é "não circula", e diz quando volta (25/12/2026).
+  const proximaData = somarDias(agora().data, estado.dados.proximoEhSegunda ? 2 : 1);
+  if (linhaParada(estado.dados.regras, proximaData, linha.nome || "")) {
+    const texto = `${estado.dados.proximoEhSegunda ? "segunda" : "amanhã"} não circula`;
+    partes.push(partes.length ? texto : texto[0].toUpperCase() + texto.slice(1));
+    const volta = fraseDaVolta(linha, stopId, estado.dados.proximoEhSegunda ? 3 : 2);
+    if (volta) partes.push(volta.replace(/^Volta/, "volta").replace(/\.$/, ""));
+    return partes.join(" · ");
   }
   if (primeiro !== undefined) {
     if (domingoEspecial) partes.push(`segunda: ${hora(primeiro)}`);

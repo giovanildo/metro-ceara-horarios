@@ -134,7 +134,10 @@ export async function carregar() {
   const proximoEhSegunda = (hoje.diaSemana + 1) % 7 === 0;
   const proximoTipo = tipoDoDia(proximoEhSegunda ? 1 : (hoje.diaSemana + 1) % 7);
   // Operação especial anunciada no próximo dia: a grade dele só sai depois da meia-noite.
-  const proximoEspecial = diaEspecial(regras, somarDias(hoje.data, proximoEhSegunda ? 2 : 1));
+  // Aviso que mantém a grade comum nas linhas que rodam (escala 5x2) não é horário especial:
+  // a previsão vale (25/12/2026).
+  const dataDoProximo = somarDias(hoje.data, proximoEhSegunda ? 2 : 1);
+  const proximoEspecial = diaEspecial(regras, dataDoProximo) && !regras?.operacoes?.[dataDoProximo]?.grade_comum;
   return {
     indice, grade, regras, bike, tipo, proximoEhSegunda, proximoEspecial,
     // As notícias do Metrofor que explicam as operações especiais (feriado, ENEM, eleição)
