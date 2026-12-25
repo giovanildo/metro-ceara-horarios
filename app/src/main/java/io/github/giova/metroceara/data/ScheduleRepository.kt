@@ -22,7 +22,10 @@ class ScheduleRepository(context: Context) {
     /** Amanhã é domingo: o próximo dia com metrô é a segunda, um dia útil. */
     private val tomorrowIsSunday = ScheduleStore.tomorrowType() == DayType.SUNDAY
     private val mondayDb = if (tomorrowIsSunday) {
-        MetroforDatabase.openForecast(context, ScheduleStore.dayAfterTomorrow(), DayType.WEEKDAY)
+        MetroforDatabase.openForecast(
+            context, ScheduleStore.dayAfterTomorrow(), DayType.WEEKDAY,
+            commonGrade = ScheduleStore.commonGrade(ScheduleStore.dayAfterTomorrow()),
+        )
     } else {
         null
     }
@@ -122,16 +125,25 @@ class ScheduleRepository(context: Context) {
 
     /** O último horário de hoje e o primeiro do próximo dia com metrô, para quando hoje acabou. */
     fun dayEnd(stopId: String, routeId: String, directionId: Int): DayEnd {
-        val last = departures(stopId, routeId, directionId).lastOrNull()
-        val next = (if (tomorrowIsSunday) mondayDb else tomorrowDb)?.let { departuresIn(it, stopId, routeId, directionId).firstOrNull() }
-        val special = ScheduleStore.isSpecial(if (tomorrowIsSunday) ScheduleStore.dayAfterTomorrow() else ScheduleStore.tomorrow())
+        val routeName = route(routeId)?.name
+        // Linha parada hoje: não houve "último de hoje".
+        val stoppedToday = routeName?.let { Regras.current.stopped(ScheduleStore.today(), it) } == true
+        val last = if (stoppedToday) null else departures(stopId, routeId, directionId).lastOrNull()
+        val nextDate = if (tomorrowIsSunday) ScheduleStore.dayAfterTomorrow() else ScheduleStore.tomorrow()
+        // Linha parada no próximo dia (Natal, Ano-Novo, sábado sem VLT no interior): não é "horário
+        // especial", é "não circula", e diz quando volta (25/12/2026).
+        val stoppedNext = routeName?.let { Regras.current.stopped(nextDate, it) } == true
+        val next = if (stoppedNext) null
+            else (if (tomorrowIsSunday) mondayDb else tomorrowDb)?.let { departuresIn(it, stopId, routeId, directionId).firstOrNull() }
+        // Aviso que mantém a grade comum (escala 5x2) não é horário especial para quem roda.
+        val special = !stoppedNext && ScheduleStore.isSpecial(nextDate) && !ScheduleStore.commonGrade(nextDate)
+        val nextStopped = if (stoppedNext) stopReturn(stopId, routeId, from = if (tomorrowIsSunday) 3 else 2) else null
         // Domingo com operação anunciada (ENEM, eleição) e esta linha rodando: ele vem antes da segunda.
         val sunday = ScheduleStore.tomorrow()
-        val routeName = route(routeId)?.name
         val sundaySpecial = tomorrowIsSunday && ScheduleStore.isSpecial(sunday) &&
             routeName?.let { Regras.current.stopped(sunday, it) } != true
         val sundayHours = if (sundaySpecial) routeName?.let { Regras.current.operationHours(sunday, it) } else null
-        return DayEnd(last, next, tomorrowIsSunday, special, sundaySpecial, sundayHours)
+        return DayEnd(last, next, tomorrowIsSunday, special, sundaySpecial, sundayHours, nextStopped)
     }
 
     /**
@@ -144,16 +156,16 @@ class ScheduleRepository(context: Context) {
             boardingDirections(stopId, routeId).mapNotNull { departuresIn(monday, stopId, routeId, it.id).firstOrNull() }.minOrNull()
         }
         val stopped = route(routeId)?.let { Regras.current.stopped(date, it.name) } == true
-        return mondayReturn(stopped, ScheduleStore.isSpecial(date), first)
+        return mondayReturn(stopped, ScheduleStore.isSpecial(date) && !ScheduleStore.commonGrade(date), first)
     }
 
     /**
      * Linha parada hoje: o primeiro dia, nos próximos 7, em que ela roda em [stopId], e a
      * primeira partida dele. Pula domingo sem operação e dia em que o aviso também a para.
      */
-    fun stopReturn(stopId: String, routeId: String): StopReturn {
+    fun stopReturn(stopId: String, routeId: String, from: Int = 1): StopReturn {
         val name = route(routeId)?.name ?: return StopReturn.Unknown
-        for (ahead in 1..7) {
+        for (ahead in from..(from + 6)) {
             val date = ScheduleStore.daysAhead(ahead)
             val type = ScheduleStore.typeAhead(ahead)
             val op = Regras.current.operations[date]

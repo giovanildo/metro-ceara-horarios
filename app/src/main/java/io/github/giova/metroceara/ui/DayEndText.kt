@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.giova.metroceara.R
 import io.github.giova.metroceara.data.DayEnd
+import io.github.giova.metroceara.data.StopReturn
 import io.github.giova.metroceara.data.formatTime
 
 /**
@@ -20,6 +21,18 @@ fun dayEndText(end: DayEnd): String? {
                 ?: stringResource(R.string.day_end_sunday_special)
         } else {
             null
+        },
+        // O próximo dia com a linha parada: "amanhã não circula" e, se se sabe, quando volta.
+        end.nextStopped?.let { back ->
+            stringResource(if (end.nextIsMonday) R.string.day_end_stopped_monday else R.string.day_end_stopped_tomorrow)
+        },
+        end.nextStopped?.let { back ->
+            when (back) {
+                is StopReturn.At -> stringResource(R.string.day_end_back_at, returnDayLabel(back.date), formatTime(back.minutes))
+                is StopReturn.Day -> stringResource(R.string.day_end_back_day, returnDayLabel(back.date))
+                is StopReturn.Special -> stringResource(R.string.day_end_back_special, returnDayLabel(back.date))
+                StopReturn.Unknown -> null
+            }
         },
         // Com o domingo especial na frente, a segunda vai sem o "(domingo, só em operação especial)".
         end.nextFirst?.let {

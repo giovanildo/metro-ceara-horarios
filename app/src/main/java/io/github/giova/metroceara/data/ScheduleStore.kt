@@ -147,6 +147,12 @@ object ScheduleStore {
      */
     fun isSpecial(date: String?): Boolean = date != null && Regras.current.operations[date]?.normal == false
 
+    /**
+     * Aviso que mantém a grade comum nas linhas que rodam ("grade_comum": a escala 5x2, que só
+     * para os VLTs do interior): para essas linhas, o horário não é especial (25/12/2026).
+     */
+    fun commonGrade(date: String?): Boolean = date != null && Regras.current.operations[date]?.othersAsUsual == true
+
     private fun typeOf(calendar: Calendar): DayType = when (calendar.get(Calendar.DAY_OF_WEEK)) {
         Calendar.SATURDAY -> DayType.SATURDAY
         Calendar.SUNDAY -> DayType.SUNDAY

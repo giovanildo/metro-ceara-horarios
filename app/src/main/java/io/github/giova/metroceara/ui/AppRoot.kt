@@ -956,7 +956,7 @@ fun AppRoot() {
     // O que dá para mostrar de amanhã, sem calcular roteiro nenhum.
     fun tomorrowStatusNow(): TomorrowStatus {
         val date = ScheduleStore.tomorrow()
-        return tomorrowStatus(ScheduleStore.isSpecial(date), ScheduleStore.tomorrowType() == DayType.SUNDAY,
+        return tomorrowStatus(ScheduleStore.isSpecial(date) && !ScheduleStore.commonGrade(date), ScheduleStore.tomorrowType() == DayType.SUNDAY,
             Regras.current.operations[date] != null, routerTomorrow != null)
     }
 

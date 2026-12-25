@@ -51,6 +51,8 @@ data class DayEnd(
     val nextSpecial: Boolean = false,
     val sundaySpecial: Boolean = false,
     val sundayHours: Pair<Int, Int>? = null,
+    /** O próximo dia com a linha parada pelo aviso: quando ela volta depois dele (25/12/2026). */
+    val nextStopped: StopReturn? = null,
 )
 
 /**

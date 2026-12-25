@@ -45,7 +45,8 @@ internal object MetroforDatabase {
      */
     fun openTomorrow(context: Context): SQLiteDatabase? {
         val type = ScheduleStore.tomorrowType()
-        return if (type == DayType.SUNDAY) null else openForecast(context, ScheduleStore.tomorrow(), type)
+        val date = ScheduleStore.tomorrow()
+        return if (type == DayType.SUNDAY) null else openForecast(context, date, type, commonGrade = ScheduleStore.commonGrade(date))
     }
 
     /**

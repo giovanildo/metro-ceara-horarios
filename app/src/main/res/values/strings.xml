@@ -73,6 +73,11 @@
     <string name="day_end_sunday_special">amanhã (domingo) tem operação especial; o horário sai depois da meia-noite</string>
     <string name="widget_sunday_hours">Amanhã (domingo): %1$s às %2$s</string>
     <string name="widget_sunday_special">Amanhã (domingo): operação especial</string>
+    <string name="day_end_stopped_tomorrow">amanhã não circula</string>
+    <string name="day_end_stopped_monday">segunda não circula</string>
+    <string name="day_end_back_at">volta %1$s, a partir das %2$s</string>
+    <string name="day_end_back_day">volta %1$s</string>
+    <string name="day_end_back_special">volta %1$s, com horário especial</string>
     <string name="day_end_special_tomorrow">amanhã o horário é especial e só sai depois da meia-noite</string>
     <string name="day_end_special_monday">segunda o horário é especial e só sai depois da meia-noite de domingo</string>
     <string name="widget_tomorrow_special">Amanhã: horário especial</string>
