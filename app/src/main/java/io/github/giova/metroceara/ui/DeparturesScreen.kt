@@ -182,8 +182,10 @@ fun DeparturesScreen(
     val runningToday = remember(directions, now, schedule) {
         directions.any { d -> departuresFor(d).any { it >= now } }
     }
-    val bikeRule = remember(route.id, now, runningToday) {
-        bikeRuleFor(stop.name, route.name)?.takeIf { runningToday }?.let { rule ->
+    // Linha parada hoje (Natal, Ano-Novo) ou domingo sem operação: nada de "pode embarcar com
+    // bike agora", mesmo com a grade do dia guardada (25/12/2026).
+    val bikeRule = remember(route.id, now, runningToday, noService) {
+        bikeRuleFor(stop.name, route.name)?.takeIf { runningToday && !noService }?.let { rule ->
             when {
                 !sunday || rule.special -> bikeBoarding(rule, nowDayOfWeek(), now)
                 Regras.current.operations[ScheduleStore.today()] != null -> BikeBoarding.UNKNOWN
