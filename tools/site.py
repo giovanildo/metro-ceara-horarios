@@ -1333,7 +1333,7 @@ RECURSOS_APP = [
     ("📱", "Na tela do celular", "Ponha os próximos horários da sua estação na tela inicial do celular, sem abrir o app.",
      "tela-4.jpg", "Widgets na tela inicial com os próximos horários", "Só no Android"),
     ("🚲", "Bike no metrô", "Mostra em que horários pode embarcar com a bicicleta em cada estação.", None, None, "Android e versão lite"),
-    ("📢", "Dias especiais e domingo", "Quando o Metrofor muda o horário (feriado, eleição, ENEM), o aviso aparece no topo. "
+    ("📢", "Dias especiais e domingo", "Quando o Metrofor muda o horário (feriado, eleição, ENEM), o aviso aparece no topo; toque nele para ver cada linha. "
      "No domingo comum, mostra que não tem operação.", None, None, "Android e versão lite"),
     ("💜", "Nina", "Um toque abre o WhatsApp da Super NINA, o canal de denúncia de importunação sexual no metrô e nos VLTs de Fortaleza e região. "
      "No app aparece só o nome Nina, para ser discreto. Como funciona e o vagão feminino: na página Vagão feminino e Nina.", None, None, "Android e versão lite"),

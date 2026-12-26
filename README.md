@@ -104,12 +104,13 @@ você vai?" e Casa e Trabalho), **Linhas** (a lista das linhas; tocar abre as
 estações), **Nina** (abre direto o WhatsApp da Super NINA; ver
 [Nina](#nina-super-nina)) e **Mais**, uma lista que sobe de baixo por cima da tela
 ([`ui/HomeMenu.kt`](app/src/main/java/io/github/giova/metroceara/ui/HomeMenu.kt)):
-em quatro grupos: **Para a viagem** (Passagem, [Passatempos](#passatempos)), **Seu dia a dia** (Sua ida e
+em quatro grupos: **Para a viagem** (Passagem, [Passatempos](#passatempos)), **Seu dia a dia**
+([Feriados e dias especiais](#feriados-e-dias-especiais), Sua ida e
 volta, Suas rotinas), **Do seu jeito** (Conte sobre você, Configurações) e **O app**
 (Conheça o app, De onde vem cada informação, Sobre o app; ver [Conheça o app e o site](#conheça-o-app-e-o-site)).
 No rodapé, o botão **Passar o app para alguém** e a versão do app (ajuda quando
 alguém manda print). Desde a 1.142 (variante B das prévias de 08/12): 9 itens em vez
-de 12; a Nina fica só na barra, o passeio pelo site foi para o fim do Conheça o app
+de 12 (10 com os Feriados e dias especiais, da 1.165); a Nina fica só na barra, o passeio pelo site foi para o fim do Conheça o app
 e para o Sobre. Regras da organização: até 7 itens por grupo, sem lista dentro de
 lista, título claro com subtítulo. Na lite, só os que ela tem (com Notícias do
 Metrofor em Do seu jeito). Ícone sem nome não serve para
@@ -118,6 +119,21 @@ viagem" quebra em duas linhas (com a Nina são cinco botões, e a letra da barra
 fica um pouco menor para continuar em duas linhas). A aba aberta volta depois de abrir uma linha.
 Durante o modo viagem, a barra e as abas dão lugar à tela do trilho; ao terminar
 ou encerrar a viagem, o app volta ao Início.
+
+### Feriados e dias especiais
+
+No Mais, em Seu dia a dia (app e lite, 1.165, 26/12/2026): os dias que o Metrofor anunciou, de
+hoje em diante, um embaixo do outro, do `regras.json` › `operacoes`. Cada item diz a data e o
+que muda ("Sem metrô e VLT", "Horário especial", "Sem VLT em Sobral e no Cariri"); tocar abre como
+fica cada linha, as palavras do aviso, o link da notícia com a data e o Compartilhar. Dias
+seguidos na lista com o mesmo funcionamento viram um item só ("Sábados 2, 9 e 16/1"); hoje fica
+sempre separado, com contorno. Linha que a notícia não cita mostra "veja a notícia": o app não
+inventa horário. Tocar num aviso do Metrofor (tela inicial ou da estação) abre a lista já no dia
+dele, e a notificação de dia especial também; só as outras notícias ("Todas as notícias") abrem
+direto a notícia. Com dois avisos ou mais, o app cria o próprio grupo de notificações, que abre a
+lista: no grupo que o Android monta sozinho, o toque só abria a tela inicial. A regra está em
+[`data/SpecialDays.kt`](app/src/main/java/io/github/giova/metroceara/data/SpecialDays.kt)
+(testes em `SpecialDaysTest`) e em `diasEspeciais` (`docs/horarios/dados.js`): mudar os dois juntos.
 
 ### Nina (Super NINA)
 
@@ -167,6 +183,12 @@ lite, o item leva a `../passatempos/` (fora do service worker: precisa de intern
 placar** e sem "jogar os anteriores"; sem cadastro, progresso só no aparelho
 (localStorage), partida que cabe numa viagem. O limite diário existe para não
 prender ninguém; o que vicia é a sequência com notificação, e isso fica de fora.
+
+### Fale com quem faz o app
+
+No Sobre (app e lite, 1.165, 26/12/2026): um botão que abre o WhatsApp de quem faz o app, com a versão já
+na mensagem. O texto separa os assuntos: quem responde é o passageiro que fez o app; reclamação
+do serviço vai para a ouvidoria do Metrofor, em Passagem.
 
 ### Conheça o app e o site
 
@@ -1494,6 +1516,12 @@ rodada: em minutos ou horas os celulares recebem. Um arquivo com erro no
 espelho é ignorado: o app segue com a última cópia boa e, sem nenhuma, com a do
 APK. Com tudo ilegível, segue sem avisos de bike e de passagem, em vez de fechar.
 
+**Permissões** (1.165, 26/12/2026, `ui/PermissionsSection.kt`): faltando a localização exata ou as
+notificações, a primeira seção de Configurações diz para que serve cada uma, com **Permitir**;
+quando o Android já não mostra a pergunta, o botão leva aos ajustes do celular. Com tudo
+permitido, encolhe para uma linha no fim. Antes, quem tocava em "Agora não" no convite das
+notificações não tinha onde voltar atrás.
+
 **Mais → Configurações** abre o que muda o dia a dia em cinco seções (Aparência;
 Avisos — sair, destino, pertences e o som do aviso do modo alarme; Notícias do Metrofor;
 Como você se desloca; Seus dados — viagens recentes, registro de viagens e redes Wi-Fi
@@ -1946,7 +1974,9 @@ Detalhes que valem saber:
   uma notícia para todo dia com horário diferente do normal, e é ela que
   aparece, abaixo da linha "Horários de hoje…": "**Metrofor, hoje:** Eleições
   2026: Veja os horários do metrô e VLTs em operação gratuita de 2º turno ›" (e
-  "**Metrofor, amanhã:**" na véspera). Tocar abre a notícia no navegador. Num dia
+  "**Metrofor, amanhã:**" na véspera). Tocar (no app e na lite) abre o dia em
+  [Feriados e dias especiais](#feriados-e-dias-especiais), onde estão cada linha e o
+  link da notícia. Num dia
   sem operação anunciada não aparece nada: notícias sem relação com o horário
   (campanhas, obras, balanços) ficam de fora. A tela da estação também mostra a
   do dia, e numa linha que a notícia diz que não circula ("Não haverá operação
