@@ -103,7 +103,7 @@ fun HomeStationCard(
             is HomeStation.Nearby -> StationSummary(
                 station = state.station,
                 subtitle = if (state.byWifi) {
-                    stringResource(R.string.home_by_wifi)
+                    stringResource(R.string.home_at_station)
                 } else {
                     stringResource(
                         if (compact) R.string.distance_straight else R.string.home_distance,

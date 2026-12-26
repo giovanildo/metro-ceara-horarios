@@ -156,8 +156,8 @@ fun TripRailScreen(
             val currentNote = when {
                 waiting -> stringResource(if ((journey?.current ?: 0) > 0) R.string.trip_rail_go_platform else R.string.trip_rail_wait_platform)
                 estimated -> stringResource(R.string.trip_rail_estimated)
-                progress.fix == TripFix.SIMULATED -> stringResource(fixLabel(progress.fix))
-                else -> stringResource(R.string.trip_rail_here, stringResource(fixLabel(progress.fix)))
+                progress.fix == TripFix.SIMULATED -> stringResource(R.string.trip_fix_simulated)
+                else -> stringResource(R.string.trip_rail_here)
             }
             val left = pluralStringResource(R.plurals.trip_stations_left, rail.stationsLeft, rail.stationsLeft)
             val description = if (waiting) {
@@ -170,8 +170,8 @@ fun TripRailScreen(
                 stringResource(
                     R.string.trip_progress_line,
                     progress.nextStop(plan)?.let { stringResource(R.string.trip_next_inline, at, it.name) } ?: at,
-                    left, formatTime(arrival), stringResource(fixLabel(progress.fix)),
-                )
+                    left, formatTime(arrival),
+                ) + (fixLabel(progress.fix)?.let { " (${stringResource(it)})" } ?: "")
             }
             StationRail(rail, estimated, currentNote, finalName, plan.placeName, plan.routeName, description, Modifier.weight(1f).fillMaxWidth())
 

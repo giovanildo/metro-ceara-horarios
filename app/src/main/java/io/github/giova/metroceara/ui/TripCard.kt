@@ -81,10 +81,13 @@ private fun ChoiceOption(title: String, description: String, onClick: () -> Unit
     }
 }
 
-/** "pelo GPS", "presumida pela tabela de horários" ou, na simulação, "simulação, pela tabela de horários". */
-fun fixLabel(fix: TripFix): Int = when (fix) {
-    TripFix.GPS -> R.string.trip_fix_gps
+/**
+ * De onde vem a posição, só quando ela não foi confirmada: "presumida pela tabela
+ * de horários" ou, na simulação, "simulação, pela tabela de horários". Pelo GPS ou
+ * pelo Wi-Fi, null: para quem viaja, o que importa é saber se é estimada.
+ */
+fun fixLabel(fix: TripFix): Int? = when (fix) {
+    TripFix.GPS, TripFix.WIFI -> null
     TripFix.SCHEDULE -> R.string.trip_fix_schedule
     TripFix.SIMULATED -> R.string.trip_fix_simulated
-    TripFix.WIFI -> R.string.trip_fix_wifi
 }

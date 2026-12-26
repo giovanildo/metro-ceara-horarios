@@ -27,7 +27,7 @@
     <string name="home_locating">Procurando sua localização…</string>
     <string name="home_distance">%1$s em linha reta, sem contar ruas nem trânsito</string>
     <string name="distance_straight">%1$s em linha reta</string>
-    <string name="home_by_wifi">Pelo Wi-Fi da estação</string>
+    <string name="home_at_station">Você está nesta estação</string>
     <string name="home_your_station">Sua estação</string>
     <string name="home_denied">Sem permissão de localização. Você ainda pode abrir uma estação e tocar na estrela para fixá-la aqui.</string>
     <string name="home_no_fix">Não consegui obter sua localização. Tente de novo em um lugar aberto, ou fixe uma estação pela estrela.</string>
@@ -171,17 +171,15 @@
     <!-- Notificações: o essencial no começo, porque o relógio corta o resto. -->
     <string name="trip_notification_title">Até %1$s · chegada ~%2$s</string>
     <string name="trip_waiting">Aguardando o %3$s em %1$s, previsto às %2$s.</string>
-    <string name="trip_progress_line">Em %1$s · destino em %2$s · chegada ~%3$s (%4$s)</string>
+    <string name="trip_progress_line">Em %1$s · destino em %2$s · chegada ~%3$s</string>
     <!-- Junto da estação atual, no cartão do modo viagem: "Em Padre Cícero · próxima: Benfica". -->
     <string name="trip_next_inline">%1$s · próxima: %2$s</string>
     <!-- Começo do texto da notificação fixa (o título já diz onde está). -->
     <string name="trip_next_prefix">Próxima: %1$s</string>
     <!-- Notificação fixa no trem: a estação atual no título (o relógio mostra o começo). -->
     <string name="trip_now_title">Em %1$s</string>
-    <string name="trip_progress_line_to">Até %1$s em %2$s · chegada ~%3$s (%4$s)</string>
-    <string name="trip_fix_gps">pelo GPS</string>
+    <string name="trip_progress_line_to">Até %1$s em %2$s · chegada ~%3$s</string>
     <string name="trip_fix_schedule">presumida pela tabela de horários</string>
-    <string name="trip_fix_wifi">pelo Wi-Fi da estação</string>
     <string name="trip_arrived">Você chegou a %1$s.</string>
     <string name="trip_alert_title">Prepare-se para descer</string>
     <string name="trip_transfer_alert_title">Prepare-se: integração em %1$s</string>
@@ -980,7 +978,7 @@
         <item quantity="one">falta %1$s</item>
         <item quantity="other">faltam %1$s</item>
     </plurals>
-    <string name="trip_rail_here">você está aqui · %1$s</string>
+    <string name="trip_rail_here">você está aqui</string>
     <string name="trip_rail_estimated">posição estimada</string>
     <string name="trip_rail_wait_platform">espere na plataforma</string>
     <string name="trip_rail_go_platform">vá até a plataforma</string>
