@@ -129,6 +129,9 @@ COMO_CORRIGIR = {
                 "acrescente em `PAGINAS` no `tools/paginas.py`. Quando resolver, ou se não mudar nada, feche esta issue.",
     "conferir": "Confira na fonte. Se nada mudou, suba `conferido` em `fontes` no `app/src/main/assets/regras.json` e faça o commit: "
                 "a issue fecha sozinha.",
+    "loja": "Abra o link no navegador. Se abrir, não precisa fazer nada: esta issue fecha sozinha quando o link "
+            "voltar a responder. Se não abrir, troque o link em `fastlane/metadata/android/` (e no Console da Play) "
+            "antes de enviar a próxima versão.",
     "linha": "Linha nova no feed: ponha a cor em `cores` no `app/src/main/assets/regras.json` e confira preço e integrações.",
 }
 
@@ -175,12 +178,30 @@ def problema(titulo, corpo):
     return {"titulo": titulo, "corpo": corpo}
 
 
-def ver_grade(indice, agora):
+def dias_sem_operacao(regras, desde, agora):
+    """Quantos dias, entre a última grade e hoje, não tinham metrô (Natal, Ano-Novo, domingo sem aviso):
+    nesses dias não há grade para publicar, e a espera não conta como grade parada."""
+    try:
+        import gerador
+    except ImportError:
+        return 0
+    dia, fim, n = desde.date() + timedelta(days=1), agora.date(), 0
+    while dia <= fim:
+        try:
+            if gerador.classificar(regras or {}, dia)[0] == "sem_operacao":
+                n += 1
+        except Exception:  # regras incompletas: conta como dia com operação
+            pass
+        dia += timedelta(days=1)
+    return n
+
+
+def ver_grade(indice, agora, regras=None):
     vistas = [datetime.fromisoformat(t["atualizado"]) for t in indice.get("tipos", {}).values() if t.get("atualizado")]
     if not vistas:
         return {"grade": problema("Nenhuma grade de horários publicada", "O `indice.json` do ramo dados não tem nenhuma grade.")}
     horas = (agora - max(vistas)).total_seconds() / 3600
-    if horas <= HORAS_GRADE:
+    if horas - 24 * dias_sem_operacao(regras, max(vistas), agora) <= HORAS_GRADE:
         return {}
     return {"grade": problema(f"Grade de horários parada há mais de {HORAS_GRADE} h",
                               f"A última grade válida é de {max(vistas):%d/%m às %H:%M} (há {tempo(horas)}).")}
@@ -364,7 +385,7 @@ def verificar(pasta):
     grades = [ler(pasta, a) for a in sorted(arquivos)]
 
     problemas = {
-        **ver_grade(indice, agora), **ver_fontes(indice, agora),
+        **ver_grade(indice, agora, regras), **ver_fontes(indice, agora),
         **ver_noticias(noticias, agora.date()), **ver_estacoes_e_linhas(grades, regras),
         **ver_paginas(ler(pasta, "paginas.json", opcional=True), paginas.ler_conferidas(), agora),
         **ver_conferencias(regras, agora),
@@ -390,7 +411,7 @@ def gh(*args):
 
 
 def rodape(chave):
-    return COMO_CORRIGIR[chave.split(":")[0]]
+    return COMO_CORRIGIR.get(chave.split(":")[0], "")
 
 
 def so_noticias():

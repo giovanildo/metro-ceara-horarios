@@ -40,7 +40,8 @@ TEXTOS = ("title.txt", "short_description.txt", "full_description.txt")
 
 LINK = re.compile(r"https?://[^\s<>\"']+")
 PONTUACAO_NO_FIM = ".,;:!?)]}"
-NAVEGADOR = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
+# Identificação honesta, como os outros scripts (nunca se passar por navegador).
+NAVEGADOR = "metro-ceara-horarios/1.0 (app nao oficial; +https://metrocearahorarios.com.br)"
 TENTATIVAS = 3  # o site do governo às vezes não responde e volta logo
 ESPERA = 20
 
@@ -102,6 +103,11 @@ def verificar():
                 continue
             if url not in testados:
                 testados[url] = abrir(url)
+            if testados[url] and "respondeu 403" in testados[url]:
+                # O site recusa programas (o Metrofor, desde 21/12/2026), mas abre no navegador, que é
+                # o que o revisor da Play usa: só avisa no registro, sem abrir issue.
+                print(f"aviso: {url} recusa programas ({testados[url]}); confira no navegador")
+                continue
             if testados[url]:
                 problemas[url] = (
                     f"Link da descrição da loja não abre: {url}",
