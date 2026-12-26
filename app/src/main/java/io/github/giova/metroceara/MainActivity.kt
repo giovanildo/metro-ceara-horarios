@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import io.github.giova.metroceara.ui.JourneyRequest
 import io.github.giova.metroceara.ui.OpenStationRequest
+import io.github.giova.metroceara.ui.SpecialDayRequest
 import io.github.giova.metroceara.widget.StationWidget
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -26,6 +27,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         openFromWidget(intent)
         openFromLeave(intent)
+        openFromAlert(intent)
         setContent {
             val settings by SettingsStore.flow(this).collectAsState()
             val current = settings ?: AppSettings()
@@ -63,9 +65,12 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         openFromWidget(intent)
         openFromLeave(intent)
+        openFromAlert(intent)
     }
 
     companion object {
+        /** O dia ("AAAA-MM-DD") da notificação de operação especial. */
+        const val EXTRA_SPECIAL_DAY = "special_day"
         const val EXTRA_LEAVE_STOP = "leave_stop"
         const val EXTRA_LEAVE_ROUTE = "leave_route"
         const val EXTRA_LEAVE_DEST_STOP = "leave_dest_stop"
@@ -87,6 +92,12 @@ class MainActivity : ComponentActivity() {
             OpenStationRequest.value = stop to route
         }
         intent.removeExtra(EXTRA_LEAVE_STOP)
+    }
+
+    /** Toque na notificação de feriado, ENEM ou eleição: abre o dia em Feriados e dias especiais. */
+    private fun openFromAlert(intent: Intent?) {
+        SpecialDayRequest.value = intent?.getStringExtra(EXTRA_SPECIAL_DAY) ?: return
+        intent.removeExtra(EXTRA_SPECIAL_DAY)
     }
 
     /** Toque no widget: abre a tela da estação dele. */

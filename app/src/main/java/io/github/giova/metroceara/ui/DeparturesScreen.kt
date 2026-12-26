@@ -119,6 +119,8 @@ fun DeparturesScreen(
     onTogglePin: () -> Unit,
     onOpenFareGuide: () -> Unit,
     onOpenAccess: () -> Unit,
+    /** O aviso do Metrofor: abre o dia em Feriados e dias especiais. */
+    onOpenDay: (String) -> Unit,
     onBack: () -> Unit,
 ) {
     // A aba é da estação: ao abrir outra, volta para o sentido pedido (ou o primeiro).
@@ -343,12 +345,12 @@ fun DeparturesScreen(
                 val day = ScheduleStore.today()
                 val operation = Regras.current.operations[day]
                 if (operation != null) {
-                    item { MetroforNotices(listOf(ScheduleStore.Notice(operation.title, operation.link, listOf(day)))) }
+                    item { MetroforNotices(listOf(ScheduleStore.Notice(operation.title, operation.link, listOf(day))), onOpenDay) }
                 } else if (sunday) {
                     item { SundayNotice(text = sundayOffText(context, monday)) }
                     // O metrô volta na segunda: vale também a notícia de amanhã.
                     Regras.current.operations[ScheduleStore.tomorrow()]?.let { next ->
-                        item { MetroforNotices(listOf(ScheduleStore.Notice(next.title, next.link, listOf(ScheduleStore.tomorrow())))) }
+                        item { MetroforNotices(listOf(ScheduleStore.Notice(next.title, next.link, listOf(ScheduleStore.tomorrow()))), onOpenDay) }
                     }
                 }
                 if (stoppedToday || lineOff) {

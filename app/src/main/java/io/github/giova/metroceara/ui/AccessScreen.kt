@@ -51,7 +51,7 @@ import io.github.giova.metroceara.data.AccessWay
 import io.github.giova.metroceara.data.DevLog
 import io.github.giova.metroceara.data.StationAccess
 
-private const val REPORT_WHATSAPP = "5585997619295"
+internal const val REPORT_WHATSAPP = "5585997619295"
 private const val REPORT_EMAIL = "giovanildos@gmail.com"
 
 /** "2 elevadores e escada rolante", "Acesso por rampa": o resumo curto da tela da estação. */

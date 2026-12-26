@@ -66,8 +66,15 @@ fun SettingsScreen(
     recentCount: Int = 0,
     onClearRecent: () -> Unit = {},
     onOpenFine: () -> Unit = {},
+    onLocationGranted: () -> Unit = {},
 ) {
+    val permissions = rememberAppPermissions()
     SettingsPage(R.string.settings_title, onBack) {
+            // Falta alguma permissão: no topo, com o botão. Tudo permitido: uma linha, no fim.
+            if (!permissions.complete) {
+                SectionTitle(R.string.permissions_title)
+                MissingPermissions(permissions, onLocationGranted)
+            }
             SectionTitle(R.string.settings_section_appearance)
             Text(
                 text = stringResource(R.string.settings_theme),
@@ -238,6 +245,10 @@ fun SettingsScreen(
             TripLogSection()
             // Redes aprendidas (05/12/2026): quantas, enviar (com o texto à vista) e esquecer.
             LearnedWifiRow()
+            if (permissions.complete) {
+                SectionTitle(R.string.permissions_title)
+                GrantedPermissions()
+            }
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,

@@ -5,7 +5,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.edit
@@ -30,6 +29,8 @@ object OperationAlerts {
     private const val KEY_SEEN = "operations_seen"
     private const val KEY_OFFER_DISMISSED = "offer_dismissed"
     private const val NOTIFICATION_BASE_ID = 2000
+    private const val SUMMARY_ID = 3000
+    private const val GROUP = "metrofor_operations"
 
     /** As operações de hoje em diante que mudam o horário (não as de "funcionamento normal"), uma por notícia. */
     private fun pending(): List<ScheduleStore.Notice> =
@@ -49,26 +50,58 @@ object OperationAlerts {
         val manager = context.getSystemService(NotificationManager::class.java)
         fresh.forEach { n ->
             val title = context.getString(R.string.notice_days, NoticeDays.label(n.days, ScheduleStore.today())).removeSuffix(":")
-            val tap = n.link?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it)) }
-                ?: Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             val notification = NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setContentText(n.title)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(n.title))
-                .setContentIntent(
-                    PendingIntent.getActivity(
-                        context, n.days.first().hashCode(), tap,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                    ),
-                )
+                .setContentIntent(openDay(context, n.days.first(), n.days.first().hashCode()))
+                .setGroup(GROUP)
+                .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
                 .setAutoCancel(true)
                 .build()
             // Um id por primeiro dia: a mesma operação avisada de novo troca a anterior.
             runCatching { manager.notify(NOTIFICATION_BASE_ID + Math.floorMod(n.days.first().hashCode(), 1000), notification) }
             DevLog.log("operacao_notificada", "dias" to n.days.joinToString(","))
         }
+        summary(context, manager)
         save(context, seen + fresh.flatMap { it.days })
+    }
+
+    /** Abre o [day] em Feriados e dias especiais, com cada linha e o link da notícia; vazio = só a lista. */
+    private fun openDay(context: Context, day: String, code: Int): PendingIntent = PendingIntent.getActivity(
+        context, code,
+        Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra(MainActivity.EXTRA_SPECIAL_DAY, day),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    /**
+     * Com dois avisos ou mais, o Android junta sozinho e o toque no grupo só abre a tela
+     * inicial; com o resumo do app, o grupo abre a lista.
+     */
+    private fun summary(context: Context, manager: NotificationManager) {
+        val shown = manager.activeNotifications.filter { it.notification.group == GROUP && it.id != SUMMARY_ID }
+        if (shown.size < 2) return
+        val title = context.getString(R.string.operations_summary, shown.size)
+        val style = NotificationCompat.InboxStyle().setBigContentTitle(title)
+        shown.forEach { style.addLine(it.notification.extras.getCharSequence(NotificationCompat.EXTRA_TITLE)) }
+        runCatching {
+            manager.notify(
+                SUMMARY_ID,
+                NotificationCompat.Builder(context, CHANNEL)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setContentTitle(title)
+                    .setStyle(style)
+                    .setContentIntent(openDay(context, "", SUMMARY_ID))
+                    .setGroup(GROUP)
+                    .setGroupSummary(true)
+                    .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+                    .setAutoCancel(true)
+                    .build(),
+            )
+        }
     }
 
     private fun createChannel(context: Context) {

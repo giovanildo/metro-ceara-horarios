@@ -1,14 +1,7 @@
 package io.github.giova.metroceara.ui
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import io.github.giova.metroceara.data.ShortNotice
 import android.content.Intent
 import android.net.Uri
@@ -170,12 +163,13 @@ internal fun formatClock(millis: Long): String =
 /**
  * A notícia do Metrofor que explica por que hoje (ou num dos próximos dias) o horário
  * é outro (feriado, ENEM, eleição): a manchete, com a fonte e os dias na frente
- * ("Metrofor, domingo (8/11) e domingo (15/11):"). Tocar abre a notícia no
- * navegador, no site do Metrofor.
+ * ("Metrofor, domingo (8/11) e domingo (15/11):"). Tocar abre o dia em
+ * Feriados e dias especiais ([SpecialDaysScreen]), onde estão cada linha e o link da notícia.
  */
 @Composable
 fun MetroforNotices(
     notices: List<ScheduleStore.Notice>,
+    onOpenDay: (String) -> Unit,
     modifier: Modifier = Modifier,
     /**
      * As linhas da pessoa (estações perto, Casa, Trabalho), para pôr em uma linha só o
@@ -183,11 +177,10 @@ fun MetroforNotices(
      */
     myLines: Set<String>? = null,
 ) {
-    val context = LocalContext.current
     notices.forEach { notice ->
         val short = myLines?.let { mine -> ShortNotice.of(notice.days.mapNotNull { Regras.current.operations[it] }, mine) }
         if (short != null) {
-            ShortNoticeLine(notice, short, modifier)
+            ShortNoticeLine(notice, short, modifier, onOpenDay)
             return@forEach
         }
         Text(
@@ -197,26 +190,19 @@ fun MetroforNotices(
                 }
                 append(" ")
                 append(notice.title)
-                if (notice.link != null) append(" ›")
+                append(" ›")
             },
             style = MaterialTheme.typography.bodyMedium,
-            modifier = modifier.then(
-                notice.link?.let { link ->
-                    Modifier.clickable {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
-                    }
-                } ?: Modifier,
-            ),
+            modifier = modifier.clickable { onOpenDay(notice.days.first()) },
         )
         // O aviso pronto para mandar a um grupo (só o que muda o horário).
         noticeShareText(notice)?.let { text -> ShareTextButton(text = { text }) }
     }
 }
 
-/** "Hoje: sem VLT em Sobral e no Cariri ›"; tocar abre o aviso inteiro, com o link e o compartilhar. */
+/** "Hoje: sem VLT em Sobral e no Cariri ›"; tocar abre o dia em Feriados e dias especiais. */
 @Composable
-private fun ShortNoticeLine(notice: ScheduleStore.Notice, short: String, modifier: Modifier) {
-    var open by rememberSaveable { mutableStateOf(false) }
+private fun ShortNoticeLine(notice: ScheduleStore.Notice, short: String, modifier: Modifier, onOpenDay: (String) -> Unit) {
     val days = if (notice.isToday) stringResource(R.string.notice_today)
     else NoticeDays.label(notice.days, ScheduleStore.today()).replaceFirstChar { it.uppercase() }
     Text(
@@ -225,16 +211,8 @@ private fun ShortNoticeLine(notice: ScheduleStore.Notice, short: String, modifie
             append(" $short ›")
         },
         style = MaterialTheme.typography.bodyMedium,
-        modifier = modifier.fillMaxWidth().clickable { open = true }.padding(vertical = 4.dp),
+        modifier = modifier.fillMaxWidth().clickable { onOpenDay(notice.days.first()) }.padding(vertical = 4.dp),
     )
-    if (open) {
-        AlertDialog(
-            onDismissRequest = { open = false },
-            title = { Text(stringResource(R.string.notice_title)) },
-            text = { Column { MetroforNotices(listOf(notice)) } },
-            confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.sources_close)) } },
-        )
-    }
 }
 
 /**
@@ -272,7 +250,7 @@ fun MetroforNewsList(news: List<MetroforNews>, modifier: Modifier = Modifier) {
 }
 
 /** O texto de compartilhar de um aviso: horário por linha só se for igual em todos os dias dele. */
-private fun noticeShareText(notice: ScheduleStore.Notice): String? {
+internal fun noticeShareText(notice: ScheduleStore.Notice): String? {
     val rules = Regras.current
     val ops = notice.days.mapNotNull { rules.operations[it] }
     val op = ops.firstOrNull()?.takeUnless { it.normal } ?: return null

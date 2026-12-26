@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Settings
@@ -54,6 +55,8 @@ class HomeMenuActions(
     val onFareGuide: (() -> Unit)? = null,
     /** Abre direto o WhatsApp da Super NINA. Fica só na barra de baixo, não na lista. */
     val onNina: (() -> Unit)? = null,
+    /** "Feriados e dias especiais": o que o Metrofor anunciou, dia a dia. */
+    val onSpecialDays: () -> Unit = {},
     val onRoutines: () -> Unit = {},
     val onCommute: () -> Unit = {},
     val onProfile: () -> Unit = {},
@@ -104,6 +107,7 @@ fun HomeMoreSheet(actions: HomeMenuActions, onDismiss: () -> Unit) {
             }
             MenuRow(Icons.Outlined.Extension, R.string.menu_passatempos, R.string.menu_passatempos_sub) { go(actions.onPassatempos) }
             MenuGroup(R.string.menu_group_daily)
+            MenuRow(Icons.Outlined.CalendarMonth, R.string.special_days_title, R.string.menu_special_days_sub) { go(actions.onSpecialDays) }
             MenuRow(Icons.Outlined.SwapHoriz, R.string.menu_commute, R.string.menu_commute_sub) { go(actions.onCommute) }
             MenuRow(Icons.Outlined.Repeat, R.string.routines_title, R.string.menu_routines_sub) { go(actions.onRoutines) }
             MenuGroup(R.string.menu_group_mine)

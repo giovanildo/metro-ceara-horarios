@@ -179,6 +179,9 @@ val OpenStationRequest = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, S
  */
 val JourneyRequest = kotlinx.coroutines.flow.MutableStateFlow<List<String>?>(null)
 
+/** Dia a abrir em Feriados e dias especiais, vindo da notificação. */
+val SpecialDayRequest = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
 
 private fun formatKm(meters: Double): String =
     if (meters < 1000) "${meters.toInt()} m" else "%.1f km".format(meters / 1000).replace('.', ',')
@@ -258,6 +261,13 @@ fun AppRoot() {
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var fareGuideOpen by rememberSaveable { mutableStateOf(false) }
     var sourcesOpen by rememberSaveable { mutableStateOf(false) }
+    var specialDaysOpen by rememberSaveable { mutableStateOf(false) }
+    // O dia que já aparece aberto na lista, quando ela vem do toque num aviso.
+    var specialDay by rememberSaveable { mutableStateOf<String?>(null) }
+    fun openSpecialDays(day: String?) {
+        specialDay = day
+        specialDaysOpen = true
+    }
     var passatemposOpen by rememberSaveable { mutableStateOf(false) }
     // "Conheça o app": aberto e em que recurso está (para voltar ao mesmo depois do "Experimentar").
     var tourOpen by rememberSaveable { mutableStateOf(false) }
@@ -792,6 +802,7 @@ fun AppRoot() {
             showAbout = false
             fareGuideOpen = false
             sourcesOpen = false
+            specialDaysOpen = false
             passatemposOpen = false
             tourOpen = false
             accessOpen = false
@@ -824,6 +835,7 @@ fun AppRoot() {
             showAbout = false
             fareGuideOpen = false
             sourcesOpen = false
+            specialDaysOpen = false
             passatemposOpen = false
             tourOpen = false
             accessOpen = false
@@ -834,6 +846,22 @@ fun AppRoot() {
             orderOpen = false
             journeyOpen = true
             JourneyRequest.value = null
+        }
+    }
+    val specialDayRequest by SpecialDayRequest.collectAsState()
+    LaunchedEffect(specialDayRequest) {
+        specialDayRequest?.let { day ->
+            // Só o que fica na frente da lista; a estação ou a viagem aberta volta ao fechar.
+            showSettings = false
+            fineSettingsOpen = false
+            passatemposOpen = false
+            profileOpen = false
+            profileQuestions = false
+            firstTour = false
+            styleOpen = false
+            orderOpen = false
+            openSpecialDays(day)
+            SpecialDayRequest.value = null
         }
     }
 
@@ -1501,7 +1529,7 @@ fun AppRoot() {
 
             HomeBlock.STATIONS -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Com os avisos escondidos, o de hoje continua: os horários do dia são outros.
-                if (!layout.shows(HomeBlock.NOTICES)) MetroforNotices(notices.filter { it.isToday }, myLines = myLines)
+                if (!layout.shows(HomeBlock.NOTICES)) MetroforNotices(notices.filter { it.isToday }, ::openSpecialDays, myLines = myLines)
                 val extras = HomeCardExtras(
                     bike = layout.bikeRule,
                     halfFare = layout.halfFare,
@@ -1571,7 +1599,7 @@ fun AppRoot() {
             }
 
             HomeBlock.NOTICES -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MetroforNotices(notices, myLines = myLines)
+                MetroforNotices(notices, ::openSpecialDays, myLines = myLines)
                 MetroforNewsList(shownNews)
             }
 
@@ -1801,12 +1829,19 @@ fun AppRoot() {
                     recentCount = recentTrips.orEmpty().size,
                     onClearRecent = { RecentTrips.clear(context) },
                     onOpenFine = { fineSettingsOpen = true },
+                    // Permitiu em Configurações: a tela inicial já procura, sem soltar a estação escolhida.
+                    onLocationGranted = { if (homeState !is HomeStation.Pinned) scope.launch { locate() } },
                 )
             }
 
             passatemposOpen -> {
                 // O voltar é do WebView (página anterior, depois sai); ver PassatemposScreen.
                 PassatemposScreen(onBack = { passatemposOpen = false })
+            }
+
+            specialDaysOpen -> {
+                BackHandler { specialDaysOpen = false }
+                SpecialDaysScreen(routes = routes, startAt = specialDay, onBack = { specialDaysOpen = false })
             }
 
             sourcesOpen -> {
@@ -2047,6 +2082,7 @@ fun AppRoot() {
                         refreshHome()
                     },
                     onOpenFareGuide = { fareGuideOpen = true },
+                    onOpenDay = ::openSpecialDays,
                     onOpenAccess = { accessOpen = true },
                     onBack = { stopId = null },
                 )
@@ -2086,6 +2122,7 @@ fun AppRoot() {
                     onFareGuide = Regras.current.fareGuide?.let { { fareGuideOpen = true } },
 
                     onNina = ninaOpener(homeState.station?.routeName),
+                    onSpecialDays = { openSpecialDays(null) },
                     onRoutines = { routinesOpen = true },
                     onCommute = { commuteOpen = true },
                     onProfile = { profileOpen = true },

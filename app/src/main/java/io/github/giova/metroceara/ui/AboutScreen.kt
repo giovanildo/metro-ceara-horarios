@@ -158,6 +158,13 @@ fun AboutScreen(onBack: () -> Unit, onOpenSources: () -> Unit = {}, onOpenSite: 
                 )
             }
 
+            // Contato: é com o passageiro que fez o app, não com o Metrofor.
+            Section(R.string.about_contact_title, R.string.about_contact)
+            val contactMessage = stringResource(R.string.about_contact_message, version)
+            Button(onClick = { open(context, "https://wa.me/$REPORT_WHATSAPP?text=" + Uri.encode(contactMessage)) }) {
+                Text(stringResource(R.string.about_contact_button))
+            }
+
             Section(R.string.about_sources_title, R.string.about_sources)
             OutlinedButton(onClick = onOpenSources) {
                 Text(stringResource(R.string.about_sources_button))
