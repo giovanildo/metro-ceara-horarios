@@ -103,7 +103,7 @@ jobs:
           fi
           if [ "$codigo" = 76 ]; then
             echo "grade=pulada" >> "$GITHUB_OUTPUT"
-            echo "::notice title=Grade::Não foi ao Metrofor (fora dos horários de cópia ou antes das 00:40). Ficou a grade anterior."
+            echo "::notice title=Grade::Não foi ao Metrofor: ele só é consultado nos horários de cópia (regras.json › download_grade › copias; hoje, uma vez por dia às 05:00). Os horários seguem os já publicados."
             exit 0
           fi
           if [ "$codigo" = 0 ]; then echo "::notice title=Grade::Baixada do Metrofor agora."; fi
