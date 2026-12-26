@@ -1,0 +1,3 @@
+• Em "Planeje sua viagem", dá para escolher a estação mesmo quando a linha não circula hoje: o app mostra a viagem no próximo dia com metrô (no Natal, o sábado).
+• VLT Aeroporto no sábado: em vez de "sem mais partidas", o app diz que a linha não opera hoje e quando volta.
+• Em dia sem metrô, a estação não fala mais em embarcar com bike.
