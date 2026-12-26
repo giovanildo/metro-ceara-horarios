@@ -61,21 +61,23 @@ data class ScheduleSource(
  * O GTFS do Metrofor é gerado a cada requisição e traz a grade **do dia**:
  * dia útil, sábado, ou a operação especial de um domingo de eleição — mesmo
  * com o `calendar.txt` dizendo que vale para todos os dias. Uma tarefa do
- * GitHub (`.github/workflows/dados-web.yml`) baixa o feed várias vezes por dia
- * e guarda o zip de cada tipo de dia no ramo `dados` (o espelho).
+ * GitHub (`.github/workflows/dados-web.yml`) busca o feed nos horários de
+ * `download_grade.copias` do regras.json e guarda o zip de cada tipo de dia no
+ * ramo `dados` (o espelho). Sem a grade real do dia, publica ali a montada pelo
+ * gerador (`tools/publicar_gerada.py`, [ScheduleSource.generated]).
  *
- * O app baixa a grade do Metrofor: ela muda também durante o dia (em 04/11,
- * seis versões da Linha Sul até as 12h27), e o espelho só a vê quando a tarefa
- * roda. Desde 21/12/2026 (o Metrofor passou a recusar o app com 403), o espelho é
- * a reserva, como um DNS secundário: três tentativas no Metrofor (3 s e 10 s entre
- * elas) e, se nenhuma der, a cópia do GitHub, só se for de hoje e mais nova que a
- * guardada. O espelho também serve a lite e o regras.json. Sem nenhuma, fica a
- * última grade guardada. A grade de um dia comum também é guardada à parte: é a previsão de
- * amanhã quando a guardada for de um dia especial (feriado, eleição).
+ * Desde 22/12/2026 o app baixa a grade do espelho, e o Metrofor é a reserva: na
+ * véspera ele passou a recusar o app com 403. A ordem, as tentativas e as esperas
+ * vêm do regras.json (ver [sync]) e mudam sem versão nova. O espelho também serve
+ * a lite e o regras.json. A grade pode mudar durante o dia (em 04/11, o Metrofor
+ * fez seis versões da Linha Sul até as 12h27), por isso o app confere a cada
+ * abertura. Sem nenhum servidor, fica a última grade guardada. A grade de um dia
+ * comum também é guardada à parte: é a previsão de amanhã quando a guardada for de
+ * um dia especial (feriado, eleição).
  */
 object ScheduleStore {
 
-    /** O espelho dos dados no GitHub (ramo `dados`): a grade de reserva e o regras.json. */
+    /** O espelho dos dados no GitHub (ramo `dados`): a grade do dia e o regras.json. */
     const val MIRROR_GITHUB = "https://raw.githubusercontent.com/giovanildo/metro-ceara-horarios/dados/"
 
     /**
@@ -201,14 +203,6 @@ object ScheduleStore {
     }
 
     /**
-     * Baixa do Metrofor a grade de hoje, monta o banco e troca a guardada.
-     * Bloqueia: chamar fora da main. Qualquer falha — site fora do ar, download
-     * cortado, zip incompleto, banco sem viagens, antes das 00:40 — lança
-     * exceção e mantém a grade anterior intacta. Baixa sempre, sem comparar
-     * com a guardada: o arquivo é pequeno (~30 KB) e assim qualquer mudança do
-     * dia chega na próxima abertura do app.
-     */
-    /**
      * O último download da grade chegou ao Metrofor e ele recusou. A tela diz isso em
      * vez de "Conecte-se à internet", que culparia a conexão da pessoa (21/12/2026).
      */
@@ -234,7 +228,16 @@ object ScheduleStore {
      * Baixa a grade de hoje dos servidores na ordem do regras.json ([Regras.downloadOrder]).
      * O primeiro (primário) tem as tentativas de [Regras.retryWaitsMs]; os outros, uma só
      * (pedido do dono em 22/12/2026). A cópia do GitHub vale se for de hoje, de qualquer
-     * hora. Tudo falhando, lança e a grade guardada fica.
+     * hora.
+     *
+     * Do GitHub, lê antes o indice.json (~1,5 KB) e só baixa o zip (~30 KB) se a cópia for
+     * mais nova que a grade guardada ([mirrorIsBetter]): o app confere a cada abertura, mas
+     * só baixa quando saiu grade nova. Do Metrofor, baixa sempre o zip inteiro: o servidor
+     * dele não diz se a grade mudou.
+     *
+     * Bloqueia: chamar fora da main. Qualquer falha — servidores fora do ar, download
+     * cortado, zip incompleto, banco sem viagens, antes das 00:40 — lança exceção e mantém
+     * a grade anterior intacta.
      */
     suspend fun sync(context: Context, bikeSource: File?) {
         val type = todayType()
