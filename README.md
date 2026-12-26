@@ -3078,7 +3078,14 @@ Play Store — ao mudar algo que trate dados, atualize a página (e a data) ante
 
 As capturas em `docs/img/tela-*.jpg` e em `fastlane/…/phoneScreenshots/` são
 as mesmas da loja (`tools/play/imagens/tela-*.png`, 1080×1920); ao refazer
-essas, refaça aquelas.
+essas, refaça aquelas. As de `docs/img` são reduzidas a 540×960 (JPEG); na Play, a
+troca é à mão, no Console.
+
+A 3 (modo viagem com o aviso para descer) foi refeita em 26/12/2026, sem "pelo GPS".
+Para repetir: emulador com `adb shell wm size 1080x1920`, uma viagem Benfica → Vila
+Pery com os horários da grade, e `geo fix` em cada estação **antes** da hora dela; se o
+relógio chega primeiro, o aviso sai com "(pela tabela de horários)". No fim,
+`wm size reset` e `auto_time 1`.
 
 ## Publicando uma versão no GitHub
 
