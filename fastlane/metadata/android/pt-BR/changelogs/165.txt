@@ -1,0 +1,2 @@
+• Textos mais simples: quando o app reconhece a estação em que você está, a tela inicial diz "Você está nesta estação".
+• No modo viagem, a tela e a notificação só avisam quando a posição é estimada pela tabela de horários. Sem esse aviso, a estação foi confirmada.
