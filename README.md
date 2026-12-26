@@ -1723,6 +1723,30 @@ grade comum nas linhas que rodam (`grade_comum`, escala 5x2) não é horário es
 preveem amanhã com a grade de sempre. No app, `DayEnd.nextStopped` e `ScheduleStore.commonGrade`; na
 lite, `fimDoDia` e `proximoEspecial`.
 
+**Linha fora da grade do dia** (25/12/2026, app): o VLT Aeroporto não roda aos sábados (a grade de
+sábado do Metrofor não traz nenhuma viagem dele), e a estação dizia "Sem mais partidas hoje neste
+sentido". Agora diz "Esta linha não opera hoje. Volta na segunda (28/12), a partir das 07:15", na
+estação e na tela inicial; na sexta à noite, "amanhã não circula · volta na segunda". Achado na
+simulação de dois meses (`tools/emulador/simular_dias.py`). No código, `ScheduleRepository.offToday`
+e `stopReturnText(…, announced = false)`.
+
+**Tipo de dia nunca baixado** (25/12/2026, app): num celular recém-instalado, a primeira cópia do
+GitHub traz também a última grade de dia útil e de sábado que faltam (`ScheduleStore.seedMissing`),
+com a data delas. Antes, num sábado sem a grade do dia, o app usava a de dia útil do APK (o VLT
+Aeroporto aparecia com horários num sábado) e não sabia prever amanhã. A grade de um dia com aviso que
+manteve a grade comum (escala 5x2) também serve de previsão.
+
+**Planejar para o próximo dia com metrô** (25/12/2026, app e lite): em "Planeje sua viagem", a
+estação de uma linha parada hoje (Natal) ou fora da grade do dia (VLT Aeroporto no sábado) também se
+escolhe. O resultado abre direto no próximo dia com metrô para aquela viagem: o botão mostra "Amanhã,
+sáb 26/12" ou, mais adiante, "Seg 28/12". O dia vem dos avisos do Metrofor (`regras.json` >
+`operacoes`): pula domingo sem operação e dia em que o aviso para uma das linhas; dia de horário
+especial só mostra o aviso. Os horários são da grade comum daquele tipo de dia. Para dois dias ou
+mais à frente, só o roteiro, sem o aviso da hora de sair e sem "Avisar alguém". No app,
+`ScheduleRepository.nextServiceDay` e `NextDay`; a lista de destinos usa as estações e integrações do
+banco do APK para a linha que a grade de hoje não traz. Na lite, `diaDeAmanha(t, linhas)`; a lite
+ainda não mostra o VLT Aeroporto aos sábados (a grade dela vem sem a linha).
+
 **Gerador de grade, etapa 1: modo sombra** (23/12/2026). A grade do Metrofor é feita de poucos
 planos que se repetem (dia útil, sábado e moldes de feriado, domingo de ENEM, sábado de ENEM e
 eleição), e cada sentido tem um tempo fixo entre as estações. [`tools/gerador.py`](tools/gerador.py)
