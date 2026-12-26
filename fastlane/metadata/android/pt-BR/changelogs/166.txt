@@ -1,0 +1,3 @@
+• Novo em Mais: "Feriados e dias especiais", com os dias em que o metrô e o VLT mudam de horário ou param. Tocar no aviso do Metrofor ou na notificação abre o dia certo.
+• Configurações mostra se falta permitir a localização ou as notificações, para que serve cada uma e como ligar.
+• Em Sobre o app, "Fale com quem faz o app" abre uma conversa no WhatsApp.
