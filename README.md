@@ -70,7 +70,8 @@ estação em destaque pode vir de duas fontes:
   lugar de uma posição de 5 m, e a distância pulava de 1,5 km para 765 m.
   **O Wi-Fi da estação vem antes do GPS** (05/12/2026): se o celular vê a rede
   Wi-Fi do Metrofor de uma estação, a pessoa está nela. A estação aparece na hora
-  com "Você está aqui" e "Pelo Wi-Fi da estação" no lugar da distância, também
+  com "Você está aqui" e, no lugar da distância, "Você está nesta estação" (até a
+  1.163, "Pelo Wi-Fi da estação": podia parecer que era preciso se conectar), também
   nas subterrâneas (Benfica, São Benedito, José de Alencar, Chico da Silva),
   onde o GPS some. Com o app na tela e a estação vindo da posição (não a
   fixada), ele pede uma busca de redes ao abrir e depois só lê, a cada 10 s, o
@@ -766,8 +767,13 @@ Por trás da tela, o serviço segue a viagem assim:
   até 300 m de uma estação do caminho. Cada estação confirmada mede o atraso
   em relação à grade. Quando o sinal some (dentro do trem, no trecho
   subterrâneo), a posição passa a sair **da tabela de horários**, corrigida
-  por esse atraso. A tela diz qual das duas fontes está valendo. Na versão de
-  teste há uma terceira, **o Wi-Fi da estação** (abaixo, em "Versão de teste").
+  por esse atraso. Há uma terceira fonte, **o Wi-Fi da estação** (abaixo, em "Wi-Fi,
+  modo alarme e o que foi testado em campo"). A tela e a notificação só avisam
+  quando a posição **não** foi confirmada ("posição estimada", "presumida pela
+  tabela de horários"): desde a 1.164 (26/12/2026) não dizem mais "pelo GPS" nem
+  "pelo Wi-Fi da estação", porque quem viaja quer saber se a estação está certa, não
+  como o app descobriu (`fixLabel` devolve `null` nos dois). A fonte continua no
+  registro de testes.
   Posições da **rede de celular/Wi-Fi** só contam quando não há posição de
   satélite nos últimos 15 s: elas erram até ~150 m e chegaram a pôr a pessoa
   na estação errada. **No começo da viagem**, até o GPS achar a pessoa numa
@@ -840,7 +846,7 @@ Por trás da tela, o serviço segue a viagem assim:
   ("Benfica: prepare-se para descer", "Parangaba: prepare-se para a
   integração"); na notificação fixa, no trem, a estação atual no título ("Em
   Benfica") e, no texto, a próxima parada e o destino ("Próxima: Couto
-  Fernandes · Até Parangaba em 5 estações · chegada ~07:43 (pelo GPS)"); antes de embarcar, o destino e a chegada no título ("Até
+  Fernandes · Até Parangaba em 5 estações · chegada ~07:43"); antes de embarcar, o destino e a chegada no título ("Até
   Parangaba · chegada ~08:01"); e "(simulação)" e "(pela tabela de horários)"
   no fim. A voz continua com a frase completa.
 - **Próxima parada.** Desde a 1.79 (pedido de uma anotação de campo), o cartão
@@ -2522,7 +2528,7 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
   cada busca (evento `wifi_station`), também com "Torres e redes" desligado; e
   `TripEstimator.onWifiStation` trata a estação como o GPS numa estação: para a
   frente até 3 adiante, atraso pela chegada − 15 s (a rede aparece uns 15 s depois
-  de o metrô entrar nos 300 m da estação), "pelo Wi-Fi da estação" por 1 min, e sem
+  de o metrô entrar nos 300 m da estação), posição confirmada por 1 min, e sem
   o adiantamento de 1,5 min do túnel quando o Wi-Fi foi visto há pouco. Nas viagens
   de 04/12 as mesmas redes voltaram nas mesmas estações, inclusive no túnel.
 - **Wi-Fi como padrão onde há rede** (05/12/2026): em 8 viagens (02/12, que fez a
