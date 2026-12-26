@@ -1,7 +1,7 @@
 import {
   agora, bikeAgora, carregar, dataCurta, distancia, falta, hora, infoEstacao, janelasBike, janelasVolumes, noticiasRecentes, metros, minutosAte, passagem,
   diaEspecial, linhaParada, voltaDaSegunda, passagemDaLinha, fonteLinha, proximas, somarDias, veiculo, avisosDaLinha,
-  esperasLongas, duracaoCurta, regraBike, nomeOficial, diasDoAviso, avisoCurto, situacaoVisivel,
+  esperasLongas, duracaoCurta, regraBike, nomeOficial, diasDoAviso, avisoCurto, situacaoVisivel, tipoDoDia,
 } from "./dados.js";
 import { PERFIS, Roteador } from "./roteiro.js";
 import { destinoIdaVolta, escolherMetro, escolherVia, mesmaEstacao, viagensSugeridas } from "./idavolta.js";
@@ -1637,37 +1637,60 @@ const DIAS_CURTOS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
  * O que o roteiro pode mostrar de amanhã: situacao "previsao" (com grade, data e
  * linhas paradas, como diaDaViagem), "especial", "domingo" ou "desconhecido".
  */
-function diaDeAmanha(t) {
+function diaDeAmanha(t, linhas = []) {
   const { regras } = estado.dados;
-  const data = somarDias(t.data, 1);
-  const diaSemana = (t.diaSemana + 1) % 7;
-  if (diaEspecial(regras, data)) return { situacao: "especial", data };
-  if (diaSemana === 0 && !regras?.operacoes?.[data]) return { situacao: "domingo", data };
-  // Num domingo anunciado com horário normal, a grade guardada é a de segunda: não serve.
-  const grade = diaSemana === 0 ? null : estado.proximo;
-  if (!grade) return { situacao: "desconhecido", data };
+  // O próximo dia com metrô para esta viagem, como no app: pula domingo sem operação e dia em
+  // que o aviso para uma das [linhas] (no Natal, o sábado). [mais]: quantos dias depois de hoje.
+  let mais = 1;
+  for (; mais <= 7; mais++) {
+    const data = somarDias(t.data, mais);
+    const diaSemana = (t.diaSemana + mais) % 7;
+    if (diaSemana === 0 && !regras?.operacoes?.[data]) continue;
+    if (linhas.some((l) => linhaParada(regras, data, l?.nome || ""))) continue;
+    break;
+  }
+  if (mais > 7) return { situacao: "nenhum", mais: 1, data: somarDias(t.data, 1) };
+  const data = somarDias(t.data, mais);
+  const diaSemana = (t.diaSemana + mais) % 7;
+  if (diaEspecial(regras, data) && !regras?.operacoes?.[data]?.grade_comum) return { situacao: "especial", mais, data };
+  // A grade guardada é a do próximo dia (ou da segunda): só serve para um dia do mesmo tipo.
+  const tipoGuardado = tipoDoDia(estado.dados.proximoEhSegunda ? 1 : (t.diaSemana + 1) % 7);
+  const grade = diaSemana !== 0 && tipoDoDia(diaSemana) === tipoGuardado ? estado.proximo : null;
+  if (!grade) return { situacao: "desconhecido", mais, data };
   const evitar = new Set(grade.linhas.filter((l) => linhaParada(regras, data, l.nome)).map((l) => l.id));
-  return { situacao: "previsao", amanha: true, domingo: false, grade, data, diaSemana, evitar };
+  // Lembrete e "Avisar alguém" sabem de hoje e amanhã; mais adiante ([depois]), só o roteiro.
+  return { situacao: "previsao", amanha: mais === 1, depois: mais > 1, mais, domingo: false, grade, data, diaSemana, evitar };
 }
 
-/** "Amanhã, ter 10/11". */
-function rotuloAmanha(t) {
-  const [, m, d] = somarDias(t.data, 1).split("-");
-  return `Amanhã, ${DIAS_CURTOS[(t.diaSemana + 1) % 7]} ${d}/${m}`;
+/** "Amanhã, ter 10/11" ou, mais adiante (no Natal, o sábado), "Sáb 26/12". */
+function rotuloAmanha(t, mais = 1) {
+  const [, m, d] = somarDias(t.data, mais).split("-");
+  const dia = DIAS_CURTOS[(t.diaSemana + mais) % 7];
+  return mais === 1 ? `Amanhã, ${dia} ${d}/${m}` : `${dia[0].toUpperCase()}${dia.slice(1)} ${d}/${m}`;
+}
+
+/** Hoje esta viagem não tem metrô: domingo sem operação ou uma das linhas parada pelo aviso. */
+function viagemSemMetroHoje(t, linhas) {
+  return domingoSemOperacao(t) || linhas.some((l) => l && paradaHoje(l, t));
 }
 
 /** No lugar dos horários, quando amanhã não há o que prever. */
-function avisoAmanha(dia, lo, eo) {
+function avisoAmanha(dia) {
+  const nomes = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+  const [y, m, d] = dia.data.split("-").map(Number);
+  const nomeDia = `${nomes[new Date(y, m - 1, d).getDay()]} (${d}/${m})`;
   if (dia.situacao === "especial") {
     const link = estado.dados.regras?.operacoes?.[dia.data]?.link;
-    return `<div class="aviso"><strong>Amanhã o horário é especial.</strong> Ele só sai depois da meia-noite.${
+    const titulo = dia.mais === 1 ? "Amanhã o horário é especial." : `${nomeDia[0].toUpperCase()}${nomeDia.slice(1)}, o horário é especial.`;
+    return `<div class="aviso"><strong>${titulo}</strong> Ele só sai depois da meia-noite.${
       /^https:\/\//.test(link || "") ? ` <a href="${esc(link)}" target="_blank" rel="noopener">Ver o aviso do Metrofor ›</a>` : ""}</div>`;
   }
-  if (dia.situacao === "domingo") {
-    return `<div class="aviso"><strong>Domingo não tem metrô nem VLT.</strong> ${fraseDaSegunda(lo, eo)
-      ?? "Só há operação aos domingos quando o Metrofor anuncia."}</div>`;
+  if (dia.situacao === "nenhum") {
+    return `<div class="aviso"><strong>Sem metrô nem VLT nesta viagem nos próximos dias.</strong> Veja os avisos do Metrofor no topo da tela inicial.</div>`;
   }
-  return `<div class="aviso"><strong>Ainda não temos os horários de amanhã.</strong> Eles saem depois da meia-noite.</div>`;
+  return dia.mais === 1
+    ? `<div class="aviso"><strong>Ainda não temos os horários de amanhã.</strong> Eles saem depois da meia-noite.</div>`
+    : `<div class="aviso"><strong>Ainda não temos os horários de ${nomeDia}.</strong> Eles saem quando o Metrofor publica a grade desse dia.</div>`;
 }
 
 /**
@@ -1708,6 +1731,9 @@ function telaViagem(linhaId, estId) {
       v.nota = null;
       v.busca = "";
       v.escolhido = 0;
+      // Hoje ou o próximo dia com metrô: resultadoViagem decide pelo destino novo.
+      v.amanha = null;
+      v.hora = null;
       render();
     }));
     // Lugar sem roteiro (longe dos trilhos, outra cidade, a pé daqui): só a explicação.
@@ -1789,7 +1815,8 @@ function listaDestinos(lo, eo, busca, t) {
     return `<p class="grupo"><span class="ponto" style="background:${cor(l)}"></span>${esc(l.nome)}${parada ? " · não circula" : via}</p>
       ${ests.map((id) => {
         const o = !parada && rotas?.planejar({ linha: lo, est: eo }, { linha: l.id, est: id }, t.minutos - 2, 1, dia.evitar)[0];
-        return `<button class="destino" data-dest="${l.id}|${id}" ${parada ? "disabled" : ""}>
+        // Linha parada hoje também se escolhe: o roteiro abre no próximo dia com metrô.
+        return `<button class="destino" data-dest="${l.id}|${id}">
           <span>${esc(semSufixo(grade.nome(id)))}</span>${o ? `<small>chega ${hora(o.chega)}</small>` : ""}</button>`;
       }).join("")}`;
   }).join("");
@@ -1814,7 +1841,7 @@ function listaDestinos(lo, eo, busca, t) {
     const parada = linhaParada(regras, dia?.data ?? t.data, l.nome);
     const o = !parada && rotas?.planejar({ linha: lo, est: eo }, { linha: ld, est: ed }, t.minutos - 2, 1, dia.evitar)[0];
     const lugar = x.lugar ? buscarLugares(regras, x.lugar, 50).find((y) => y.nome === x.lugar) : null;
-    return `<button class="destino" data-dest="${x.destino}" ${x.lugar ? `data-lugar="${esc(x.lugar)}"` : ""} ${parada ? "disabled" : ""}>
+    return `<button class="destino" data-dest="${x.destino}" ${x.lugar ? `data-lugar="${esc(x.lugar)}"` : ""}>
       <span>🕘 ${esc(x.lugar || semSufixo(grade.nome(ed)))}<small class="recente-via">${x.lugar ? "a pé no fim" : esc(l.nome)}</small></span>
       ${o ? `<small>chega ${hora(o.chega + (lugar ? minutosAPe(lugar, fatorPerfil()) : 0))}</small>` : ""}</button>`;
   }).join("");
@@ -1851,10 +1878,11 @@ function lugaresAchados(lo, eo, busca, t, r, alcance, rotas, dia) {
     if (lo && !aqui) {
       for (const linha of grade.linhas) {
         if (alcance && !alcance.has(linha.id)) continue;
-        if (linhaParada(regras, dia?.data ?? t.data, linha.nome)) continue;
+        // Linha parada hoje só se não houver outra: a viagem fica para o próximo dia com metrô.
+        const parada = linhaParada(regras, dia?.data ?? t.data, linha.nome);
         for (const id of grade.estacoesDaLinha(linha).filter((x) => servidas.includes(x))) {
-          const o = rotas?.planejar({ linha: lo, est: eo }, { linha: linha.id, est: id }, t.minutos - 2, 1, dia.evitar)[0];
-          const nota = linha.id === lo ? -1 : o ? o.chega : Infinity;
+          const o = parada ? null : rotas?.planejar({ linha: lo, est: eo }, { linha: linha.id, est: id }, t.minutos - 2, 1, dia.evitar)[0];
+          const nota = parada ? Number.MAX_VALUE : linha.id === lo ? -1 : o ? o.chega : Infinity;
           if (!melhor || nota < melhor.nota) melhor = { alvo: `${linha.id}|${id}`, chega: o ? o.chega + minutosAPe(l, fator) : null, nota };
         }
       }
@@ -1882,13 +1910,23 @@ function notaLugar(nome, eo) {
 /** O roteiro escolhido: horário (agora ou escolhido), o cartão, os outros horários e o lembrete. */
 function resultadoViagem(lo, eo, v, t) {
   const { regras } = estado.dados;
-  const amanha = v.amanha ? diaDeAmanha(t) : null;
+  const linhasDaViagem = [estado.dados.grade.linha(lo), estado.dados.grade.linha(v.destino.split("|")[0])];
+  // Hoje sem metrô nesta viagem (Natal): já abre no próximo dia com metrô (como no app).
+  v.amanha ??= viagemSemMetroHoje(t, linhasDaViagem);
+  const proximoDia = diaDeAmanha(t, linhasDaViagem);
+  const amanha = v.amanha ? proximoDia : null;
   const escolhaDia = `<div class="chips">
     <button class="chip ${v.amanha ? "" : "sel"}" id="v-hoje">Hoje</button>
-    <button class="chip ${v.amanha ? "sel" : ""}" id="v-amanha">${rotuloAmanha(t)}</button></div>`;
-  if (amanha && amanha.situacao !== "previsao") return escolhaDia + avisoAmanha(amanha, lo, eo);
+    <button class="chip ${v.amanha ? "sel" : ""}" id="v-amanha">${rotuloAmanha(t, proximoDia.mais)}</button></div>`;
+  if (amanha && amanha.situacao !== "previsao") return escolhaDia + avisoAmanha(amanha);
   // Domingo sem metrô: nenhum roteiro, só o aviso de quando volta.
   if (!amanha && domingoSemOperacao(t)) return escolhaDia + avisoDomingo(t, fraseDaSegunda(lo, eo));
+  // Uma das linhas parada hoje: só quando ela volta; o outro dia já planeja para lá.
+  const parada = !amanha && linhasDaViagem.find((l) => l && paradaHoje(l, t));
+  if (parada) {
+    const est = parada.id === lo ? eo : v.destino.split("|")[1];
+    return escolhaDia + `<div class="aviso">O Metrofor avisou que esta linha não circula hoje. ${esc(fraseDaVolta(parada, est))}</div>`;
+  }
   const dia = amanha || diaDaViagem(t);
   if (!dia) {
     return escolhaDia + (estado.dados.proximoEspecial
@@ -1913,7 +1951,7 @@ function resultadoViagem(lo, eo, v, t) {
   if (v.amanha) html += `<div class="cartao neutro previsao">📅 <strong>Previsão:</strong> horários de um dia comum. O Metrofor confirma depois da meia-noite.</div>`;
   if (!opcoes.length) {
     const ultimo = r.planejar({ linha: lo, est: eo }, { linha: ld, est: ed }, 0, 99, dia.evitar).map((o) => o.sai).sort((a, b) => b - a)[0];
-    const quando = v.amanha ? "amanhã" : "hoje";
+    const quando = !v.amanha ? "hoje" : dia.depois ? rotuloAmanha(t, dia.mais).toLowerCase() : "amanhã";
     html += `<p class="vazio">${ultimo == null ? `Não há como chegar a ${esc(nomeDestino)} ${quando} saindo daqui.`
       : `Sem metrô ou VLT para ${esc(nomeDestino)} ${quando} depois das ${hora(ultimo)}.`}</p>`;
     return html;
@@ -1921,7 +1959,7 @@ function resultadoViagem(lo, eo, v, t) {
   // Cada horário um cartão (como nos apps de ônibus); o tocado abre com o roteiro.
   const i = Math.min(v.escolhido, opcoes.length - 1);
   if (!ape) html += `<p><button class="botao secundario" id="v-inverter">⇅ Inverter ida e volta</button></p>`;
-  html += opcoes.map((x, k) => cartaoOpcao(x, k, k === i, v.hora == null && k === 0, grade, dia, perfil, ape, t)).join("");
+  html += opcoes.map((x, k) => cartaoOpcao(x, k, k === i, v.hora == null && !v.amanha && k === 0, grade, dia, perfil, ape, t)).join("");
   html += `<label class="campo">Como você se desloca<select id="perfil">${PERFIS.map((x) =>
     `<option value="${x.chave}" ${x.chave === perfil ? "selected" : ""}>${esc(x.nome)}</option>`).join("")}</select></label>`;
   html += `<p class="dica">${ANDROID ? "No" : "Tem Android? No"} app completo, o <strong>modo viagem</strong> (experimental) avisa antes da sua estação,
@@ -1957,12 +1995,12 @@ function cartaoOpcao(o, k, aberto, proximo, grade, dia, perfil, ape, t) {
   if (aberto) {
     html += cartaoRoteiro(o, grade, dia, perfil, ape);
     // No lugar do modo viagem: o lembrete da partida, para quem ainda não saiu.
-    if (dia.amanha || o.sai >= t.minutos) {
+    if (!dia.depois && (dia.amanha || o.sai >= t.minutos)) {
       const p = o.pernas[0];
       const dados = esc(JSON.stringify({ linha: p.linha, sentido: p.sentido.id, est: p.de, m: o.sai, amanha: Boolean(dia.amanha) }));
       html += `<button class="botao secundario largo" id="v-lembrete" data-p="${dados}">⏰ Lembrete na agenda</button>`;
     }
-    html += `<button class="botao secundario largo botao-icone" id="v-avisar" data-texto="${esc(textoAvisar(o, grade, Boolean(dia.amanha), ape))}">${ICONE_COMPARTILHAR} Avisar alguém</button>`;
+    if (!dia.depois) html += `<button class="botao secundario largo botao-icone" id="v-avisar" data-texto="${esc(textoAvisar(o, grade, Boolean(dia.amanha), ape))}">${ICONE_COMPARTILHAR} Avisar alguém</button>`;
   }
   return html + `</div>`;
 }
