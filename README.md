@@ -772,8 +772,9 @@ Por trás da tela, o serviço segue a viagem assim:
   quando a posição **não** foi confirmada ("posição estimada", "presumida pela
   tabela de horários"): desde a 1.164 (26/12/2026) não dizem mais "pelo GPS" nem
   "pelo Wi-Fi da estação", porque quem viaja quer saber se a estação está certa, não
-  como o app descobriu (`fixLabel` devolve `null` nos dois). A fonte continua no
-  registro de testes.
+  como o app descobriu. A fonte continua no registro de testes e, para testar em
+  campo, volta às telas com a chave **Mostrar de onde vem a posição** (área dos 7
+  toques, `DevLog.showSource`, desligada de fábrica; evento `show_source_option`).
   Posições da **rede de celular/Wi-Fi** só contam quando não há posição de
   satélite nos últimos 15 s: elas erram até ~150 m e chegaram a pôr a pessoa
   na estação errada. **No começo da viagem**, até o GPS achar a pessoa numa

@@ -266,6 +266,7 @@ private fun DevOptions() {
     val radioOn by DevLog.radioFlow.collectAsState()
     val wifiQuickOn by DevLog.wifiQuickFlow.collectAsState()
     val ignoreGpsOn by DevLog.ignoreGpsFlow.collectAsState()
+    val showSourceOn by DevLog.showSource.collectAsState()
     val motionCount by DevLog.motionCount.collectAsState()
     var refresh by remember { mutableIntStateOf(0) }
     val (bytes, days) = remember(refresh, logOn) { DevLog.stats() }
@@ -329,6 +330,17 @@ private fun DevOptions() {
                     )
                 }
                 Switch(checked = ignoreGpsOn, onCheckedChange = { DevLog.setIgnoreGps(context, it) })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.dev_show_source), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = stringResource(R.string.dev_show_source_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = showSourceOn, onCheckedChange = { DevLog.setShowSource(context, it) })
             }
             if (motionOn || motionCount.first > 0) {
                 Text(

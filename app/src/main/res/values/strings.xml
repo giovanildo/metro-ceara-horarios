@@ -28,6 +28,8 @@
     <string name="home_distance">%1$s em linha reta, sem contar ruas nem trânsito</string>
     <string name="distance_straight">%1$s em linha reta</string>
     <string name="home_at_station">Você está nesta estação</string>
+    <!-- Só com a chave "Mostrar de onde vem a posição" (7 toques), como trip_fix_gps e trip_fix_wifi. -->
+    <string name="home_by_wifi">Pelo Wi-Fi da estação</string>
     <string name="home_your_station">Sua estação</string>
     <string name="home_denied">Sem permissão de localização. Você ainda pode abrir uma estação e tocar na estrela para fixá-la aqui.</string>
     <string name="home_no_fix">Não consegui obter sua localização. Tente de novo em um lugar aberto, ou fixe uma estação pela estrela.</string>
@@ -179,6 +181,8 @@
     <!-- Notificação fixa no trem: a estação atual no título (o relógio mostra o começo). -->
     <string name="trip_now_title">Em %1$s</string>
     <string name="trip_progress_line_to">Até %1$s em %2$s · chegada ~%3$s</string>
+    <string name="trip_fix_gps">pelo GPS</string>
+    <string name="trip_fix_wifi">pelo Wi-Fi da estação</string>
     <string name="trip_fix_schedule">presumida pela tabela de horários</string>
     <string name="trip_arrived">Você chegou a %1$s.</string>
     <string name="trip_alert_title">Prepare-se para descer</string>
@@ -606,6 +610,8 @@
     <string name="dev_wifi_quick">Aprender o Wi-Fi com 1 visita</string>
     <string name="dev_ignore_gps">Ignorar o GPS nas viagens</string>
     <string name="dev_ignore_gps_desc">Para testar o túnel com a localização ligada: o modo viagem anda só pelo Wi-Fi das estações e pela tabela. As posições do GPS continuam no registro. Vale já, na viagem em andamento. Só neste celular.</string>
+    <string name="dev_show_source">Mostrar de onde vem a posição</string>
+    <string name="dev_show_source_desc">Escreve “pelo GPS” ou “pelo Wi-Fi da estação” na tela inicial, no modo viagem e na notificação. Desligado, o app só avisa quando a posição é estimada. Só neste celular.</string>
     <string name="dev_wifi_quick_desc">Para testar uma estação nova: a rede que o GPS confirma na estação já vale na 1ª visita, em vez de na 5ª. Só neste celular.</string>
     <string name="dev_radio_desc">Torres de celular a cada 5 s e redes Wi-Fi a cada 30 s durante o modo viagem, para ver se cada estação subterrânea tem uma assinatura. As redes ficam como um código de 8 letras; o nome só se parecer do metrô ou pública. Não conecta a nada. Vale a partir da próxima viagem.</string>
     <string name="dev_motion_reset">Zerar a contagem</string>

@@ -28,6 +28,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import io.github.giova.metroceara.data.DevLog
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +76,7 @@ fun HomeStationCard(
     /** O jeito de mostrar os horários e a viagem da pessoa na estação aberta. */
     styled: StationStyle = StationStyle(),
 ) {
+    val showSource by DevLog.showSource.collectAsState()
     Card(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -103,7 +106,7 @@ fun HomeStationCard(
             is HomeStation.Nearby -> StationSummary(
                 station = state.station,
                 subtitle = if (state.byWifi) {
-                    stringResource(R.string.home_at_station)
+                    stringResource(if (showSource) R.string.home_by_wifi else R.string.home_at_station)
                 } else {
                     stringResource(
                         if (compact) R.string.distance_straight else R.string.home_distance,

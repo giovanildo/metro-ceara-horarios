@@ -322,7 +322,7 @@ internal object TripNotifications {
                     plan.destination.name,
                     context.resources.getQuantityString(R.plurals.trip_stations_left, left, left),
                     formatTime(progress.arrivalMinutes.roundToInt()),
-                ) + (io.github.giova.metroceara.ui.fixLabel(progress.fix)?.let { " (${context.getString(it)})" } ?: "") + (progress.gpsSilentMinutes?.let {
+                ) + (io.github.giova.metroceara.ui.fixLabel(progress.fix, DevLog.showSource.value)?.let { " (${context.getString(it)})" } ?: "") + (progress.gpsSilentMinutes?.let {
                     " · " + context.getString(R.string.trip_gps_lost_short, it.toInt().coerceAtLeast(1))
                 } ?: "")
                 listOfNotNull(next, line).joinToString(" · ")

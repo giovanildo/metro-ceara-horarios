@@ -84,10 +84,12 @@ private fun ChoiceOption(title: String, description: String, onClick: () -> Unit
 /**
  * De onde vem a posição, só quando ela não foi confirmada: "presumida pela tabela
  * de horários" ou, na simulação, "simulação, pela tabela de horários". Pelo GPS ou
- * pelo Wi-Fi, null: para quem viaja, o que importa é saber se é estimada.
+ * pelo Wi-Fi, null: para quem viaja, o que importa é saber se é estimada. Com
+ * [showSource] (chave dos 7 toques, `DevLog.showSource`), diz também esses dois.
  */
-fun fixLabel(fix: TripFix): Int? = when (fix) {
-    TripFix.GPS, TripFix.WIFI -> null
+fun fixLabel(fix: TripFix, showSource: Boolean): Int? = when (fix) {
+    TripFix.GPS -> R.string.trip_fix_gps.takeIf { showSource }
+    TripFix.WIFI -> R.string.trip_fix_wifi.takeIf { showSource }
     TripFix.SCHEDULE -> R.string.trip_fix_schedule
     TripFix.SIMULATED -> R.string.trip_fix_simulated
 }

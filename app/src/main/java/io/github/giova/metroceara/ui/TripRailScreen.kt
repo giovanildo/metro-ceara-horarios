@@ -49,6 +49,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import io.github.giova.metroceara.data.DevLog
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -153,11 +155,13 @@ fun TripRailScreen(
                 progress.gpsSilentMinutes?.let { GpsLostBanner(it.toInt().coerceAtLeast(1)) }
             }
 
+            val showSource by DevLog.showSource.collectAsState()
+            val source = fixLabel(progress.fix, showSource)?.let { stringResource(it) }
             val currentNote = when {
                 waiting -> stringResource(if ((journey?.current ?: 0) > 0) R.string.trip_rail_go_platform else R.string.trip_rail_wait_platform)
                 estimated -> stringResource(R.string.trip_rail_estimated)
                 progress.fix == TripFix.SIMULATED -> stringResource(R.string.trip_fix_simulated)
-                else -> stringResource(R.string.trip_rail_here)
+                else -> listOfNotNull(stringResource(R.string.trip_rail_here), source).joinToString(" · ")
             }
             val left = pluralStringResource(R.plurals.trip_stations_left, rail.stationsLeft, rail.stationsLeft)
             val description = if (waiting) {
@@ -171,7 +175,7 @@ fun TripRailScreen(
                     R.string.trip_progress_line,
                     progress.nextStop(plan)?.let { stringResource(R.string.trip_next_inline, at, it.name) } ?: at,
                     left, formatTime(arrival),
-                ) + (fixLabel(progress.fix)?.let { " (${stringResource(it)})" } ?: "")
+                ) + (source?.let { " ($it)" } ?: "")
             }
             StationRail(rail, estimated, currentNote, finalName, plan.placeName, plan.routeName, description, Modifier.weight(1f).fillMaxWidth())
 
