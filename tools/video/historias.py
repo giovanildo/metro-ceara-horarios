@@ -13,6 +13,8 @@ As conversas são genéricas (sem imitar nenhum app) e as telas vêm do app de v
     python3 tools/video/historias.py 1 2 3        # vídeos desses dias
     python3 tools/video/historias.py --previa 1   # folha de quadros e vídeo leve em prints/historias/
     python3 tools/video/historias.py carlito      # reel para páginas de bairro (divulgacao/paginas-do-bairro/)
+    python3 tools/video/historias.py feriados     # novidade da 1.165, fim de ano (divulgacao/instagram-feriados/)
+    python3 tools/video/historias.py amanha       # planejar a viagem de amanhã (divulgacao/instagram-amanha/)
 """
 import math
 import os
@@ -479,6 +481,44 @@ BAIRRO = {
 }
 
 
+# ----------------------------------------------------------------------------- novidades do app
+# 1.165 (26/12/2026): o aviso do Metrofor abre "Feriados e dias especiais" e o Sobre tem contato.
+# Horários do aviso de 21/12/2026 (regras.json): a última viagem do dia 31 é aproximada.
+# Telas: emulador, segunda simulada 28/12/2026 07:35, Benfica, dados publicados em 26/12.
+# 1.163 (25/12/2026): em dia sem metrô, Planeje sua viagem abre no próximo dia com metrô. Telas:
+# domingo simulado 3/1/2027 18:30, Maracanaú → José de Alencar, previsão da grade de dia útil.
+FE = [(0.0, ["Trabalho no dia 31..."], "Ju"), (0.5, ["Tem metrô? E no dia 1º?"], "Ju")]
+AM = [(0.0, ["Amanhã volto a trabalhar..."], "Ana"), (0.5, ["Preciso estar no Centro às 8h"], "Ana")]
+NOVIDADES = {
+    "feriados": ("feriados", [
+        conversa("Tem metrô no dia 31?", "Ju", FE, 2.2, cor=VERMELHO, zoom=1.3),
+        tela("Toque no aviso do Metrofor", "feriados-inicio.png", 100, (42, 338, 1038, 497), 2.4, aperta=1.4,
+             cor=VERMELHO),
+        tela("Dia 31: horário especial em cada linha", "feriados-dia31.png", 440, (60, 725, 1060, 1325), 3.2,
+             cor=VERMELHO),
+        tela("Dia 1º: nenhuma linha circula", "feriados-dia31.png", 1100, (60, 1825, 1060, 2005), 2.4, cor=VERMELHO),
+        conversa("Melhor saber antes", "Ju", seguir(FE) + [
+            (0.2, ["Dia 31 tem! Na Linha Sul, o", "último sai por volta de 18:48.", "Dia 1º não tem."], None),
+            (1.3, ["Volto mais cedo então!"], "Ju")], 3.0, cor=VERMELHO, zoom=1.15),
+        tela("Tem uma ideia? Fale com quem faz o app", "feriados-contato.png", 1290, (42, 1645, 543, 1752), 2.6,
+             aperta=1.6),
+        fim("Horários do metrô e do VLT", "Grátis no Google Play · sem anúncios",
+            chamada="Manda pra quem vai de metrô no dia 31")]),
+    "amanha": ("amanha", [
+        conversa("Que horas pego o metrô amanhã?", "Ana", AM, 2.2, zoom=1.3),
+        tela("Hoje não tem metrô? Planeje assim mesmo", "amanha-domingo.png", 100, (62, 895, 455, 965), 2.6,
+             aperta=1.5),
+        tela("A viagem já abre em amanhã", "amanha-abre.png", 250, (228, 434, 628, 518), 2.6),
+        tela("Escolha a hora e veja quando chega", "amanha-horario.png", 420, (66, 955, 1014, 1700), 3.0),
+        tela("E peça o aviso da hora de sair", "amanha-horario.png", 1000, (84, 1815, 996, 1917), 2.6, aperta=1.6),
+        conversa("Domingo à noite, tudo resolvido", "Ana", seguir(AM) + [
+            (0.2, ["Pega o das 07:03 na Maracanaú.", "Chega 07:37 na José de Alencar!"], None),
+            (1.2, ["Vou dormir tranquila!"], "Ana")], 2.8, zoom=1.1),
+        fim("Horários do metrô e do VLT", "Grátis no Google Play · sem anúncios",
+            chamada="Manda pra quem pega o metrô amanhã")]),
+}
+
+
 # ------------------------------------------------------------------------------------- saída
 def linha_do_tempo(cenas):
     t, out = 0.0, []
@@ -530,10 +570,13 @@ def main():
     args = sys.argv[1:]
     previa = "--previa" in args
     bairros = [a for a in args if a in BAIRRO]
-    dias = [int(a) for a in args if a.isdigit()] or ([] if bairros else sorted(DIAS))
+    novidades = [a for a in args if a in NOVIDADES]
+    dias = [int(a) for a in args if a.isdigit()] or ([] if bairros or novidades else sorted(DIAS))
     formatos = [Formato("story", 1920, True), Formato("post", 1350, False)]
     trabalhos = [(f"dia{n:02d}-{DIAS[n][0]}", DIAS[n][1], OUT) for n in dias]
     trabalhos += [(BAIRRO[b][0], BAIRRO[b][1], OUT_BAIRRO) for b in bairros]
+    trabalhos += [(NOVIDADES[n][0], NOVIDADES[n][1],
+                   os.path.join(fr.ROOT, "divulgacao", "instagram-" + n)) for n in novidades]
     os.makedirs(PREVIA, exist_ok=True)
     for nome, cenas, pasta in trabalhos:
         os.makedirs(pasta, exist_ok=True)

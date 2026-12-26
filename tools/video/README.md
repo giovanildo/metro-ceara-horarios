@@ -92,6 +92,10 @@ VIDEO_WORK=/tmp/metro-video python3 tools/video/build_iphone.py
   da Carlito Benevides (23/11/2026, 10,6 s), com a pergunta no primeiro quadro, a tela
   real da estação (`capturas/instagram/carlito-inicio.png`) antes dos 4 s e o fim
   "Manda pra quem pega o metrô com você" (`conversa(..., zoom=)` e `fim(..., chamada=)`).
+  Novidades do app: `historias.py feriados` (1.165, dia 31/12 e 1º/1) grava em
+  `divulgacao/instagram-feriados/`, com as telas `capturas/instagram/feriados-*.png`;
+  `historias.py amanha` (planejar a viagem de amanhã num domingo) grava em
+  `divulgacao/instagram-amanha/`, com `capturas/instagram/amanha-*.png`.
 - `instagram_app.py` — o carrossel da Nina (dia 16), em roxo (a cor do rostinho no
   app); as funções de carrossel (`capa`, `tela`, `lista`, `final`) ficam para posts
   que precisem ser imagem. A fonte não tem a seta nem o visto: o script desenha.
