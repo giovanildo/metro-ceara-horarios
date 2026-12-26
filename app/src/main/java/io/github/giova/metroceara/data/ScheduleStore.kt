@@ -179,7 +179,9 @@ object ScheduleStore {
      * de Finados virou a previsão da terça seguinte.
      */
     fun forecast(context: Context, type: DayType): File? {
-        stored(context, type)?.takeIf { !isSpecial(prefs(context).getString(keyDate(type), null)) }?.let { return it }
+        // A de um dia com aviso que manteve a grade comum (escala 5x2) também serve.
+        stored(context, type)?.takeIf { prefs(context).getString(keyDate(type), null).let { d -> !isSpecial(d) || commonGrade(d) } }
+            ?.let { return it }
         return normalFile(context, type).takeIf { it.exists() && prefs(context).getString(keyNormalDate(type), null) != null }
     }
 
@@ -327,6 +329,7 @@ object ScheduleStore {
      */
     private fun syncFromMirror(context: Context, type: DayType, bikeSource: File?): Boolean {
         val indice = JSONObject(String(fetch(MIRROR + "indice.json")))
+        seedMissing(context, indice, type, bikeSource)
         val info = indice.optJSONObject("tipos")?.optJSONObject(mirrorKey(type))
         val copiedAt = parseStamp(info?.optString("atualizado"))
         if (info == null || info.optString("data") != today() || copiedAt <= 0) {
@@ -350,14 +353,36 @@ object ScheduleStore {
         return true
     }
 
-    /** Instala a grade de hoje e guarda de onde veio. */
+    /**
+     * Tipo de dia nunca baixado (celular recém-instalado): guarda a última cópia dele, com a
+     * data dela, para não usar a grade de dia útil do APK num sábado (o VLT Aeroporto aparecia
+     * com horários num sábado, visto na simulação de 24/10/2026) nem ficar sem previsão de
+     * amanhã. A de [today] o resto de [syncFromMirror] cuida. Falhar aqui não atrapalha.
+     */
+    private fun seedMissing(context: Context, indice: JSONObject, today: DayType, bikeSource: File?) {
+        for (type in listOf(DayType.WEEKDAY, DayType.SATURDAY)) {
+            if (prefs(context).getString(keyDate(type), null) != null) continue
+            val info = indice.optJSONObject("tipos")?.optJSONObject(mirrorKey(type)) ?: continue
+            val date = info.optString("data").takeIf { it.isNotEmpty() } ?: continue
+            if (type == today && date == today()) continue
+            // A de um dia especial (véspera cortada) não serve para outro dia.
+            if (isSpecial(date) && !commonGrade(date)) continue
+            runCatching {
+                val zip = fetch(MIRROR + info.getString("gtfs"))
+                install(context, type, zip, bikeSource, MIRROR + info.getString("gtfs"), parseStamp(info.optString("atualizado")),
+                    mirror = true, metroforOkAt = 0L, generated = info.optBoolean("gerada"), date = date)
+                DevLog.log("mirror_seed", "day_type" to type.name, "date" to date)
+            }
+        }
+    }
+
+    /** Instala a grade de hoje (ou a do dia [date], ao guardar uma que faltava) e guarda de onde veio. */
     private fun install(
         context: Context, type: DayType, zip: ByteArray, bikeSource: File?, sourceUrl: String,
-        syncedAt: Long, mirror: Boolean, metroforOkAt: Long, generated: Boolean = false,
+        syncedAt: Long, mirror: Boolean, metroforOkAt: Long, generated: Boolean = false, date: String = today(),
     ): File {
         val target = file(context, type)
         installZip(zip, target, bikeSource, sourceUrl)
-        val date = today()
         prefs(context).edit {
             putString(keyDate(type), date)
             putLong(keySyncedAt(type), syncedAt)
@@ -367,7 +392,7 @@ object ScheduleStore {
         }
         // Dia comum: guarda também à parte, para a previsão depois de um dia
         // especial. Falhar aqui não desfaz a grade de hoje.
-        if (!isSpecial(date)) {
+        if (!isSpecial(date) || commonGrade(date)) {
             runCatching {
                 // Copia e renomeia: quem estiver lendo a previsão não vê um arquivo pela metade.
                 val normal = normalFile(context, type)
