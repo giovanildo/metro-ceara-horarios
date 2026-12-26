@@ -258,11 +258,15 @@ private fun StationSummary(
                 val monday = remember(station.stopId, station.routeId, day) { extras.mondayReturn(station) }
                 SundayNotice(modifier = Modifier.padding(bottom = 6.dp), text = sundayOffText(LocalContext.current, monday))
             }
-            val stopped = Regras.current.stopped(day, station.routeName)
+            val announced = Regras.current.stopped(day, station.routeName)
+            // Sem aviso, mas sem viagem nenhuma da linha na grade de hoje: também só a volta.
+            val offInGrade = remember(station.routeId, day) { extras.offToday(station) }
+            val lineOff = !sundayOff && !announced && offInGrade
+            val stopped = announced || lineOff
             if (stopped) {
                 // Linha parada hoje: sem horário de hoje, só quando ela volta (25/12/2026).
                 val back = remember(station.stopId, station.routeId, day) { extras.stopReturn(station) }
-                SundayNotice(modifier = Modifier.padding(bottom = 6.dp), text = stopReturnText(LocalContext.current, back))
+                SundayNotice(modifier = Modifier.padding(bottom = 6.dp), text = stopReturnText(LocalContext.current, back, announced))
             }
             StyledDepartures(
                 styled = styled,
@@ -392,6 +396,8 @@ data class HomeCardExtras(
     val mondayReturn: (Station) -> MondayReturn = { MondayReturn.Unknown },
     /** Linha parada hoje: quando ela volta. */
     val stopReturn: (Station) -> StopReturn = { StopReturn.Unknown },
+    /** A grade de hoje não tem viagem nenhuma da linha (o VLT Aeroporto, no sábado). */
+    val offToday: (Station) -> Boolean = { false },
     /** Até esta distância, o trilho diz "Você está aqui". */
     val hereMeters: Int = 0,
 )

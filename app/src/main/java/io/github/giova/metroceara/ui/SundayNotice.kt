@@ -37,15 +37,23 @@ internal fun returnDayLabel(date: String): String {
     return "$nome ($d/$m)"
 }
 
-/** Linha parada hoje: quando ela volta, no lugar dos horários de hoje (25/12/2026). */
-fun stopReturnText(context: Context, back: StopReturn): String = when (back) {
-    is StopReturn.At -> if (back.daysAhead == 1) context.getString(R.string.line_stopped_back_tomorrow, formatTime(back.minutes))
-        else context.getString(R.string.line_stopped_back_day, returnDayLabel(back.date), formatTime(back.minutes))
-    is StopReturn.Day -> if (back.daysAhead == 1) context.getString(R.string.line_stopped_back_tomorrow_only)
-        else context.getString(R.string.line_stopped_back_day_only, returnDayLabel(back.date))
-    is StopReturn.Special -> if (back.daysAhead == 1) context.getString(R.string.line_stopped_back_tomorrow_special)
-        else context.getString(R.string.line_stopped_back_special, returnDayLabel(back.date))
-    StopReturn.Unknown -> context.getString(R.string.line_stopped_today)
+/**
+ * Linha sem metrô hoje: quando ela volta, no lugar dos horários de hoje (25/12/2026).
+ * [announced]: parada por aviso do Metrofor; sem ele, é a grade do dia que não tem
+ * viagem nenhuma da linha (o VLT Aeroporto, no sábado).
+ */
+fun stopReturnText(context: Context, back: StopReturn, announced: Boolean = true): String = when (back) {
+    is StopReturn.At -> if (back.daysAhead == 1)
+        context.getString(if (announced) R.string.line_stopped_back_tomorrow else R.string.line_off_back_tomorrow, formatTime(back.minutes))
+        else context.getString(if (announced) R.string.line_stopped_back_day else R.string.line_off_back_day,
+            returnDayLabel(back.date), formatTime(back.minutes))
+    is StopReturn.Day -> if (back.daysAhead == 1)
+        context.getString(if (announced) R.string.line_stopped_back_tomorrow_only else R.string.line_off_back_tomorrow_only)
+        else context.getString(if (announced) R.string.line_stopped_back_day_only else R.string.line_off_back_day_only, returnDayLabel(back.date))
+    is StopReturn.Special -> if (back.daysAhead == 1)
+        context.getString(if (announced) R.string.line_stopped_back_tomorrow_special else R.string.line_off_back_tomorrow_special)
+        else context.getString(if (announced) R.string.line_stopped_back_special else R.string.line_off_back_special, returnDayLabel(back.date))
+    StopReturn.Unknown -> context.getString(if (announced) R.string.line_stopped_today else R.string.line_not_running_today)
 }
 
 fun sundayOffText(context: Context, monday: MondayReturn): String = when (monday) {

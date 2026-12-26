@@ -67,3 +67,20 @@ fun tomorrowStatus(special: Boolean, sunday: Boolean, announced: Boolean, hasFor
     hasForecast -> TomorrowStatus.FORECAST
     else -> TomorrowStatus.UNKNOWN
 }
+
+/**
+ * O próximo dia, a partir de amanhã, em que uma viagem tem metrô, para planejar quando hoje
+ * não dá (Natal) ou para depois: pula domingo sem operação, dia em que o aviso para uma das
+ * linhas e dia cuja grade não tem a linha (o VLT Aeroporto, no sábado). [ahead]: quantos dias
+ * depois de hoje; [date]: "2026-12-26".
+ */
+sealed interface ServiceDay {
+    /** Dia comum: horários pela grade prevista do tipo dele. */
+    class Forecast(val ahead: Int, val date: String, val db: android.database.sqlite.SQLiteDatabase, val timetable: Timetable) : ServiceDay
+    /** Operação especial anunciada: a grade dela só sai depois da meia-noite. */
+    class Special(val ahead: Int, val date: String, val link: String?) : ServiceDay
+    /** Sem grade para prever esse tipo de dia (sábado nunca baixado). */
+    class Unknown(val ahead: Int, val date: String) : ServiceDay
+    /** Nenhum dia com metrô para esta viagem na próxima semana. */
+    data object None : ServiceDay
+}

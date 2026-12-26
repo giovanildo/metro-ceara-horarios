@@ -14,7 +14,7 @@ import io.github.giova.metroceara.data.ShareArrival
 import io.github.giova.metroceara.data.LegStation
 import io.github.giova.metroceara.data.DayType
 import io.github.giova.metroceara.data.Landmark
-import io.github.giova.metroceara.data.TomorrowStatus
+import io.github.giova.metroceara.data.ServiceDay
 import io.github.giova.metroceara.data.near
 import io.github.giova.metroceara.data.tomorrowStatus
 import io.github.giova.metroceara.data.walkMinutes
@@ -856,12 +856,6 @@ fun AppRoot() {
     val router = remember(repo, settings) {
         Router(repo.timetable, repo.transferLinks()) { link, arrival -> transferMinutes(link.baseMinutes, arrival, settings) }
     }
-    // O roteiro de amanhã: a grade prevista, ou null quando não há como prever.
-    val routerTomorrow = remember(repo, settings) {
-        repo.timetableTomorrow?.let { timetable ->
-            Router(timetable, repo.transferLinks()) { link, arrival -> transferMinutes(link.baseMinutes, arrival, settings) }
-        }
-    }
     val stoppedRoutes = remember(repo, today) {
         repo.routes().filter { Regras.current.stopped(today, it.name) }.map { it.id }.toSet()
     }
@@ -893,28 +887,33 @@ fun AppRoot() {
         return repo.routes().mapNotNull { route ->
             val via = origin?.let { router.via(it.routeId, route.id) ?: return@mapNotNull null }
             val arrivalStop = via?.lastOrNull()?.toStop
-            val stops = repo.directions(route.id).maxByOrNull { repo.stops(route.id, it.id).size }
-                ?.let { repo.stops(route.id, it.id) }.orEmpty()
+            // Linha fora da grade de hoje (o VLT Aeroporto, no sábado) também é destino: o roteiro
+            // fica para o próximo dia com metrô.
+            val stops = repo.lineStopsAnyDay(route.id)
                 .filter { it.id != arrivalStop && !(route.id == origin?.routeId && it.id == origin.stopId) }
             if (stops.isEmpty()) return@mapNotNull null
             JourneyLine(route.id, route.name, route.colorHex,
-                via?.map { JourneyPlanner.plainName(repo.stop(it.fromStop)?.name.orEmpty()) }, stops, route.id in stopped)
+                via?.map { JourneyPlanner.plainName(repo.stop(it.fromStop)?.name.orEmpty()) }, stops,
+                route.id in stopped || (!sundayOff && repo.offToday(route.id)))
         }
     }
 
     // De onde a pessoa sai agora: com a caminhada até a estação, ou já nela.
     fun leaveNow(origin: Station): Int = walkTo(origin).let { if (it > 0) nowMinutes() + it else nowMinutes() - settings.lateBoardingMinutes }
 
-    fun routeView(itinerary: Itinerary, walk: Int = 0, dayOfWeek: Int = nowDayOfWeek(), tomorrow: Boolean = false): RouteView {
+    fun routeView(
+        itinerary: Itinerary, walk: Int = 0, dayOfWeek: Int = nowDayOfWeek(), tomorrow: Boolean = false,
+        /** A grade de outro dia ([ScheduleRepository.nextServiceDay]): os horários vêm dela. */
+        dayDb: android.database.sqlite.SQLiteDatabase? = null,
+    ): RouteView {
         fun stopName(id: String) = JourneyPlanner.plainName(repo.stop(id)?.name ?: id)
-        fun headsign(routeId: String, direction: Int) =
-            repo.directions(routeId).firstOrNull { it.id == direction }?.headsign.orEmpty()
+        fun headsign(routeId: String, direction: Int) = repo.headsignAnyDay(routeId, direction)
         val legs = itinerary.legs.map { leg ->
             val route = repo.route(leg.routeId)
             LegView(route?.name.orEmpty(), route?.colorHex.orEmpty(), headsign(leg.routeId, leg.directionId),
                 stopName(leg.fromStop), stopName(leg.toStop), leg.departure, leg.arrival,
                 stations = repo.tripStops(leg.routeId, leg.directionId, leg.fromStop, leg.toStop,
-                    repo.tripTimes(leg.tripId, leg.routeId, tomorrow)).orEmpty().map { LegStation(it.name, it.scheduled) })
+                    dayDb?.let { repo.tripTimesIn(it, leg.tripId, leg.routeId) } ?: repo.tripTimes(leg.tripId, leg.routeId, tomorrow)).orEmpty().map { LegStation(it.name, it.scheduled) })
         }
         val transfers = itinerary.transfers.map { t ->
             TransferView(stopName(t.link.fromStop), t.needMinutes, t.tight, t.nextDeparture,
@@ -953,13 +952,6 @@ fun AppRoot() {
         return RouteView(itinerary, legs, transfers, walkNote + warnings + accessWarnings, accessNote)
     }
 
-    // O que dá para mostrar de amanhã, sem calcular roteiro nenhum.
-    fun tomorrowStatusNow(): TomorrowStatus {
-        val date = ScheduleStore.tomorrow()
-        return tomorrowStatus(ScheduleStore.isSpecial(date) && !ScheduleStore.commonGrade(date), ScheduleStore.tomorrowType() == DayType.SUNDAY,
-            Regras.current.operations[date] != null, routerTomorrow != null)
-    }
-
     // Os roteiros de [origin] até [target]: saindo agora ([from] null) ou no horário
     // escolhido; num domingo sem metrô, nenhum: só o aviso de quando o metrô volta.
     // Na estação de partida, o metrô que já devia ter saído, mas pode ter atrasado
@@ -982,35 +974,51 @@ fun AppRoot() {
         val start = RoutePoint(origin.routeId, origin.stopId)
         val name = JourneyPlanner.plainName(repo.stop(target.stopId)?.name.orEmpty())
         if (tomorrow) {
-            val date = ScheduleStore.tomorrow()
-            val operation = Regras.current.operations[date]
-            fun notice(title: Int, text: String, link: String? = null) =
-                JourneyResult(emptyList(), monday = false, message = null, notice = TomorrowNotice(context.getString(title), text, link))
-            when (tomorrowStatusNow()) {
-                TomorrowStatus.SPECIAL -> return notice(R.string.journey_tomorrow_special_title,
-                    context.getString(R.string.journey_tomorrow_special_text), operation?.link)
-                TomorrowStatus.SUNDAY -> return notice(R.string.journey_tomorrow_sunday_title,
-                    when (val monday = repo.mondayReturn(origin.stopId, origin.routeId)) {
-                        is MondayReturn.At -> context.getString(R.string.journey_tomorrow_sunday_back, formatTime(monday.minutes))
-                        MondayReturn.Stopped -> context.getString(R.string.journey_tomorrow_sunday_stopped)
-                        MondayReturn.Special -> context.getString(R.string.journey_tomorrow_sunday_special)
-                        MondayReturn.Unknown -> context.getString(R.string.journey_tomorrow_sunday_unknown)
-                    })
-                TomorrowStatus.UNKNOWN -> return notice(R.string.journey_tomorrow_unknown_title,
-                    context.getString(R.string.journey_tomorrow_unknown_text))
-                TomorrowStatus.FORECAST -> Unit
+            // O próximo dia com metrô nesta viagem: amanhã, ou depois de domingo e dos dias
+            // em que o aviso para uma das linhas (no Natal, o sábado).
+            fun notice(title: String, text: String, link: String? = null) =
+                JourneyResult(emptyList(), monday = false, message = null, notice = TomorrowNotice(title, text, link))
+            // "no sábado (26/12)" → "No sábado (26/12)" / "sábado (26/12)".
+            fun dayName(date: String) = returnDayLabel(date)
+            val day = repo.nextServiceDay(setOf(origin.routeId, target.routeId))
+            val f = when (day) {
+                is ServiceDay.Special -> return if (day.ahead == 1)
+                    notice(context.getString(R.string.journey_tomorrow_special_title), context.getString(R.string.journey_tomorrow_special_text), day.link)
+                    else notice(context.getString(R.string.journey_later_special_title, dayName(day.date).replaceFirstChar { it.uppercase() }),
+                        context.getString(R.string.journey_tomorrow_special_text), day.link)
+                is ServiceDay.Unknown -> return if (day.ahead == 1)
+                    notice(context.getString(R.string.journey_tomorrow_unknown_title), context.getString(R.string.journey_tomorrow_unknown_text))
+                    else notice(context.getString(R.string.journey_later_unknown_title, dayName(day.date).substringAfter(' ')),
+                        context.getString(R.string.journey_later_unknown_text))
+                ServiceDay.None -> return notice(context.getString(R.string.journey_none_week_title), context.getString(R.string.journey_none_week_text))
+                is ServiceDay.Forecast -> day
             }
-            val router = routerTomorrow ?: return JourneyResult(emptyList(), monday = false, message = null)
-            val plans = router.plan(start, target, from ?: 0, 4, stoppedTomorrow)
-            val message = if (plans.isNotEmpty()) null else router.lastDeparture(start, target, stoppedTomorrow)
-                ?.let { context.getString(R.string.journey_none_tomorrow_after, name, formatTime(it)) }
-                ?: context.getString(R.string.journey_none_tomorrow, name)
+            val router = Router(f.timetable, repo.transferLinks()) { link, arrival -> transferMinutes(link.baseMinutes, arrival, settings) }
+            val stoppedThen = repo.routes().filter { Regras.current.stopped(f.date, it.name) }.map { it.id }.toSet()
+            val plans = router.plan(start, target, from ?: 0, 4, stoppedThen)
+            val last = if (plans.isNotEmpty()) null else router.lastDeparture(start, target, stoppedThen)
+            val message = when {
+                plans.isNotEmpty() -> null
+                f.ahead == 1 -> last?.let { context.getString(R.string.journey_none_tomorrow_after, name, formatTime(it)) }
+                    ?: context.getString(R.string.journey_none_tomorrow, name)
+                else -> last?.let { context.getString(R.string.journey_none_later_after, name, formatTime(it), dayName(f.date)) }
+                    ?: context.getString(R.string.journey_none_later, name, dayName(f.date).replaceFirstChar { it.uppercase() })
+            }
             // Calendar.DAY_OF_WEEK vai de 1 (domingo) a 7 (sábado).
-            val day = nowDayOfWeek() % 7 + 1
-            return JourneyResult(plans.map { routeView(it, dayOfWeek = day, tomorrow = true) }, monday = false, message, forecast = true)
+            val dayOfWeek = (nowDayOfWeek() - 1 + f.ahead) % 7 + 1
+            return JourneyResult(plans.map { routeView(it, dayOfWeek = dayOfWeek, tomorrow = f.ahead == 1, dayDb = f.db) },
+                monday = false, message, forecast = true)
         }
         if (sundayOff) {
             return JourneyResult(emptyList(), monday = true, sundayOffText(context, repo.mondayReturn(origin.stopId, origin.routeId)))
+        }
+        // Uma das linhas sem metrô hoje (aviso do Metrofor, ou sem viagem na grade do dia):
+        // só quando ela volta; o botão do outro dia já planeja para lá.
+        listOf(origin.routeId to origin.stopId, target.routeId to target.stopId).firstOrNull { (route, _) ->
+            route in stoppedRoutes || repo.offToday(route)
+        }?.let { (route, stop) ->
+            return JourneyResult(emptyList(), monday = true,
+                stopReturnText(context, repo.stopReturn(stop, route), announced = route in stoppedRoutes))
         }
         val walk = if (from == null) walkTo(origin) else 0
         val leave = from ?: leaveNow(origin)
@@ -1506,6 +1514,7 @@ fun AppRoot() {
                     },
                     mondayReturn = { repo.mondayReturn(it.stopId, it.routeId) },
                     stopReturn = { repo.stopReturn(it.stopId, it.routeId) },
+                    offToday = { repo.offToday(it.routeId) },
                     hereMeters = settings.tripMaxMeters,
                 )
                 // Como os cartões da viagem: uma estação aberta (no começo, a mais perto)
@@ -1900,11 +1909,21 @@ fun AppRoot() {
                 key(journeyFrom, journeyDest, journeyLandmark) {
                     JourneyScreen(
                         initialOrigin = journeyFrom,
-                        stations = remember(repo) { repo.stations() },
+                        stations = remember(repo) { repo.stationsAnyDay() },
                         linesFor = ::journeyLines,
                         arrivalsFor = ::journeyArrivals,
                         plan = { o, t, f, tm -> planJourney(o, t, f, tm, withDelayed = true) },
-                        tomorrowBlocked = { tomorrowStatusNow() != TomorrowStatus.FORECAST },
+                        nextDay = { o, t ->
+                            val day = repo.nextServiceDay(setOf(o.routeId, t.routeId))
+                            val ahead = when (day) {
+                                is ServiceDay.Forecast -> day.ahead
+                                is ServiceDay.Special -> day.ahead
+                                is ServiceDay.Unknown -> day.ahead
+                                ServiceDay.None -> 1
+                            }
+                            val todayOff = sundayOff || listOf(o.routeId, t.routeId).any { it in stoppedRoutes || repo.offToday(it) }
+                            NextDay(nextDayLabel(context, ahead), blocked = day !is ServiceDay.Forecast, todayOff = todayOff, ahead = ahead)
+                        },
                         // Modo viagem só com metrô hoje e perto o bastante da estação.
                         canStartTrip = { !sundayOff && tripAllowedFrom(it.stopName, it.lat, it.lon) },
                         onStartTrip = ::startJourney,
@@ -1993,6 +2012,7 @@ fun AppRoot() {
                     dayEndFor = { direction -> repo.dayEnd(stop.id, route.id, direction.id) },
                     mondayReturn = { repo.mondayReturn(stop.id, route.id) },
                     stopReturn = { repo.stopReturn(stop.id, route.id) },
+                    offToday = { repo.offToday(route.id) },
                     viaFor = { direction -> repo.via(stop.id, route.id, direction) },
                     onPlanJourney = {
                         journeyFrom = repo.station(stop.id, route.id)

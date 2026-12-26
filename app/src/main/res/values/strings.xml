@@ -135,6 +135,13 @@
     <string name="line_stopped_back_day_only">O Metrofor avisou que esta linha não circula hoje. Volta %1$s.</string>
     <string name="line_stopped_back_special">O Metrofor avisou que esta linha não circula hoje. Volta %1$s, com horário especial: veja o aviso do Metrofor.</string>
     <string name="line_stopped_back_tomorrow_special">O Metrofor avisou que esta linha não circula hoje. Volta amanhã, com horário especial: veja o aviso do Metrofor.</string>
+    <!-- Linha sem nenhuma viagem na grade de hoje (o VLT Aeroporto, no sábado). -->
+    <string name="line_off_back_tomorrow">Esta linha não opera hoje. Volta amanhã, a partir das %1$s.</string>
+    <string name="line_off_back_day">Esta linha não opera hoje. Volta %1$s, a partir das %2$s.</string>
+    <string name="line_off_back_tomorrow_only">Esta linha não opera hoje. Volta amanhã.</string>
+    <string name="line_off_back_day_only">Esta linha não opera hoje. Volta %1$s.</string>
+    <string name="line_off_back_special">Esta linha não opera hoje. Volta %1$s, com horário especial: veja o aviso do Metrofor.</string>
+    <string name="line_off_back_tomorrow_special">Esta linha não opera hoje. Volta amanhã, com horário especial: veja o aviso do Metrofor.</string>
     <string name="sunday_off_back">Hoje é domingo: metrô e VLT não circulam. Voltam segunda, a partir das %1$s.</string>
 
     <string name="schedule_syncing">Baixando os horários de hoje do Metrofor…</string>
@@ -234,6 +241,15 @@
     <string name="journey_tomorrow_unknown_text">Eles saem depois da meia-noite.</string>
     <string name="journey_none_tomorrow">Amanhã não há como chegar a %1$s saindo daqui.</string>
     <string name="journey_none_tomorrow_after">Sem metrô ou VLT para %1$s amanhã depois das %2$s.</string>
+    <!-- O outro dia do planejamento, além de amanhã (no Natal, o sábado): "Sáb 26/12". -->
+    <string name="journey_day_chip">%1$s %2$s</string>
+    <string name="journey_later_special_title">%1$s, o horário é especial</string>
+    <string name="journey_later_unknown_title">Ainda não temos os horários de %1$s</string>
+    <string name="journey_later_unknown_text">Eles saem quando o Metrofor publica a grade desse dia.</string>
+    <string name="journey_none_week_title">Sem metrô nem VLT nesta viagem nos próximos dias</string>
+    <string name="journey_none_week_text">Veja os avisos do Metrofor no topo da tela inicial.</string>
+    <string name="journey_none_later">%2$s não há como chegar a %1$s saindo daqui.</string>
+    <string name="journey_none_later_after">Sem metrô ou VLT para %1$s %3$s depois das %2$s.</string>
     <string name="journey_pick_time">Escolher horário</string>
     <string name="journey_at">Sair às %1$s</string>
     <!-- Cada horário da viagem como cartão. -->

@@ -65,6 +65,9 @@ internal object MetroforDatabase {
         return openFile(file)
     }
 
+    /** O banco do APK aberto: as estações e integrações de toda linha, mesmo fora da grade do dia. */
+    fun openBundled(context: Context): SQLiteDatabase = openFile(bundledFile(context))
+
     /** O banco do APK já copiado para o disco; serve também de fonte do Bicicletar. */
     fun bundledFile(context: Context): File = synchronized(this) {
         val app = context.applicationContext

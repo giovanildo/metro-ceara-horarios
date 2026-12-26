@@ -86,7 +86,9 @@ class ScheduleRepository(context: Context) {
     }
 
     /** Estações na ordem em que [routeId] as percorre no sentido [directionId]. */
-    fun stops(routeId: String, directionId: Int): List<Stop> = db.rawQuery(
+    fun stops(routeId: String, directionId: Int): List<Stop> = stopsIn(db, routeId, directionId)
+
+    private fun stopsIn(db: android.database.sqlite.SQLiteDatabase, routeId: String, directionId: Int): List<Stop> = db.rawQuery(
         """
         SELECT s.stop_id, s.name, rs.seq
         FROM route_stop rs
@@ -133,11 +135,13 @@ class ScheduleRepository(context: Context) {
         // Linha parada no próximo dia (Natal, Ano-Novo, sábado sem VLT no interior): não é "horário
         // especial", é "não circula", e diz quando volta (25/12/2026).
         val stoppedNext = routeName?.let { Regras.current.stopped(nextDate, it) } == true
-        val next = if (stoppedNext) null
-            else (if (tomorrowIsSunday) mondayDb else tomorrowDb)?.let { departuresIn(it, stopId, routeId, directionId).firstOrNull() }
+        val nextDb = if (tomorrowIsSunday) mondayDb else tomorrowDb
+        val next = if (stoppedNext) null else nextDb?.let { departuresIn(it, stopId, routeId, directionId).firstOrNull() }
         // Aviso que mantém a grade comum (escala 5x2) não é horário especial para quem roda.
         val special = !stoppedNext && ScheduleStore.isSpecial(nextDate) && !ScheduleStore.commonGrade(nextDate)
-        val nextStopped = if (stoppedNext) stopReturn(stopId, routeId, from = if (tomorrowIsSunday) 3 else 2) else null
+        // A grade do próximo dia não tem a linha (sexta à noite, o VLT Aeroporto): também não circula.
+        val offNext = !stoppedNext && !special && next == null && nextDb != null && !hasTrips(nextDb, routeId)
+        val nextStopped = if (stoppedNext || offNext) stopReturn(stopId, routeId, from = if (tomorrowIsSunday) 3 else 2) else null
         // Domingo com operação anunciada (ENEM, eleição) e esta linha rodando: ele vem antes da segunda.
         val sunday = ScheduleStore.tomorrow()
         val sundaySpecial = tomorrowIsSunday && ScheduleStore.isSpecial(sunday) &&
@@ -179,10 +183,55 @@ class ScheduleRepository(context: Context) {
             // a tela da estação, visto no emulador em 25/12/2026).
             val first = boardingDirections(stopId, routeId)
                 .mapNotNull { departuresIn(forecastDb, stopId, routeId, it.id).firstOrNull() }.minOrNull()
+                // Linha fora da grade de hoje (o VLT Aeroporto, no sábado): os sentidos vêm da do dia.
+                // Sem contar a chegada no fim da viagem (no Aeroporto, o VLT chega 07:10 e sai 07:15).
+                ?: forecastDb.rawQuery(
+                    """
+                    SELECT MIN(a.minutes) FROM departure a
+                    WHERE a.stop_id = ? AND a.route_id = ?
+                      AND a.minutes < (SELECT MAX(b.minutes) FROM departure b WHERE b.trip_id = a.trip_id AND b.route_id = a.route_id)
+                    """.trimIndent(), arrayOf(stopId, routeId))
+                    .use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getInt(0) else null }
+            // A grade desse tipo de dia não tem a linha (o VLT Aeroporto, no sábado): não volta nele.
+            if (first == null && !hasTrips(forecastDb, routeId)) continue
             return first?.let { StopReturn.At(ahead, date, it) } ?: StopReturn.Day(ahead, date)
         }
         return StopReturn.Unknown
     }
+
+    /** O próximo dia com metrô para uma viagem pelas linhas [routeIds] (ver [ServiceDay]). */
+    fun nextServiceDay(routeIds: Collection<String>): ServiceDay {
+        val names = routeIds.mapNotNull { route(it)?.name }
+        for (ahead in 1..7) {
+            val date = ScheduleStore.daysAhead(ahead)
+            val type = ScheduleStore.typeAhead(ahead)
+            val op = Regras.current.operations[date]
+            if (type == DayType.SUNDAY && op == null) continue
+            if (names.any { Regras.current.stopped(date, it) }) continue
+            val common = ScheduleStore.commonGrade(date)
+            if (ScheduleStore.isSpecial(date) && !common) return ServiceDay.Special(ahead, date, op?.link)
+            // Não fechar: o banco aberto é compartilhado com o resto do app.
+            val forecastDb = MetroforDatabase.openForecast(app, date, type, commonGrade = common) ?: return ServiceDay.Unknown(ahead, date)
+            if (routeIds.any { !hasTrips(forecastDb, it) }) continue
+            return ServiceDay.Forecast(ahead, date, forecastDb, timetableOf(forecastDb))
+        }
+        return ServiceDay.None
+    }
+
+    /** Os horários de uma viagem por estação, na grade [db] de outro dia ([nextServiceDay]). */
+    fun tripTimesIn(db: android.database.sqlite.SQLiteDatabase, tripId: String, routeId: String): Map<String, Int> = db.rawQuery(
+        "SELECT stop_id, minutes FROM departure WHERE trip_id = ? AND route_id = ?",
+        arrayOf(tripId, routeId),
+    ).map { it.getString(0) to it.getInt(1) }.toMap()
+
+    /**
+     * A grade de hoje não tem viagem nenhuma da linha (o VLT Aeroporto, no sábado): ela não
+     * opera hoje, mesmo sem aviso. Domingo sem operação já tem o aviso dele.
+     */
+    fun offToday(routeId: String): Boolean = !isSundayWithoutService() && !hasTrips(db, routeId)
+
+    private fun hasTrips(db: android.database.sqlite.SQLiteDatabase, routeId: String): Boolean =
+        db.rawQuery("SELECT 1 FROM departure WHERE route_id = ? LIMIT 1", arrayOf(routeId)).use { it.moveToFirst() }
 
     private fun departuresIn(
         db: android.database.sqlite.SQLiteDatabase,
@@ -274,7 +323,42 @@ class ScheduleRepository(context: Context) {
      * transfer) e a estação que serve duas linhas (Campo dos Velhos, em Sobral),
      * onde a troca é na mesma plataforma.
      */
-    fun transferLinks(): List<TransferLink> {
+    /**
+     * As integrações entre linhas. Somadas às do banco do APK: uma linha fora da grade de hoje
+     * (o VLT Aeroporto, no sábado) continua ligada às outras, para planejar a segunda.
+     */
+    fun transferLinks(): List<TransferLink> = (transferLinksIn(db) + transferLinksIn(bundledDb)).distinct()
+
+    /** O banco do APK: estações e integrações das linhas que a grade de hoje não traz. */
+    private val bundledDb by lazy { MetroforDatabase.openBundled(app) }
+
+    /**
+     * As estações para planejar, de todas as linhas: as da grade de hoje e, das linhas que
+     * ela não traz (o VLT Aeroporto, no sábado), as do banco do APK.
+     */
+    fun stationsAnyDay(): List<Station> {
+        val today = stations()
+        val routes = today.map { it.routeId }.toSet()
+        return today + stationsIn(bundledDb).filter { it.routeId !in routes }
+    }
+
+    /** As estações da linha no sentido mais longo, para a lista de destinos; fora da grade de hoje, as do APK. */
+    fun lineStopsAnyDay(routeId: String): List<Stop> {
+        fun longest(d: android.database.sqlite.SQLiteDatabase) = d.rawQuery(
+            "SELECT direction_id FROM direction WHERE route_id = ?", arrayOf(routeId),
+        ).map { it.getInt(0) }.map { stopsIn(d, routeId, it) }.maxByOrNull { it.size }.orEmpty()
+        return longest(db).ifEmpty { longest(bundledDb) }
+    }
+
+    /** O destino de um sentido; da linha fora da grade de hoje, pelo banco do APK. */
+    fun headsignAnyDay(routeId: String, directionId: Int): String {
+        fun inDb(d: android.database.sqlite.SQLiteDatabase) = d.rawQuery(
+            "SELECT headsign FROM direction WHERE route_id = ? AND direction_id = ?", arrayOf(routeId, directionId.toString()),
+        ).map { it.getString(0) }.firstOrNull()
+        return inDb(db) ?: inDb(bundledDb).orEmpty()
+    }
+
+    private fun transferLinksIn(db: android.database.sqlite.SQLiteDatabase): List<TransferLink> {
         val routesOf = db.rawQuery("SELECT DISTINCT stop_id, route_id FROM route_stop", null)
             .map { it.getString(0) to it.getString(1) }
             .groupBy({ it.first }, { it.second })
@@ -342,7 +426,9 @@ class ScheduleRepository(context: Context) {
      * Todas as combinações estação/linha, para a busca da mais próxima. A posição
      * vem do GTFS, a não ser que regras.json a corrija (Sobral e a Escola do Cariri).
      */
-    fun stations(): List<Station> = db.rawQuery(
+    fun stations(): List<Station> = stationsIn(db)
+
+    private fun stationsIn(db: android.database.sqlite.SQLiteDatabase): List<Station> = db.rawQuery(
         """
         SELECT s.stop_id, s.name, s.lat, s.lon, r.route_id, r.name, r.color
         FROM route_stop rs

@@ -114,6 +114,14 @@ data class JourneyResult(
     val forecast: Boolean = false,
 )
 
+/**
+ * O outro dia que dá para planejar, além de hoje: amanhã ou, com a linha parada, o próximo
+ * dia com metrô (no Natal, o sábado). [label]: o texto do botão; [blocked]: só um aviso,
+ * sem horários (especial, sem grade); [todayOff]: hoje esta viagem não tem metrô, então o
+ * resultado já abre nesse dia; [ahead]: quantos dias depois de hoje.
+ */
+data class NextDay(val label: String, val blocked: Boolean, val todayOff: Boolean, val ahead: Int)
+
 /** Por que amanhã não há horários; [link], a notícia do Metrofor, se houver. */
 data class TomorrowNotice(val title: String, val text: String, val link: String? = null)
 
@@ -132,8 +140,8 @@ fun JourneyScreen(
     linesFor: (Station?) -> List<JourneyLine>,
     arrivalsFor: (Station) -> Map<String, Int>,
     plan: (Station, RoutePoint, Int?, Boolean) -> JourneyResult,
-    /** Amanhã não tem o que prever (especial, domingo, sem grade): só o aviso. */
-    tomorrowBlocked: () -> Boolean,
+    /** O outro dia que dá para planejar esta viagem ([NextDay]). */
+    nextDay: (Station, RoutePoint) -> NextDay,
     canStartTrip: (Station) -> Boolean,
     onStartTrip: (Station, RouteView, String?) -> Unit,
     onRepeat: (Station, JourneyLine, Stop, RouteView?) -> Unit,
@@ -195,11 +203,12 @@ fun JourneyScreen(
         landmarks.search(query).map { l ->
             val served = stations.filter { l.servedBy(it.stopName, it.lat, it.lon) }
             val here = origin?.let { o -> served.any { plainName(it.stopName) == plainName(o.stopName) } } == true
-            val target = lines.filterNot { it.stopped }.flatMap { line ->
+            // Linha parada hoje só se não houver outra: a viagem fica para o próximo dia com metrô.
+            val target = lines.flatMap { line ->
                 line.stops.filter { s -> served.any { it.routeId == line.routeId && it.stopId == s.id } }.map { line to it }
-            }.minByOrNull { (line, stop) ->
+            }.minWithOrNull(compareBy({ it.first.stopped }, { (line, stop) ->
                 if (line.routeId == origin?.routeId) -1 else arrivals["${line.routeId}:${stop.id}"] ?: Int.MAX_VALUE
-            }
+            }))
             LandmarkHit(l, if (here) null else target, here,
                 target?.let { (line, stop) -> arrivals["${line.routeId}:${stop.id}"] }?.let { it + walkMinutes(l) })
         }.sortedBy { it.target == null && !it.here } // os de outra cidade no fim
@@ -339,7 +348,7 @@ fun JourneyScreen(
                     destinationName = landmark?.name ?: plainName(stop.name),
                     finalWalk = landmark?.let { FinalWalk(it.name, it.walkMeters, walkMinutes(it), it.beside) },
                     plan = { time, tomorrow -> plan(from, RoutePoint(line.routeId, stop.id), time, tomorrow) },
-                    tomorrowBlocked = tomorrowBlocked,
+                    nextDay = remember { nextDay(from, RoutePoint(line.routeId, stop.id)) },
                     canStartTrip = canStartTrip(from),
                     onStartTrip = { onStartTrip(from, it, landmark?.name) },
                     alarm = alarm,
@@ -461,7 +470,7 @@ private fun StationList(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(enabled = pick != null && !pick.first.stopped) { pick?.let { onPick(it.first, it.second) } }
+                        .clickable(enabled = pick != null) { pick?.let { onPick(it.first, it.second) } }
                         .padding(vertical = 12.dp),
                 ) {
                     Text(
@@ -490,7 +499,7 @@ private fun StationList(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(enabled = !row.line.stopped) { onPickRecent(row) }
+                        .clickable { onPickRecent(row) }
                         .padding(vertical = 10.dp),
                 ) {
                     Icon(Icons.Filled.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -538,7 +547,8 @@ private fun StationList(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(enabled = !line.stopped) { onPick(line, stop) }
+                        // Linha parada hoje também se escolhe: o roteiro abre no próximo dia com metrô.
+                        .clickable { onPick(line, stop) }
                         .padding(vertical = 12.dp),
                 ) {
                     Text(
@@ -655,7 +665,7 @@ private fun JourneyResultSheet(
     /** O lugar escolhido: o roteiro termina com a caminhada até ele. */
     finalWalk: FinalWalk?,
     plan: (Int?, Boolean) -> JourneyResult,
-    tomorrowBlocked: () -> Boolean,
+    nextDay: NextDay,
     canStartTrip: Boolean,
     onStartTrip: (RouteView) -> Unit,
     alarm: AlarmOffer?,
@@ -668,11 +678,14 @@ private fun JourneyResultSheet(
     // -1: o padrão, o primeiro que não é o "pode estar atrasado".
     var selected by remember { mutableStateOf(-1) }
     var pickingTime by remember { mutableStateOf(false) }
-    // Hoje ou amanhã. O relógio aberto vale para [pickForTomorrow] até a pessoa confirmar.
-    var tomorrow by remember { mutableStateOf(false) }
+    // Hoje ou o outro dia ([nextDay]). O relógio aberto vale para [pickForTomorrow] até a pessoa
+    // confirmar. Hoje sem metrô nesta viagem (Natal): já abre no próximo dia com metrô.
+    var tomorrow by remember { mutableStateOf(nextDay.todayOff) }
     var pickForTomorrow by remember { mutableStateOf(false) }
-    // Amanhã sem horários (especial, domingo): só o aviso, sem perguntar a hora.
-    val noTomorrowPlan = remember { tomorrowBlocked() }
+    // O outro dia sem horários (especial, sem grade): só o aviso, sem perguntar a hora.
+    val noTomorrowPlan = nextDay.blocked
+    // Lembrete e "Avisar alguém" sabem de hoje e amanhã; para depois, só o roteiro.
+    val laterDay = tomorrow && nextDay.ahead > 1
     // O aviso da hora de sair: um toque marca, outro tira (confirmação em Toast, por cima da folha).
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -717,7 +730,7 @@ private fun JourneyResultSheet(
                         pickForTomorrow = true; pickingTime = true
                     }
                 },
-                label = { Text(tomorrowChipLabel()) },
+                label = { Text(nextDay.label) },
             )
         }
         result.notice?.let {
@@ -765,7 +778,7 @@ private fun JourneyResultSheet(
                     number = i + 1,
                     view = option,
                     finalWalk = finalWalk,
-                    next = i == firstRegular && time == null && !option.maybeDelayed,
+                    next = i == firstRegular && time == null && !tomorrow && !option.maybeDelayed,
                     expanded = option === view,
                     onClick = { selected = i },
                 ) {
@@ -773,7 +786,8 @@ private fun JourneyResultSheet(
                     SourceLine("tempo_a_pe")
                     val first = option.legs.first()
                     // Saindo agora, o roteiro vira viagem; no horário escolhido, lembrete.
-                    if (time == null && canStartTrip) {
+                    // Só hoje: o outro dia abre sem hora escolhida (no Natal, já no sábado).
+                    if (time == null && !tomorrow && canStartTrip) {
                         Button(onClick = { onStartTrip(option) }, modifier = Modifier.fillMaxWidth()) {
                             Icon(Icons.Filled.Navigation, contentDescription = null)
                             Text(stringResource(R.string.journey_start), modifier = Modifier.padding(start = 8.dp))
@@ -781,7 +795,7 @@ private fun JourneyResultSheet(
                         Text(stringResource(R.string.journey_trip_hint), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         alarm?.let { AlarmButton(it, option) { onAlarm(option) } }
-                    } else if (tomorrow || first.departure >= nowMinutes()) {
+                    } else if (!laterDay && (tomorrow || first.departure >= nowMinutes())) {
                         val leg = option.itinerary.legs.first()
                         val leave = LeaveReminder(
                             Departure(first.departure, tomorrow = tomorrow), first.fromName,
@@ -804,7 +818,7 @@ private fun JourneyResultSheet(
                                 modifier = Modifier.padding(start = 8.dp),
                             )
                         }
-                        if (time == null) {
+                        if (time == null && !tomorrow) {
                             Text(
                                 stringResource(R.string.journey_trip_when_near, first.fromName),
                                 style = MaterialTheme.typography.bodySmall,
@@ -813,7 +827,7 @@ private fun JourneyResultSheet(
                         }
                     }
                     // Avisar alguém: a previsão de chegada pronta para mandar.
-                    ShareArrivalButton(text = {
+                    if (!laterDay) ShareArrivalButton(text = {
                         ShareArrival.text(
                             legs = option.legs.map { leg ->
                                 ShareArrival.Leg(leg.routeName, leg.headsign, leg.fromName, leg.toName, leg.departure, leg.arrival,
@@ -859,13 +873,13 @@ private fun JourneyResultSheet(
 /** Onde o relógio abre para amanhã: de noite, a hora atual não ajudaria. */
 private const val TOMORROW_PICKER_START = 7 * 60
 
-/** "Amanhã, ter 10/11". */
-@Composable
-private fun tomorrowChipLabel(): String {
-    val date = Calendar.getInstance(TimeZone.getTimeZone("America/Fortaleza")).apply { add(Calendar.DAY_OF_MONTH, 1) }
-    val weekDay = stringArrayResource(R.array.week_days_short)[date.get(Calendar.DAY_OF_WEEK) - 1]
-    return stringResource(R.string.journey_tomorrow_chip, weekDay,
-        "%02d/%02d".format(date.get(Calendar.DAY_OF_MONTH), date.get(Calendar.MONTH) + 1))
+/** "Amanhã, ter 10/11" ou, mais adiante, "Sáb 26/12": o botão do outro dia ([NextDay]). */
+fun nextDayLabel(context: android.content.Context, ahead: Int): String {
+    val date = Calendar.getInstance(TimeZone.getTimeZone("America/Fortaleza")).apply { add(Calendar.DAY_OF_MONTH, ahead) }
+    val weekDay = context.resources.getStringArray(R.array.week_days_short)[date.get(Calendar.DAY_OF_WEEK) - 1]
+    val dayMonth = "%02d/%02d".format(date.get(Calendar.DAY_OF_MONTH), date.get(Calendar.MONTH) + 1)
+    return if (ahead == 1) context.getString(R.string.journey_tomorrow_chip, weekDay, dayMonth)
+        else context.getString(R.string.journey_day_chip, weekDay.replaceFirstChar { it.uppercase() }, dayMonth)
 }
 
 /** No lugar dos horários, quando amanhã não há o que prever. */

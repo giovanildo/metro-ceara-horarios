@@ -101,6 +101,8 @@ fun DeparturesScreen(
     mondayReturn: () -> MondayReturn,
     /** Linha parada hoje: quando ela volta (25/12/2026). */
     stopReturn: () -> StopReturn = { StopReturn.Unknown },
+    /** A grade de hoje não tem viagem nenhuma da linha (o VLT Aeroporto, no sábado). */
+    offToday: () -> Boolean = { false },
     /** Por onde o sentido passa a partir desta estação. */
     viaFor: (Direction) -> DirectionVia?,
     onPlanJourney: () -> Unit,
@@ -149,8 +151,12 @@ fun DeparturesScreen(
     val monday = remember(stop.id, route.id, sundayOff, schedule) { if (sundayOff) mondayReturn() else MondayReturn.Unknown }
     // Linha parada hoje pelo aviso do Metrofor: como no domingo, nenhum horário de hoje, só a volta.
     val stoppedToday = remember(now) { Regras.current.stopped(ScheduleStore.today(), route.name) }
-    val back = remember(stop.id, route.id, stoppedToday, schedule) { if (stoppedToday) stopReturn() else StopReturn.Unknown }
-    val noService = sundayOff || stoppedToday
+    // Sem aviso, mas sem nenhuma viagem da linha na grade de hoje: também só a volta.
+    val lineOff = remember(route.id, now, schedule) { !sundayOff && !stoppedToday && offToday() }
+    val back = remember(stop.id, route.id, stoppedToday, lineOff, schedule) {
+        if (stoppedToday || lineOff) stopReturn() else StopReturn.Unknown
+    }
+    val noService = sundayOff || stoppedToday || lineOff
     // Tocar num horário: o aviso do app, num toque só depois da primeira vez.
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -345,8 +351,8 @@ fun DeparturesScreen(
                         item { MetroforNotices(listOf(ScheduleStore.Notice(next.title, next.link, listOf(ScheduleStore.tomorrow())))) }
                     }
                 }
-                if (stoppedToday) {
-                    item { SundayNotice(text = stopReturnText(context, back)) }
+                if (stoppedToday || lineOff) {
+                    item { SundayNotice(text = stopReturnText(context, back, announced = stoppedToday)) }
                 }
 
                 if (noService) {
