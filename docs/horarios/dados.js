@@ -333,6 +333,75 @@ export function avisoCurto(regras, dias, minhas) {
   return { [`vlt cariri|${sobral}`]: "sem VLT em Sobral e no Cariri", [sobral]: "sem VLT em Sobral", "vlt cariri": "sem VLT no Cariri" }[paradas[0]] ?? null;
 }
 
+/**
+ * "Feriados e dias especiais": os dias que o Metrofor anunciou, de [hoje] em diante, um item por
+ * dia. Dias seguidos na lista com o mesmo funcionamento viram um item só ("Sábados 2, 9 e 16/1");
+ * hoje fica sempre separado. [linhas]: os nomes das linhas. Igual ao app (SpecialDays.kt).
+ */
+export function diasEspeciais(regras, hoje, linhas) {
+  const nome = (l) => l.trim().toLowerCase();
+  const semana = (d) => new Date(d + "T12:00:00Z").getUTCDay();
+  const curto = (d) => `${Number(d.slice(8))}/${Number(d.slice(5, 7))}`;
+  const paradasDe = (o) => new Set((o.paradas || []).map(nome));
+  const horariosDe = (o) => Object.fromEntries(Object.entries(o.horarios || {}).filter(([k, v]) => !k.startsWith("_") && v?.length === 2)
+    .map(([k, [a, b]]) => [nome(k), [minDe(a), minDe(b)]]));
+  const marca = (o) => JSON.stringify([o.titulo, o.link, !!o.normal, !!o.grade_comum, [...paradasDe(o)].sort(), Object.entries(horariosDe(o)).sort()]);
+  const INTERIOR = ["vlt sobral - linha norte", "vlt sobral - linha sul", "vlt cariri"];
+  const grupos = [];
+  for (const d of Object.keys(regras?.operacoes || {}).filter((k) => /^\d/.test(k) && k >= hoje).sort()) {
+    const ultimo = grupos.at(-1);
+    if (ultimo && ultimo.at(-1) !== hoje && marca(regras.operacoes[ultimo.at(-1)]) === marca(regras.operacoes[d])) ultimo.push(d);
+    else grupos.push([d]);
+  }
+  const datas = (dias) => {
+    const mesma = dias.every((d) => semana(d) === semana(dias[0]));
+    const inicio = mesma ? ["Domingos", "Segundas", "Terças", "Quartas", "Quintas", "Sextas", "Sábados"][semana(dias[0])] : "Dias";
+    const fim = curto(dias.at(-1));
+    if (dias.length > 5) return mesma ? `${inicio}, de ${curto(dias[0])} a ${fim}` : `De ${curto(dias[0])} a ${fim}`;
+    const mes = dias.every((d) => d.slice(0, 7) === dias[0].slice(0, 7));
+    return `${inicio} ${dias.slice(0, -1).map((d) => (mes ? Number(d.slice(8)) : curto(d))).join(", ")} e ${fim}`;
+  };
+  return grupos.map((dias) => {
+    const op = regras.operacoes[dias[0]];
+    const paradas = paradasDe(op), horas = horariosDe(op), h = Object.values(horas);
+    const faixa = h.length ? `${hora(Math.min(...h.map((x) => x[0])))} às ${hora(Math.max(...h.map((x) => x[1])))}` : null;
+    const todas = linhas.length > 0 && linhas.every((l) => paradas.has(nome(l)));
+    const normal = !todas && !!op.normal && !paradas.size;
+    const soInterior = [...paradas].every((l) => INTERIOR.includes(l));
+    const tituloParadas = () => {
+      const cariri = paradas.has(INTERIOR[2]), sobral = paradas.has(INTERIOR[0]) && paradas.has(INTERIOR[1]);
+      if (soInterior) {
+        if (sobral && cariri) return "Sem VLT em Sobral e no Cariri";
+        if (sobral) return "Sem VLT em Sobral";
+        if (cariri && paradas.size === 1) return "Sem VLT no Cariri";
+      }
+      const n = linhas.filter((l) => paradas.has(nome(l)));
+      return n.length === 0 ? "Operação especial" : n.length === 1 ? `${n[0]} não circula`
+        : n.length === 2 ? `${n[0]} e ${n[1]} não circulam` : `${n.length} linhas não circulam`;
+    };
+    const titulo = todas ? "Sem metrô e VLT" : normal ? "Funcionamento normal" : paradas.size ? tituloParadas()
+      // Domingo comum não tem metrô: o que importa é que neste tem.
+      : faixa ? (semana(dias[0]) === 0 ? "Tem metrô e VLT" : "Horário especial") : "Operação especial";
+    const texto = todas ? "Nenhuma linha circula." : normal ? "O Metrofor avisou que o horário não muda."
+      : paradas.size && faixa ? `As outras, das ${faixa}; varia por linha.`
+      : paradas.size && op.grade_comum ? `${soInterior ? "Em Fortaleza" : "As outras"}, funcionamento normal${dias.every((d) => semana(d) === 6) ? " de sábado" : ""}.`
+      : paradas.size ? "Veja na notícia como ficam as outras linhas."
+      : faixa ? `Das ${faixa}; varia por linha.` : op.titulo;
+    const link = /^https:\/\//.test(op.link || "") ? op.link : null;
+    const lugar = !link ? null : link.includes("instagram.com/") ? "Instagram do Metrofor" : link.includes("ce.gov.br/") ? "Site do Metrofor" : "Notícia";
+    return {
+      dias, titulo, link, parado: todas, hoje: dias[0] === hoje,
+      semana: dias[0] === hoje ? "hoje" : dias[0] === somarDias(hoje, 1) ? "amanhã" : ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][semana(dias[0])],
+      data: curto(dias[0]), ate: dias.length > 1 ? `até ${curto(dias.at(-1))}` : null,
+      texto: dias.length > 1 ? `${datas(dias)}. ${texto}` : texto,
+      linhas: todas || normal || (!paradas.size && !h.length) ? [] : linhas.map((l) => ({
+        nome: l, texto: paradas.has(nome(l)) ? "não circula" : horas[nome(l)] ? horas[nome(l)].map(hora).join(" às ") : op.grade_comum ? "normal" : "veja a notícia",
+      })),
+      fonte: lugar && [lugar, op.publicada?.split("-").reverse().join("/")].filter(Boolean).join(", "),
+    };
+  });
+}
+
 /** "R$ 3,60 (meia R$ 1,80) · dinheiro ou Pix", ou null. */
 export function passagemDaLinha(regras, nomeLinha) {
   const [, texto] = Object.entries(regras?.passagem || {})

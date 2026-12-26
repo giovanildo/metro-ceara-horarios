@@ -483,4 +483,23 @@ dialog.folha[open] { animation: sobe .25s ease-out; }
 #desfazer span { flex: 1; }
 #desfazer button { font: inherit; font-weight: 600; color: #b0c6ff; background: none; border: 0; padding: 6px; cursor: pointer; }
 /* O aviso do Metrofor em uma linha, para quem ele não afeta; tocar abre ele inteiro. */
-.aviso-curto { font: inherit; color: inherit; background: none; border: 0; padding: 4px 0; width: 100%; text-align: left; cursor: pointer; }
+.aviso-curto { display: block; padding: 4px 0; }
+
+/* Feriados e dias especiais */
+.dia-especial { background: var(--neutro); border-radius: 14px; margin: 10px 0; }
+.dia-especial.hoje { outline: 2px solid #43568f; }
+.dia-especial.parado { background: var(--rosa); }
+.dia-especial summary, .dia-especial > .dia-linha { display: flex; align-items: center; gap: 14px; padding: 14px; list-style: none; }
+.dia-especial summary { cursor: pointer; }
+.dia-especial summary::-webkit-details-marker { display: none; }
+.dia-especial summary::after { content: "›"; font-size: 1.4rem; margin-left: auto; transform: rotate(90deg); }
+.dia-especial[open] summary::after { transform: rotate(-90deg); }
+.dia-especial .data { flex: none; min-width: 56px; text-align: center; font-size: .8rem; line-height: 1.2; }
+.dia-especial .data b { display: block; font-size: 1.15rem; }
+.dia-especial .oque strong { display: block; }
+.dia-especial .oque { font-size: .92rem; }
+.dia-especial .oque strong { font-size: 1.05rem; }
+.dia-especial .aberto { padding: 0 14px 12px; font-size: .95rem; }
+.dia-especial .por-linha { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--borda); }
+.dia-especial .por-linha b { margin-left: auto; white-space: nowrap; }
+.dia-especial .palavras { margin: 0; padding-top: 8px; border-top: 1px solid var(--borda); }

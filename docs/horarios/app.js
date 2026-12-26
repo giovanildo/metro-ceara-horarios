@@ -1,7 +1,7 @@
 import {
   agora, bikeAgora, carregar, dataCurta, distancia, falta, hora, infoEstacao, janelasBike, janelasVolumes, noticiasRecentes, metros, minutosAte, passagem,
   diaEspecial, linhaParada, voltaDaSegunda, passagemDaLinha, fonteLinha, proximas, somarDias, veiculo, avisosDaLinha,
-  esperasLongas, duracaoCurta, regraBike, nomeOficial, diasDoAviso, avisoCurto, situacaoVisivel, tipoDoDia,
+  esperasLongas, duracaoCurta, regraBike, nomeOficial, diasDoAviso, avisoCurto, situacaoVisivel, tipoDoDia, diasEspeciais,
 } from "./dados.js";
 import { PERFIS, Roteador } from "./roteiro.js";
 import { destinoIdaVolta, escolherMetro, escolherVia, mesmaEstacao, viagensSugeridas } from "./idavolta.js";
@@ -237,36 +237,22 @@ function partidasComAmanha(linha, sentido, stopId) {
 
 /**
  * A notícia do Metrofor que explica a operação especial de hoje (e a de amanhã):
- * a manchete; tocar abre a notícia no site deles. Com [minhas] (as linhas da pessoa, na
- * tela inicial), o aviso que não a afeta fica em uma linha, e tocar abre ele inteiro.
+ * a manchete; tocar abre o dia em Feriados e dias especiais, onde estão cada linha e o link
+ * da notícia. Com [minhas] (as linhas da pessoa, na tela inicial), o aviso que não a afeta
+ * fica em uma linha.
  */
 function avisosMetrofor(soHoje = false, soProximos = false, minhas = null) {
   return estado.dados.avisos.filter((n) => (!soHoje || n.hoje) && (!soProximos || !n.hoje)).map((n) => {
     const curto = avisoCurto(estado.dados.regras, n.dias, minhas);
     if (curto) {
       const dias = n.hoje ? "Hoje" : diasDoAviso(n.dias, agora().data).replace(/^./, (c) => c.toUpperCase());
-      return `<p class="aviso-metrofor"><button type="button" class="aviso-curto" aria-haspopup="dialog" data-dia="${esc(n.dias[0])}"><strong>${dias}:</strong> ${curto} ›</button></p>`;
+      return `<p class="aviso-metrofor"><a class="aviso-curto" href="#/dias-especiais/${esc(n.dias[0])}"><strong>${dias}:</strong> ${curto} ›</a></p>`;
     }
     const texto = `<strong>Metrofor, ${diasDoAviso(n.dias, agora().data)}:</strong> ${esc(n.titulo)}`;
     // O aviso pronto para mandar a um grupo (só o que muda o horário).
     const mandar = n.normal ? "" : BOTAO_COMPARTILHAR(textoOperacao(n));
-    return (/^https:\/\//.test(n.link || "")
-      ? `<p class="aviso-metrofor"><a href="${esc(n.link)}" target="_blank" rel="noopener">${texto} ›</a></p>`
-      : `<p class="aviso-metrofor">${texto}</p>`) + mandar;
+    return `<p class="aviso-metrofor"><a href="#/dias-especiais/${esc(n.dias[0])}">${texto} ›</a></p>${mandar}`;
   }).join("");
-}
-
-/** O aviso inteiro, aberto pela linha curta da tela inicial. */
-function abrirAviso(dia) {
-  const n = estado.dados.avisos.find((x) => x.dias[0] === dia);
-  if (!n) return;
-  janela.innerHTML = `<h3>Aviso do Metrofor</h3>
-    <p><strong>${esc(diasDoAviso(n.dias, agora().data).replace(/^./, (c) => c.toUpperCase()))}:</strong> ${esc(n.titulo)}</p>
-    ${n.normal ? "" : BOTAO_COMPARTILHAR(textoOperacao(n))}
-    <div class="acoes"><button class="botao secundario" id="fechar-aviso">Fechar</button>
-      ${/^https:\/\//.test(n.link || "") ? `<a class="botao" href="${esc(n.link)}" target="_blank" rel="noopener">Ver a notícia ↗</a>` : ""}</div>`;
-  janela.showModal();
-  janela.querySelector("#fechar-aviso").onclick = () => janela.close();
 }
 
 /** As outras notícias do Metrofor, só para quem escolheu "Todas as notícias" (Mais → Notícias do Metrofor). */
@@ -526,7 +512,6 @@ function telaInicio() {
   tela.innerHTML = html;
   document.getElementById("domingo-passar")?.addEventListener("click", passarApp);
   document.getElementById("bicicletar")?.addEventListener("click", explicarBicicletar);
-  tela.querySelectorAll(".aviso-curto").forEach((b) => b.addEventListener("click", () => abrirAviso(b.dataset.dia)));
   tela.querySelectorAll(".linha-bike").forEach((b) => b.addEventListener("click", () => explicarBike(b.dataset)));
   tela.querySelectorAll("[data-recolher]").forEach((b) => b.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -1185,14 +1170,16 @@ function abrirMais() {
     <h4>Para a viagem</h4>
     ${passagem ? `<a href="#/passagem"><span class="ic">🎫</span><span>Passagem<small>valores, meia, o que pode levar, ouvidoria</small></span></a>` : ""}
     <a href="../passatempos/"><span class="ic">🧩</span><span>Passatempos<small>caça-palavras e cruzadinha, um novo por dia</small></span></a>
-    <h4>Do seu jeito</h4>
+    <h4>Seu dia a dia</h4>
+    <a href="#/dias-especiais"><span class="ic">🗓️</span><span>Feriados e dias especiais<small>quando o metrô e o VLT mudam de horário ou param</small></span></a>
     <a href="#/ida-volta"><span class="ic">⇄</span><span>Sua ida e volta<small>casa, trabalho ou faculdade e seus horários</small></span></a>
+    <h4>Do seu jeito</h4>
     <a href="#/sobre-voce"><span class="ic">🙋</span><span>Conte sobre você<small>o visual e o que você usa</small></span></a>
     <a href="#/noticias"><span class="ic">📰</span><span>Notícias do Metrofor<small>só as que mudam o horário ou todas</small></span></a>
     <h4>O app</h4>
     <a href="#/conheca"><span class="ic">🧭</span><span>Conheça o app<small>o que ele faz além do horário, com exemplos</small></span></a>
     <a href="#/fontes"><span class="ic">🔎</span>De onde vem cada informação</a>
-    <a href="#/sobre"><span class="ic">ⓘ</span><span>Sobre o app<small>o app completo, privacidade e o site</small></span></a>
+    <a href="#/sobre"><span class="ic">ⓘ</span><span>Sobre o app<small>fale com quem faz o app, privacidade e o site</small></span></a>
     <div class="folha-rodape"><button type="button" class="botao secundario" id="mais-divulgar">▦ Passar o app para alguém</button>
       <p>Versão lite · app não oficial</p></div>`;
   folha.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => folha.close()));
@@ -2402,6 +2389,12 @@ function telaSobre() {
     <div class="aviso"><strong>App não oficial.</strong> Sem ligação com o Metrofor nem com o
       Governo do Ceará. Os horários são os que o próprio Metrofor publica.</div>
 
+    <h2>Fale com quem faz o app</h2>
+    <p>Sugestão, elogio ou algo errado no app? Mande uma mensagem. Quem responde é o passageiro que fez o app, não o
+      Metrofor. Para reclamar do serviço, a ouvidoria do Metrofor está em <a href="#/passagem">Passagem</a>.</p>
+    <a class="botao" href="https://wa.me/5585997619295?text=${encodeURIComponent("Olá! Uso o Metrô Ceará (versão lite) e quero falar sobre: ")}"
+      target="_blank" rel="noopener">Falar pelo WhatsApp ↗</a>
+
     <h2>Versão lite e app completo</h2>
     <p>Esta é a versão lite: abre na hora, no navegador, em qualquer celular. Mostra a estação mais perto, os horários,
       a integração entre linhas, a regra de bike e o lembrete da hora de sair, e abre até sem internet.</p>
@@ -2530,6 +2523,44 @@ function telaPassagem(indice) {
     html += `<p><a href="#/passagem">‹ Passagem</a></p>`;
   }
   tela.innerHTML = `<div class="guia">${html}</div>`;
+}
+
+// ---------- feriados e dias especiais
+
+/**
+ * Os dias que o Metrofor anunciou, um embaixo do outro; tocar abre cada linha e a notícia (como
+ * no app). [dia]: o que já vem aberto, do toque num aviso. A tela é refeita a cada 15 s, então
+ * o dia aberto fica no estado (senão fecharia sozinho no meio da leitura).
+ */
+function telaDiasEspeciais(dia) {
+  const { regras, grade } = estado.dados;
+  const itens = diasEspeciais(regras, agora().data, grade.linhas.map((l) => l.nome));
+  if (estado.diasEspeciais?.hash !== location.hash) {
+    estado.diasEspeciais = { hash: location.hash, aberto: itens.find((i) => i.dias.includes(dia))?.dias[0] ?? null };
+  }
+  const cabeca = (i) => `<span class="data">${i.semana}<b>${i.data}</b>${i.ate || ""}</span>
+    <span class="oque"><strong>${esc(i.titulo)}</strong>${esc(i.texto)}</span>`;
+  const html = itens.map((i) => {
+    const classe = `dia-especial${i.hoje ? " hoje" : ""}${i.parado ? " parado" : ""}`;
+    if (!i.linhas.length && !i.link) return `<div class="${classe}"><div class="dia-linha">${cabeca(i)}</div></div>`;
+    const op = regras.operacoes[i.dias[0]];
+    return `<details class="${classe}" name="dia" data-dia="${esc(i.dias[0])}" ${estado.diasEspeciais.aberto === i.dias[0] ? "open" : ""}><summary>${cabeca(i)}</summary><div class="aberto">
+      ${i.linhas.some((l) => /^\d/.test(l.texto)) ? `<small>Primeira e última viagem, aproximadas:</small>` : ""}
+      ${i.linhas.map((l) => `<div class="por-linha"><span class="ponto" style="background:${cor(grade.linhas.find((x) => x.nome === l.nome))}"></span>${esc(l.nome)}<b>${esc(l.texto)}</b></div>`).join("")}
+      ${op.titulo !== i.texto ? `<p class="palavras">${esc(op.titulo)}</p>` : ""}
+      ${i.link ? `<p style="margin:10px 0 0"><a href="${esc(i.link)}" target="_blank" rel="noopener"><strong>Ver a notícia ↗</strong></a><br><small>${esc(i.fonte)}</small></p>` : ""}
+      ${op.normal ? "" : BOTAO_COMPARTILHAR(textoOperacao({ ...op, dias: i.dias }))}
+    </div></details>`;
+  }).join("");
+  tela.innerHTML = `<div class="guia"><h2 style="font-size:1.4rem">Feriados e dias especiais</h2>
+    ${html ? `<p>Dias em que o Metrofor anunciou mudança. Toque para ver cada linha.</p>${html}`
+      : `<div class="cartao neutro"><strong>Nenhum dia especial anunciado</strong><br>Quando o Metrofor anunciar mudança por feriado, eleição ou ENEM, ela aparece aqui.</div>`}
+    <p class="dica">Aos domingos, metrô e VLT não circulam, a não ser quando o Metrofor anuncia.</p></div>`;
+  tela.querySelectorAll("details[data-dia]").forEach((d) => d.addEventListener("toggle", () => {
+    if (!d.isConnected) return;
+    if (d.open) estado.diasEspeciais.aberto = d.dataset.dia;
+    else if (estado.diasEspeciais.aberto === d.dataset.dia) estado.diasEspeciais.aberto = null;
+  }));
 }
 
 // ---------- de onde vem cada informação
@@ -2764,6 +2795,7 @@ function render() {
   else if (partes[0] === "ida-volta") telaIdaVolta();
   else if (partes[0] === "personalizar") telaPersonalizar();
   else if (partes[0] === "noticias") telaNoticias();
+  else if (partes[0] === "dias-especiais") telaDiasEspeciais(partes[1]);
   else if (partes[0] === "sobre-voce") telaSobreVoce(partes[1] === "inicio");
   else if (partes[0] === "ir") irParaLugar(partes[1]);
   else if (partes[0] === "rotas") telaRotas();
