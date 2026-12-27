@@ -212,9 +212,16 @@ fun AppRoot() {
         scheduleSyncing = true
         DevLog.log("sync_start")
         // As regras vêm antes: a montagem da grade usa as integrações delas.
+        val operations = Regras.current.operations
         withContext(Dispatchers.IO) {
             runCatching { ScheduleStore.syncRules(context) }
                 .onFailure { DevLog.log("regras_sync_fail", "reason" to (it.message ?: it.javaClass.simpleName)) }
+        }
+        // Aviso novo: as telas refazem as contas já, sem esperar a grade nem a virada do minuto
+        // (Enem de 15/11: "Hoje não tem metrô nem VLT" por até um minuto, num domingo com metrô).
+        if (Regras.current.operations != operations) {
+            scheduleVersion++
+            notices = ScheduleStore.notices()
         }
         // Domingo sem operação anunciada não tem metrô: a grade que o Metrofor serve
         // nesses dias é cópia da de dia útil e não deve ser guardada como "domingo".
@@ -902,7 +909,8 @@ fun AppRoot() {
 
     // Domingo sem operação anunciada: sem modo viagem e sem roteiro (nenhum horário
     // na tela), só o aviso com a hora em que o metrô volta na segunda.
-    val sundayOff = remember(now, today) { isSundayWithoutService() }
+    // [repo] é refeito quando chega um aviso novo, que pode dizer que hoje tem metrô.
+    val sundayOff = remember(now, today, repo) { isSundayWithoutService() }
     val stoppedTomorrow = remember(repo, today) {
         repo.routes().filter { Regras.current.stopped(ScheduleStore.tomorrow(), it.name) }.map { it.id }.toSet()
     }
@@ -1652,10 +1660,8 @@ fun AppRoot() {
     // e, só no domingo, o que muda na semana.
     val allRoutes = remember(repo) { repo.routesAnyDay() }
     val weekLines = remember(allRoutes) { allRoutes.map { WeekPlan.Line(it.id, it.name) } }
-    // [notices] muda quando chegam regras novas.
-    val noService = remember(weekLines, now, today, notices) {
-        sundayOff || weekLines.all { Regras.current.stopped(today, it.name) }
-    }
+    // Sem guardar a conta (é leve): guardada, um aviso que chegava com o app aberto só valia na virada do minuto.
+    val noService = sundayOff || (weekLines.isNotEmpty() && weekLines.all { Regras.current.stopped(today, it.name) })
     // A estação da pessoa; longe de tudo ou sem saber, a de Casa.
     val weekStation = remember(repo, homeState, places) {
         homeState.station?.takeIf { ((homeState as? HomeStation.Nearby)?.distanceMeters ?: 0.0) <= FAR_FROM_RAILS_METERS }
@@ -1671,14 +1677,15 @@ fun AppRoot() {
             // Casa e Trabalho guardados: a ida já vem pronta, se for dia de ir e as duas linhas voltarem nele.
             val home = places?.get(Place.HOME)?.let { (stop, route) -> repo.station(stop, route) }
             val work = places?.get(Place.WORK)?.let { (stop, route) -> repo.station(stop, route) }
-            val goes = back != null && home != null && work != null && home != work &&
+            val goes = back != null && !back.awaiting && home != null && work != null && home != work &&
                 (WeekPlan.dayOfWeek(back.date) + 1) in (commute?.days ?: Routine.WEEKDAYS) &&
                 listOf(home, work).all { plan.nextRun(WeekPlan.Line(it.routeId, it.routeName), it.stopId, today)?.date == back.date }
             val holiday = WeekPlan.holiday(today).takeUnless { sundayOff }
             NoServiceView(
                 today = today,
                 back = backText,
-                backDate = back?.date,
+                // Feriado sem aviso: não há horário para planejar ainda.
+                backDate = back?.date?.takeUnless { back.awaiting },
                 reason = Regras.current.operations[today]?.title.takeIf { !sundayOff && holiday == null },
                 trip = if (!goes) null else NoServiceTrip(
                     title = if (holiday != null) context.getString(R.string.no_service_trip_next)

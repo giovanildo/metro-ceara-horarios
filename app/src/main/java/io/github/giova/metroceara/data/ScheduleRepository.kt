@@ -207,7 +207,7 @@ class ScheduleRepository(context: Context) {
     /** "A semana" e quando o metrô volta, pelos avisos e pelas grades comuns de dia útil e de sábado. */
     fun weekPlan(): WeekPlan {
         fun common(type: DayType) = MetroforDatabase.openCommon(app, type)?.let(::CommonDb)
-        return WeekPlan(Regras.current.operations, common(DayType.WEEKDAY), common(DayType.SATURDAY))
+        return WeekPlan(Regras.current.operations, common(DayType.WEEKDAY), common(DayType.SATURDAY), Regras.current.calendar)
     }
 
     /** As partidas de um dia comum; guardadas, porque a semana as pede várias vezes. */

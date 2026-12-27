@@ -173,4 +173,75 @@ class WeekPlanTest {
         assertEquals("minha segunda", WeekPlan.myDay("2026-12-28"))
         assertEquals("meu sábado", WeekPlan.myDay("2027-01-02"))
     }
+
+    // ---------- feriado que o Metrofor ainda não avisou (27/12/2026)
+
+    /** O mesmo calendário do regras.json que vai no APK (sem o leitor de JSON do Android, que não roda aqui). */
+    private val calendar = java.io.File("src/main/assets/regras.json").readText().let { rules ->
+        val block = Regex("\"calendario\": \\{(.*?)\\}", RegexOption.DOT_MATCHES_ALL).find(rules)!!.groupValues[1]
+        Regex("\"([\\d-]+)\": \"(\\w+)\"").findAll(block).associate { it.groupValues[1] to it.groupValues[2] }
+    }
+
+    private fun unannounced(operations: Map<String, SpecialOperation> = emptyMap()) =
+        WeekPlan(operations, grade("util"), grade("sabado"), calendar)
+
+    @Test
+    fun `o Natal sem aviso nunca e um dia normal`() {
+        val week = listOf(
+            "Seg a qua 21 a 23: Normal",
+            "Quinta 24/12: Véspera de Natal (costuma fechar mais cedo, aguarde o aviso do Metrofor)",
+            "Sexta 25/12: Natal (costuma não ter %s, aguarde o aviso do Metrofor)",
+        )
+        assertEquals(week.map { it.format("metrô") }, text(unannounced().week(sul, "13", "2026-12-20")).take(3))
+        assertEquals(week.map { it.format("metrô e VLT") }, text(unannounced().week(lines, "2026-12-20")).take(3))
+        val share = unannounced().shareText(lines, "2026-12-20", sul)
+        assertTrue(share, "Sex 25/12: Natal, costuma não ter metrô e VLT, aguarde o aviso do Metrofor" in share)
+        // Mesmo sem o calendário (regras antigas guardadas no celular).
+        assertEquals(WeekPlan.Kind.HOLIDAY, plan(emptyMap()).lineDay(sul, "2026-12-25").kind)
+        // Saiu o aviso, vale o aviso.
+        assertEquals("Sexta 25/12: Sem metrô (Natal)", text(unannounced(real).week(sul, "13", "2026-12-20"))[2])
+    }
+
+    @Test
+    fun `outros feriados sem aviso`() {
+        // São José (sexta), feriado móvel (Corpus Christi, quinta) e 13/4, só na cidade de Fortaleza.
+        assertEquals("Feriado", unannounced().lineDay(cariri, "2027-03-19").title)
+        assertEquals("aguarde o aviso do Metrofor", unannounced().lineDay(sul, "2027-05-27").detail)
+        assertEquals("Feriado em Fortaleza", unannounced().lineDay(sul, "2027-04-13").title)
+        assertEquals(WeekPlan.Kind.NORMAL, unannounced().lineDay(cariri, "2027-04-13").kind)
+        assertEquals("Feriado em Fortaleza", unannounced().allLinesDay(lines, "2027-04-13").title)
+        // No sábado, a linha que nunca roda continua sem rodar; no domingo, nada muda.
+        assertEquals("não circula aos sábados", unannounced().lineDay(line("VLT Aeroporto"), "2027-05-01").detail)
+        assertEquals("Feriado", unannounced().lineDay(sul, "2027-05-01").title)
+        assertEquals("Sem metrô", unannounced().lineDay(sul, "2027-03-21").title)
+    }
+
+    @Test
+    fun `o Carnaval sem aviso`() {
+        val week = listOf(
+            "Segunda 8/2: Normal", "Terça 9/2: Carnaval (aguarde o aviso do Metrofor)",
+            "Quarta 10/2: Quarta de Cinzas (aguarde o aviso do Metrofor)", "Qui a sex 11 a 12: Normal",
+        )
+        assertEquals(week, text(unannounced().week(sul, "13", "2027-02-07")).take(4))
+        assertEquals(week, text(unannounced().week(lines, "2027-02-07")).take(4))
+    }
+
+    @Test
+    fun `feriado movel vale mais que o feriado do mesmo dia so em Fortaleza`() {
+        // Em 2063 a Sexta-feira Santa cai em 13/4: vale também para o Cariri.
+        val p = WeekPlan(emptyMap(), grade("util"), grade("sabado"), calendar + ("2063-04-13" to "feriado"))
+        assertEquals("Feriado", p.lineDay(cariri, "2063-04-13").title)
+    }
+
+    @Test
+    fun `quando volta, com feriado sem aviso na frente`() {
+        fun back(today: String, stop: String? = "13") = WeekPlan.returnText("Linha Sul", unannounced().nextRun(sul, stop, today))
+        // 7/9/2026 é segunda; 12/10/2026 também.
+        assertEquals("Amanhã, segunda, é feriado: aguarde o aviso do Metrofor para saber os horários.", back("2026-10-11"))
+        assertTrue(unannounced().nextRun(lines, "2026-10-11")!!.awaiting)
+        // 25/12/2028 é segunda: o costume é não circular, volta na terça.
+        assertEquals("A Linha Sul volta na terça (26/12), a partir das 05:44. Até lá, não circula.", back("2028-12-24"))
+        // A véspera começa na hora de sempre: 24/12/2029 é segunda.
+        assertEquals("Voltam amanhã, segunda, a partir das 05:44.", back("2029-12-23"))
+    }
 }

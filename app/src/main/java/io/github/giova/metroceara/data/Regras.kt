@@ -146,6 +146,8 @@ class Regras(
     val fares: Map<String, String> = emptyMap(),
     /** Dias de operação especial ("AAAA-MM-DD"), das notícias do Metrofor. */
     val operations: Map<String, SpecialOperation> = emptyMap(),
+    /** Os feriados ("MM-DD" todo ano, "AAAA-MM-DD" os móveis) e o tipo de cada um; é também o do gerador da grade. */
+    val calendar: Map<String, String> = emptyMap(),
     /** Pico máximo (estação mais cheia), em minutos desde a meia-noite. */
     val peakMax: List<IntRange> = emptyList(),
     /** Minutos a mais numa integração no pico e no pico máximo. */
@@ -436,6 +438,9 @@ class Regras(
             return Regras(
                 byName(bike.getJSONObject("linhas")), byName(bike.getJSONObject("estacoes")), integracoes, peak, specialDays,
                 stations, fares, operations,
+                calendar = root.optJSONObject("calendario")?.let { o ->
+                    o.keys().asSequence().filterNot { it.startsWith("_") }.associateWith { o.optString(it) }
+                }.orEmpty(),
                 peakMax = ranges(pico?.optJSONArray("maximo")),
                 peakTransferMinutes = pico?.optInt("integracao_min") ?: 0,
                 peakMaxTransferMinutes = pico?.optInt("integracao_maximo_min") ?: 0,

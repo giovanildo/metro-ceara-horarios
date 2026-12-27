@@ -230,8 +230,8 @@ fun WeekCard(view: NoServiceView, line: String?, onOpenDay: (String?) -> Unit, m
         )
         view.week.forEach { day ->
             HorizontalDivider()
-            // O dia normal e o domingo comum não têm mais nada para mostrar.
-            val opens = day.kind != WeekPlan.Kind.NORMAL && WeekPlan.dayOfWeek(day.date) != 0
+            // O dia normal, o domingo comum e o feriado ainda sem aviso não têm mais nada para mostrar.
+            val opens = day.kind != WeekPlan.Kind.NORMAL && day.kind != WeekPlan.Kind.HOLIDAY && WeekPlan.dayOfWeek(day.date) != 0
             WeekDayRow(
                 day,
                 modifier = if (opens) Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.special_days_open)) { onOpenDay(day.date) }
@@ -259,7 +259,7 @@ private fun kindColor(kind: WeekPlan.Kind): Color = when (kind) {
     WeekPlan.Kind.NORMAL -> Color(0xFF7DBB8A)
     WeekPlan.Kind.SATURDAY -> Color(0xFF6F9BE0)
     WeekPlan.Kind.STOPPED -> Color(0xFF8B8D98)
-    WeekPlan.Kind.EARLY, WeekPlan.Kind.LATE, WeekPlan.Kind.SPECIAL -> Color(0xFFF0B429)
+    WeekPlan.Kind.EARLY, WeekPlan.Kind.LATE, WeekPlan.Kind.SPECIAL, WeekPlan.Kind.HOLIDAY -> Color(0xFFF0B429)
 }
 
 /** "Quinta 31/12 · Fecha mais cedo"; com letra muito grande, um embaixo do outro. */

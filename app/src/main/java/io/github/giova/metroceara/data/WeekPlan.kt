@@ -18,6 +18,8 @@ class WeekPlan(
     private val operations: Map<String, SpecialOperation>,
     private val weekday: CommonGrade?,
     private val saturday: CommonGrade?,
+    /** Os feriados do ano (regras.json "calendario"): "MM-DD" ou "AAAA-MM-DD" → "feriado", "vespera"… */
+    private val calendar: Map<String, String> = emptyMap(),
 ) {
     /** As partidas de um dia comum, por sentido; sem [stopId], as do começo de cada sentido. */
     fun interface CommonGrade {
@@ -26,7 +28,11 @@ class WeekPlan(
 
     data class Line(val id: String, val name: String)
 
-    enum class Kind { NORMAL, SATURDAY, STOPPED, EARLY, LATE, SPECIAL }
+    enum class Kind {
+        NORMAL, SATURDAY, STOPPED, EARLY, LATE, SPECIAL,
+        /** Feriado (ou véspera) que o Metrofor ainda não avisou como vai ser. */
+        HOLIDAY,
+    }
 
     /** Como uma linha fica num dia. */
     data class LineDay(
@@ -55,8 +61,11 @@ class WeekPlan(
     /** Uma linha da tabela "Um metrô a cada": "das 9h às 14h", "22 min", "18 min". */
     data class Interval(val period: String, val weekday: String, val saturday: String)
 
-    /** O próximo dia em que a linha circula; [first]: a primeira partida, se se sabe; [special]: grade só daquele dia. */
-    data class Return(val date: String, val ahead: Int, val special: Boolean, val first: Int?)
+    /**
+     * O próximo dia em que a linha circula; [first]: a primeira partida, se se sabe; [special]: grade
+     * só daquele dia; [awaiting]: é feriado, e o Metrofor ainda não avisou como vai ser.
+     */
+    data class Return(val date: String, val ahead: Int, val special: Boolean, val first: Int?, val awaiting: Boolean = false)
 
     private data class SaturdayDiff(val runs: Boolean, val same: Boolean = false, val from: Int = 0, val last: Int = 0, val short: Boolean = false)
 
@@ -144,6 +153,31 @@ class WeekPlan(
     /** Operação anunciada que muda o horário das linhas que rodam. */
     private fun ownGrade(date: String) = operations[date]?.let { !it.normal && !it.othersAsUsual } == true
 
+    /** O tipo do feriado de [date] no calendário, enquanto o Metrofor não avisa; `null` nos outros dias. */
+    private fun unannounced(date: String, line: String): String? {
+        if (operations[date] != null) return null
+        val type = calendar[date] ?: calendar[date.drop(5)] ?: CLOSED.takeIf { holiday(date) != null }
+        // Feriado só da cidade de Fortaleza: Sobral e Cariri seguem normais.
+        return type?.takeIf { it != CITY_HOLIDAY || region(line) == "fortaleza" }
+    }
+
+    /**
+     * O feriado sem aviso: nunca "Normal" (em 20/12/2026 a semana dizia isso do Natal, que o
+     * Metrofor só avisou no dia 21). Diz o que costuma acontecer, sem dar horário.
+     */
+    private fun holidayDay(type: String, date: String, vehicle: String): LineDay? = when (type) {
+        CLOSED -> LineDay(Kind.HOLIDAY, holiday(date)?.label ?: "Feriado", "costuma não ter $vehicle, aguarde o aviso do Metrofor")
+        EVE -> LineDay(
+            Kind.HOLIDAY, "Véspera de ${holiday(plusDays(date, 1))?.label ?: "feriado"}",
+            "costuma fechar mais cedo, aguarde o aviso do Metrofor",
+        )
+        HOLIDAY -> LineDay(Kind.HOLIDAY, "Feriado", "aguarde o aviso do Metrofor")
+        CARNIVAL -> LineDay(Kind.HOLIDAY, "Carnaval", "aguarde o aviso do Metrofor")
+        ASH_WEDNESDAY -> LineDay(Kind.HOLIDAY, "Quarta de Cinzas", "aguarde o aviso do Metrofor")
+        CITY_HOLIDAY -> LineDay(Kind.HOLIDAY, "Feriado em Fortaleza", "aguarde o aviso do Metrofor")
+        else -> null
+    }
+
     fun lineDay(line: Line, date: String, stopId: String? = null): LineDay {
         val vehicle = vehicleName(line.name)
         val op = operations[date]
@@ -172,9 +206,11 @@ class WeekPlan(
             }
             return LineDay(Kind.SPECIAL, "Horário especial", range, hours)
         }
+        val diff = if (dow == 6) compareSaturday(line.id, stopId) else null
+        if (diff?.runs == false) return off("não circula aos sábados")
+        unannounced(date, line.name)?.let { holidayDay(it, date, vehicle) }?.let { return it }
         if (dow == 6) {
-            val diff = compareSaturday(line.id, stopId) ?: return LineDay(Kind.SATURDAY, SATURDAY_TITLE)
-            if (!diff.runs) return off("não circula aos sábados")
+            if (diff == null) return LineDay(Kind.SATURDAY, SATURDAY_TITLE)
             if (!diff.same) {
                 return LineDay(
                     Kind.SATURDAY, SATURDAY_TITLE,
@@ -196,6 +232,9 @@ class WeekPlan(
         val dow = dayOfWeek(date)
         return when {
             off.size == lines.size -> day(Kind.STOPPED, "Sem metrô e VLT", holiday(date)?.label.orEmpty())
+            // Vale para todas; o que muda de uma linha para outra só o aviso vai dizer.
+            has(Kind.HOLIDAY) -> each.first { it.second.kind == Kind.HOLIDAY }.first
+                .let { holidayDay(unannounced(date, it.name)!!, date, "metrô e VLT")!! }.let { day(it.kind, it.title, it.detail) }
             has(Kind.EARLY) -> day(Kind.EARLY, "Fecha mais cedo", without)
             has(Kind.LATE) -> day(Kind.LATE, "Começa mais tarde", without)
             has(Kind.SPECIAL) -> day(Kind.SPECIAL, if (dow == 0) "Tem metrô e VLT" else "Horário especial", without.ifEmpty { "varia por linha" })
@@ -235,7 +274,12 @@ class WeekPlan(
     fun nextRun(line: Line, stopId: String?, today: String): Return? {
         for (ahead in 1..10) {
             val date = plusDays(today, ahead)
-            if (lineDay(line, date, stopId).kind == Kind.STOPPED) continue
+            val state = lineDay(line, date, stopId)
+            // Natal e Ano-Novo sem aviso ainda: o costume é não circular.
+            val holiday = if (state.kind == Kind.HOLIDAY) unannounced(date, line.name) else null
+            if (state.kind == Kind.STOPPED || holiday == CLOSED) continue
+            // A véspera começa na hora de sempre: só o fim costuma mudar.
+            if (holiday != null && holiday != EVE) return Return(date, ahead, special = false, first = null, awaiting = true)
             if (ownGrade(date)) return Return(date, ahead, special = true, first = null)
             val first = gradeOf(dayOfWeek(date))?.departures(line.id, stopId)?.values?.flatten()?.minOrNull()
             return Return(date, ahead, special = false, first)
@@ -261,7 +305,8 @@ class WeekPlan(
         val days = week(lines, today).map { d ->
             val label = dayLabel(d.dates)
             val name = if (d.dates.size > 1) label.first else "${SHORT[dayOfWeek(d.date)]} ${label.second}"
-            val title = d.title.replaceFirstChar { it.lowercase() }
+            // "Natal" é nome próprio; os outros títulos continuam a frase.
+            val title = if (d.kind == Kind.HOLIDAY) d.title else d.title.replaceFirstChar { it.lowercase() }
             if (d.kind == Kind.STOPPED) return@map "$name: $title" + if (d.detail.isEmpty()) "" else " (${d.detail})"
             val near = d.lines.filter { (line, day) -> day.kind == d.kind && region(line.name) == region }
             val more = when {
@@ -292,6 +337,14 @@ class WeekPlan(
         /** O sábado que acaba tantos minutos antes do dia útil é "só até…". */
         private const val MUCH_EARLIER = 120
         private const val SATURDAY_TITLE = "Horário de sábado"
+
+        // Os tipos do calendário (regras.json), os mesmos do gerador da grade; Carnaval e Cinzas, só daqui.
+        private const val CLOSED = "sem_operacao"
+        private const val EVE = "vespera"
+        private const val HOLIDAY = "feriado"
+        private const val CITY_HOLIDAY = "feriado_fortaleza"
+        private const val CARNIVAL = "carnaval"
+        private const val ASH_WEDNESDAY = "cinzas"
 
         private const val DAY_MILLIS = 86_400_000L
         private val UTC = TimeZone.getTimeZone("UTC")
@@ -342,6 +395,11 @@ class WeekPlan(
         fun returnText(line: String?, back: Return?): String {
             if (back == null) return "Veja os avisos do Metrofor para saber quando voltam."
             val day = dayName(back.date)
+            if (back.awaiting) {
+                val date = if (back.ahead == 1) "Amanhã, $day," else
+                    "${if (masculine(back.date)) "O próximo" else "A próxima"} $day (${short(back.date)})"
+                return "$date é feriado: aguarde o aviso do Metrofor para saber os horários."
+            }
             val time = when {
                 back.special -> ", com horário especial, que só sai depois da meia-noite"
                 back.first == null -> ""

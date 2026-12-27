@@ -99,8 +99,8 @@ fun WeekScreen(view: WeekView, routes: List<Route>, startAt: String?, onBack: ()
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                     view.days.forEachIndexed { i, day ->
                         if (i > 0) HorizontalDivider()
-                        // Domingo comum e dia normal: não há linha por linha para abrir.
-                        val opens = day.kind != WeekPlan.Kind.NORMAL &&
+                        // Domingo comum, dia normal e feriado ainda sem aviso: não há linha por linha para abrir.
+                        val opens = day.kind != WeekPlan.Kind.NORMAL && day.kind != WeekPlan.Kind.HOLIDAY &&
                             (day.kind != WeekPlan.Kind.STOPPED || Regras.current.operations[day.date] != null)
                         val isOpen = opens && open == day.date
                         val state = stringResource(if (isOpen) R.string.special_days_is_open else R.string.special_days_is_closed)

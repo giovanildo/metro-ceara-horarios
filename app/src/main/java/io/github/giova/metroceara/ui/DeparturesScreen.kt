@@ -140,7 +140,9 @@ fun DeparturesScreen(
     val direction = directions.getOrNull(selectedTab) ?: directions.firstOrNull()
     // Com [schedule] na chave: a grade muda durante o dia, e a tela aberta relê os
     // horários quando chega uma nova (18/12: ficava com os velhos até sair da estação).
-    val all = remember(direction, schedule) { direction?.let(departuresFor).orEmpty() }
+    // Com o aviso de hoje também: ele pode chegar com a tela aberta e dizer que tem metrô (ou que parou).
+    val operationToday = Regras.current.operations[ScheduleStore.today()]
+    val all = remember(direction, schedule, operationToday) { direction?.let(departuresFor).orEmpty() }
     val tomorrow = remember(direction, schedule) { direction?.let(tomorrowFor) }
     val next = remember(all, tomorrow, now) { nextDepartures(all, now, NEXT_COUNT, tomorrow) }
     // Esperas longas na grade de hoje (a Linha Oeste fica até 2h30 sem VLT no meio do dia).
@@ -149,12 +151,12 @@ fun DeparturesScreen(
     val vehicle = vehicleName(route.name)
     val sunday = remember(now) { isSundayToday() }
     // Domingo comum: nenhum horário na tela, só o aviso e a hora em que o metrô volta.
-    val sundayOff = remember(now) { isSundayWithoutService() }
+    val sundayOff = remember(now, operationToday) { isSundayWithoutService() }
     val monday = remember(stop.id, route.id, sundayOff, schedule) { if (sundayOff) mondayReturn() else MondayReturn.Unknown }
     // Linha parada hoje pelo aviso do Metrofor: como no domingo, nenhum horário de hoje, só a volta.
-    val stoppedToday = remember(now) { Regras.current.stopped(ScheduleStore.today(), route.name) }
+    val stoppedToday = remember(now, operationToday) { Regras.current.stopped(ScheduleStore.today(), route.name) }
     // Sem aviso, mas sem nenhuma viagem da linha na grade de hoje: também só a volta.
-    val lineOff = remember(route.id, now, schedule) { !sundayOff && !stoppedToday && offToday() }
+    val lineOff = remember(route.id, now, schedule, operationToday) { !sundayOff && !stoppedToday && offToday() }
     val back = remember(stop.id, route.id, stoppedToday, lineOff, schedule) {
         if (stoppedToday || lineOff) stopReturn() else StopReturn.Unknown
     }
@@ -187,12 +189,12 @@ fun DeparturesScreen(
     // o aviso diz que não se sabe; sem operação anunciada, já há o aviso de domingo
     // (a grade de domingo comum vem igual à de dia útil, então ter a grade do dia não
     // indica operação). Sem mais partidas hoje nesta estação, não há o que embarcar.
-    val runningToday = remember(directions, now, schedule) {
+    val runningToday = remember(directions, now, schedule, operationToday) {
         directions.any { d -> departuresFor(d).any { it >= now } }
     }
     // Linha parada hoje (Natal, Ano-Novo) ou domingo sem operação: nada de "pode embarcar com
     // bike agora", mesmo com a grade do dia guardada (25/12/2026).
-    val bikeRule = remember(route.id, now, runningToday, noService) {
+    val bikeRule = remember(route.id, now, runningToday, noService, operationToday) {
         bikeRuleFor(stop.name, route.name)?.takeIf { runningToday && !noService }?.let { rule ->
             when {
                 !sunday || rule.special -> bikeBoarding(rule, nowDayOfWeek(), now)
@@ -202,7 +204,7 @@ fun DeparturesScreen(
         }
     }
     // Compras e volumes grandes: o mesmo horário em todas as linhas, menos domingo e dia especial.
-    val volumeRule = remember(route.id, now, runningToday) {
+    val volumeRule = remember(route.id, now, runningToday, operationToday) {
         volumeBoarding(
             Regras.current.volumes, runningToday,
             specialToday = Regras.current.operations[ScheduleStore.today()] != null,
