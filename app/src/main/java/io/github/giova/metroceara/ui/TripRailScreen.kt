@@ -94,6 +94,7 @@ import io.github.giova.metroceara.data.nowMinutes
 import io.github.giova.metroceara.data.vehicleName
 import io.github.giova.metroceara.trip.ActiveTrip
 import io.github.giova.metroceara.trip.TripArrival
+import io.github.giova.metroceara.ui.theme.onRouteColor
 import io.github.giova.metroceara.ui.theme.routeColor
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -668,7 +669,7 @@ private fun YouMarker(color: Color, estimated: Boolean, background: Color) {
                 }
             },
     ) {
-        Icon(Icons.Filled.Train, contentDescription = null, tint = if (estimated) color else Color.White, modifier = Modifier.size(26.dp))
+        Icon(Icons.Filled.Train, contentDescription = null, tint = if (estimated) color else onRouteColor(color), modifier = Modifier.size(26.dp))
     }
 }
 
@@ -686,7 +687,7 @@ fun TripArrivalScreen(arrival: TripArrival, lineColorHex: String, onDone: () -> 
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(96.dp).background(routeColor(lineColorHex), CircleShape),
             ) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(60.dp))
+                Icon(Icons.Filled.Check, contentDescription = null, tint = onRouteColor(routeColor(lineColorHex)), modifier = Modifier.size(60.dp))
             }
             Spacer(Modifier.height(24.dp))
             if (arrival.simulated) {
@@ -777,7 +778,7 @@ fun TripBanner(trip: ActiveTrip, lineColorHex: String, onOpen: () -> Unit) {
     }
     Surface(
         color = routeColor(lineColorHex),
-        contentColor = Color.White,
+        contentColor = onRouteColor(routeColor(lineColorHex)),
         modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
     ) {
         Row(

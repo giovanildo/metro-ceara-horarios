@@ -105,7 +105,7 @@ fun RoutesScreen(
                         HomeTab.LINES -> R.string.routes_lines to R.string.lines_subtitle
                     }
                     Column {
-                        Text(stringResource(title))
+                        Text(stringResource(title), modifier = Modifier.asHeading())
                         Text(
                             text = stringResource(subtitle),
                             style = MaterialTheme.typography.bodySmall,

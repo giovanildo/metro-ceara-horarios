@@ -68,6 +68,7 @@ fun HomeBikeCard(
                     if (homeBike.fromYou) R.string.home_bike_from_you else R.string.home_bike_from_station,
                 ),
                 style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.asHeading(),
             )
             BikeStationRow(
                 bike = homeBike.bike,

@@ -216,7 +216,7 @@ fun DeparturesScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text(stop.name)
+                        Text(stop.name, modifier = Modifier.asHeading())
                         Text(
                             text = route.name,
                             style = MaterialTheme.typography.bodySmall,
@@ -364,6 +364,7 @@ fun DeparturesScreen(
                     Text(
                         text = stringResource(R.string.next_departures),
                         style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.asHeading(),
                     )
                 }
 
@@ -505,6 +506,7 @@ fun DeparturesScreen(
                             Text(
                                 text = stringResource(R.string.bike_title),
                                 style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.asHeading(),
                             )
                             BikeStationRow(
                                 bike = bike,
@@ -522,6 +524,7 @@ fun DeparturesScreen(
                             Text(
                                 text = stringResource(R.string.landmarks_near_title),
                                 style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.asHeading(),
                             )
                             nearby.take(NEARBY_COUNT).forEach { l ->
                                 LandmarkRow(landmark = l, detail = null,
@@ -544,7 +547,7 @@ fun DeparturesScreen(
                         Text(
                             text = stringResource(R.string.all_departures),
                             style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.padding(top = 8.dp),
+                            modifier = Modifier.padding(top = 8.dp).asHeading(),
                         )
                     }
                     item {

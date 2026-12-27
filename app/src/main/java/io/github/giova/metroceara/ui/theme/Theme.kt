@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.toColorInt
 import io.github.giova.metroceara.data.Regras
@@ -62,3 +63,10 @@ fun routeColor(hex: String): Color {
     val shown = if (LocalDarkTheme.current) Regras.current.darkColor(hex) else hex
     return runCatching { Color("#$shown".toColorInt()) }.getOrDefault(MetroRed)
 }
+
+/**
+ * Texto e ícone por cima da cor da linha: branco, a não ser quando ele não alcança o
+ * contraste mínimo de 4,5 (WCAG AA). O laranja do VLT Aeroporto e de Sobral dava 2,5.
+ */
+fun onRouteColor(background: Color): Color =
+    if (1.05f / (background.luminance() + 0.05f) >= 4.5f) Color.White else Color.Black

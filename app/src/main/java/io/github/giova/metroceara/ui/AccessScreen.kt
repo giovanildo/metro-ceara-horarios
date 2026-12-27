@@ -118,7 +118,7 @@ fun AccessScreen(stationName: String, lineName: String, access: StationAccess?, 
             TopAppBar(
                 title = {
                     Column {
-                        Text(stringResource(R.string.access_title))
+                        Text(stringResource(R.string.access_title), modifier = Modifier.asHeading())
                         Text("$stationName · $lineName", style = MaterialTheme.typography.bodyMedium)
                     }
                 },

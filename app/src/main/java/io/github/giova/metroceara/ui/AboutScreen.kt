@@ -103,7 +103,7 @@ fun AboutScreen(onBack: () -> Unit, onOpenSources: () -> Unit = {}, onOpenSite: 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.about_title)) },
+                title = { Text(stringResource(R.string.about_title), modifier = Modifier.asHeading()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -225,7 +225,7 @@ fun AboutScreen(onBack: () -> Unit, onOpenSources: () -> Unit = {}, onOpenSite: 
                 Text(
                     text = stringResource(R.string.about_share_title),
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().asHeading(),
                 )
                 // Compartilha o link da página do app (com prévia no WhatsApp),
                 // não o do .apk, que parece spam para quem não conhece.
@@ -466,7 +466,7 @@ private fun saveLog(context: Context) {
 @Composable
 private fun Section(title: Int, body: Int) {
     Column {
-        Text(text = stringResource(title), style = MaterialTheme.typography.titleMedium)
+        Text(text = stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.asHeading())
         Text(
             text = stringResource(body),
             style = MaterialTheme.typography.bodyMedium,

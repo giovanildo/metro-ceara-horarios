@@ -118,7 +118,7 @@ fun ProfileQuestionsScreen(
                         stringResource(R.string.profile_intro_title),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
+                        modifier = Modifier.padding(top = 12.dp, bottom = 8.dp).asHeading(),
                     )
                     Text(stringResource(R.string.profile_intro_text), style = MaterialTheme.typography.bodyLarge)
                     Text(
@@ -223,7 +223,7 @@ private fun Question(title: Int, subtitle: Int? = null) {
         stringResource(title),
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(top = 4.dp, bottom = if (subtitle == null) 16.dp else 4.dp),
+        modifier = Modifier.padding(top = 4.dp, bottom = if (subtitle == null) 16.dp else 4.dp).asHeading(),
     )
     subtitle?.let {
         Text(
@@ -323,7 +323,7 @@ fun ProfileScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.menu_profile)) },
+                title = { Text(stringResource(R.string.menu_profile), modifier = Modifier.asHeading()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -345,7 +345,7 @@ fun ProfileScreen(
                     stringResource(R.string.profile_done_title),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(top = 8.dp).asHeading(),
                 )
                 Text(
                     stringResource(R.string.profile_done_sub),

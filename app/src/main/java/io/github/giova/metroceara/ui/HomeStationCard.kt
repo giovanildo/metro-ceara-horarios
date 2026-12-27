@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -204,27 +205,33 @@ private fun StationSummary(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-            Column(modifier = Modifier.padding(start = 10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            // Com peso, o texto nunca toma o lugar do botão de atualizar (com a letra em 130% ele sumia).
+            Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
+                // Nome comprido ou letra grande: a linha passa para baixo, inteira.
+                FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = station.stopName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(end = 8.dp).asHeading(),
                     )
-                    Spacer(
-                        Modifier
-                            .padding(horizontal = 8.dp)
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(routeColor(station.routeColor)),
-                    )
-                    Text(text = station.routeName, style = MaterialTheme.typography.bodyMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(
+                            Modifier
+                                .padding(end = 8.dp)
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(routeColor(station.routeColor)),
+                        )
+                        Text(text = station.routeName, style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                     onChange?.let {
                         Text(
@@ -238,8 +245,7 @@ private fun StationSummary(
                 }
             }
             if (onRefresh != null) {
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = onRefresh) {
+                IconButton(onClick = onRefresh, modifier = Modifier.size(40.dp)) {
                     Icon(
                         Icons.Filled.Refresh,
                         contentDescription = stringResource(R.string.home_try_again),
@@ -361,7 +367,7 @@ private fun CompactSummary(
                 text = station.stopName,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = 8.dp),
+                modifier = Modifier.padding(start = 8.dp).asHeading(),
             )
             Spacer(
                 Modifier

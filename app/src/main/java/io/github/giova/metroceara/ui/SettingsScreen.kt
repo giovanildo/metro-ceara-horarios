@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -46,6 +48,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.giova.metroceara.R
@@ -100,7 +106,10 @@ fun SettingsScreen(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(settings.wallpaperColors, role = Role.Switch) { onChange(settings.copy(wallpaperColors = it)) }
+                        .padding(top = 12.dp),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.settings_wallpaper), style = MaterialTheme.typography.bodyLarge)
@@ -110,10 +119,7 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Switch(
-                        checked = settings.wallpaperColors,
-                        onCheckedChange = { onChange(settings.copy(wallpaperColors = it)) },
-                    )
+                    Switch(checked = settings.wallpaperColors, onCheckedChange = null, modifier = Modifier.padding(start = 12.dp))
                 }
             }
 
@@ -149,10 +155,10 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onChange(settings.copy(alarmSound = sound)) }
+                        .selectable(settings.alarmSound == sound, role = Role.RadioButton) { onChange(settings.copy(alarmSound = sound)) }
                         .padding(vertical = 4.dp),
                 ) {
-                    RadioButton(selected = settings.alarmSound == sound, onClick = { onChange(settings.copy(alarmSound = sound)) })
+                    RadioButton(selected = settings.alarmSound == sound, onClick = null, modifier = Modifier.padding(12.dp))
                     Column {
                         Text(stringResource(texts.first), style = MaterialTheme.typography.bodyLarge)
                         Text(
@@ -173,10 +179,10 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onChange(settings.copy(allNews = all)) }
+                        .selectable(settings.allNews == all, role = Role.RadioButton) { onChange(settings.copy(allNews = all)) }
                         .padding(vertical = 4.dp),
                 ) {
-                    RadioButton(selected = settings.allNews == all, onClick = { onChange(settings.copy(allNews = all)) })
+                    RadioButton(selected = settings.allNews == all, onClick = null, modifier = Modifier.padding(12.dp))
                     Column {
                         Text(stringResource(texts.first), style = MaterialTheme.typography.bodyLarge)
                         Text(
@@ -204,10 +210,10 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onChange(settings.copy(mobility = mobility)) }
+                        .selectable(settings.mobility == mobility, role = Role.RadioButton) { onChange(settings.copy(mobility = mobility)) }
                         .padding(vertical = 4.dp),
                 ) {
-                    RadioButton(selected = settings.mobility == mobility, onClick = { onChange(settings.copy(mobility = mobility)) })
+                    RadioButton(selected = settings.mobility == mobility, onClick = null, modifier = Modifier.padding(12.dp))
                     Column {
                         Text(stringResource(texts.first), style = MaterialTheme.typography.bodyLarge)
                         Text(
@@ -493,7 +499,7 @@ private fun SettingsPage(title: Int, onBack: () -> Unit, content: @Composable ()
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(title)) },
+                title = { Text(stringResource(title), modifier = Modifier.asHeading()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -559,7 +565,7 @@ private fun SectionTitle(text: Int) {
         text = stringResource(text),
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 16.dp),
+        modifier = Modifier.padding(top = 16.dp).asHeading(),
     )
 }
 
@@ -567,7 +573,11 @@ private fun SectionTitle(text: Int) {
 @Composable
 private fun SettingSwitch(title: Int, description: Int, checked: Boolean, onChecked: (Boolean) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // A linha inteira é a chave: o leitor de tela diz o nome junto de "ativado".
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChecked),
+        ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
                 Text(
@@ -576,7 +586,7 @@ private fun SettingSwitch(title: Int, description: Int, checked: Boolean, onChec
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Switch(checked = checked, onCheckedChange = onChecked, modifier = Modifier.padding(start = 12.dp))
+            Switch(checked = checked, onCheckedChange = null, modifier = Modifier.padding(start = 12.dp))
         }
         HorizontalDivider(modifier = Modifier.padding(top = 12.dp))
     }
@@ -593,10 +603,11 @@ private fun SettingSlider(
     format: (Int) -> String,
     onValue: (Int) -> Unit,
 ) {
+    val name = stringResource(title)
     Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = stringResource(title),
+                text = name,
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f),
             )
@@ -621,6 +632,11 @@ private fun SettingSlider(
             },
             valueRange = range.first.toFloat()..range.last.toFloat(),
             steps = (range.last - range.first) / step - 1,
+            // Sem isto, o leitor de tela diz só "15.0": falta o nome do ajuste e a unidade.
+            modifier = Modifier.semantics {
+                contentDescription = name
+                stateDescription = format(value)
+            },
         )
         HorizontalDivider()
     }

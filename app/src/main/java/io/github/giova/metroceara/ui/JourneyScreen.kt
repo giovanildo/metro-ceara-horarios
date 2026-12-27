@@ -230,7 +230,7 @@ fun JourneyScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.journey_title)) },
+                title = { Text(stringResource(R.string.journey_title), modifier = Modifier.asHeading()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -462,7 +462,7 @@ private fun StationList(
                     text = stringResource(R.string.places_title),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 2.dp),
+                    modifier = Modifier.padding(top = 16.dp, bottom = 2.dp).asHeading(),
                 )
             }
             items(placeRows, key = { "place-${it.first.key}" }) { (place, pick, name) ->
@@ -491,7 +491,7 @@ private fun StationList(
                     text = stringResource(R.string.recent_title),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 2.dp),
+                    modifier = Modifier.padding(top = 16.dp, bottom = 2.dp).asHeading(),
                 )
             }
             items(recents, key = { "recent-${it.line.routeId}-${it.stop.id}-${it.landmark?.name}" }) { row ->
@@ -538,7 +538,7 @@ private fun StationList(
                         text = header(line),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 8.dp),
+                        modifier = Modifier.padding(start = 8.dp).asHeading(),
                     )
                 }
             }
@@ -570,7 +570,7 @@ private fun StationList(
                     text = stringResource(R.string.landmarks_title),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 2.dp),
+                    modifier = Modifier.padding(top = 16.dp, bottom = 2.dp).asHeading(),
                 )
             }
             items(landmarks, key = { "landmark-${it.landmark.name}-${it.landmark.lat}" }) { hit ->

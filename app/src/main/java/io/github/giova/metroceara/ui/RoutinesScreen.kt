@@ -40,6 +40,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.giova.metroceara.R
@@ -77,6 +79,11 @@ private val DAY_LETTER = mapOf(
     Calendar.MONDAY to "S", Calendar.TUESDAY to "T", Calendar.WEDNESDAY to "Q", Calendar.THURSDAY to "Q",
     Calendar.FRIDAY to "S", Calendar.SATURDAY to "S", Calendar.SUNDAY to "D",
 )
+/** O que o leitor de tela diz no lugar da letra: "S" serve para segunda, sexta e sábado. */
+private val DAY_NAME = mapOf(
+    Calendar.MONDAY to "segunda", Calendar.TUESDAY to "terça", Calendar.WEDNESDAY to "quarta",
+    Calendar.THURSDAY to "quinta", Calendar.FRIDAY to "sexta", Calendar.SATURDAY to "sábado", Calendar.SUNDAY to "domingo",
+)
 
 /** As rotinas: cada uma com a chave de ligar e, se já calculado, o aviso marcado. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -92,7 +99,7 @@ fun RoutinesScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.routines_title)) },
+                title = { Text(stringResource(R.string.routines_title), modifier = Modifier.asHeading()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -127,7 +134,11 @@ fun RoutinesScreen(
                                 )
                             }
                         }
-                        Switch(checked = r.enabled, onCheckedChange = { onToggle(r, it) })
+                        Switch(
+                            checked = r.enabled,
+                            onCheckedChange = { onToggle(r, it) },
+                            modifier = Modifier.semantics { contentDescription = r.name },
+                        )
                     }
                 }
             }
@@ -159,7 +170,7 @@ fun RoutineEditScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (isNew) stringResource(R.string.routines_new) else stringResource(R.string.routine_edit_title)) },
+                title = { Text(if (isNew) stringResource(R.string.routines_new) else stringResource(R.string.routine_edit_title), modifier = Modifier.asHeading()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -182,13 +193,18 @@ fun RoutineEditScreen(
             )
             StationField(stringResource(R.string.journey_from), r.originName.ifEmpty { pickTitle }) { picking = true }
             StationField(stringResource(R.string.journey_to), r.destName.ifEmpty { pickTitle }) { picking = false }
-            Text(stringResource(R.string.routine_days), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.routine_days), style = MaterialTheme.typography.labelLarge, modifier = Modifier.asHeading())
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 DAY_ORDER.forEach { day ->
                     FilterChip(
                         selected = day in r.days,
                         onClick = { r = r.copy(days = if (day in r.days) r.days - day else r.days + day) },
-                        label = { Text(DAY_LETTER.getValue(day)) },
+                        label = {
+                            Text(
+                                DAY_LETTER.getValue(day),
+                                modifier = Modifier.semantics { contentDescription = DAY_NAME.getValue(day) },
+                            )
+                        },
                     )
                 }
             }
@@ -201,7 +217,7 @@ fun RoutineEditScreen(
                     Text(formatTime(r.minutes), style = MaterialTheme.typography.titleLarge)
                 }
             }
-            Text(stringResource(R.string.routine_before), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.routine_before), style = MaterialTheme.typography.labelLarge, modifier = Modifier.asHeading())
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(5, 10, 15, 20, 30, 45).forEach { m ->
                     FilterChip(selected = r.before == m, onClick = { r = r.copy(before = m) },

@@ -119,7 +119,7 @@ fun TourScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.tour_title)) },
+                title = { Text(stringResource(R.string.tour_title), modifier = Modifier.asHeading()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -292,7 +292,7 @@ private fun TourPage(item: TourItem, position: String) {
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 20.dp).semantics { contentDescription = position },
+            modifier = Modifier.padding(top = 20.dp).semantics { contentDescription = position }.asHeading(),
         )
         Text(
             text = stringResource(item.text),
@@ -321,7 +321,7 @@ private fun FinalPage() {
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 16.dp),
+            modifier = Modifier.padding(top = 16.dp).asHeading(),
         )
         Text(
             stringResource(R.string.profile_intro_text),

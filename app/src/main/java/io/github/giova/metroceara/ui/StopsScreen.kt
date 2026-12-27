@@ -54,7 +54,7 @@ fun StopsScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text(route.name)
+                        Text(route.name, modifier = Modifier.asHeading())
                         Text(
                             text = route.description,
                             style = MaterialTheme.typography.bodySmall,

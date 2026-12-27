@@ -42,7 +42,7 @@ fun SourcesScreen(schedule: ScheduleSource, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.sources_title)) },
+                title = { Text(stringResource(R.string.sources_title), modifier = Modifier.asHeading()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -95,7 +95,7 @@ fun SourcesScreen(schedule: ScheduleSource, onBack: () -> Unit) {
 @Composable
 private fun Entry(title: String, line: String, link: String?, detail: String? = null, onOpen: (String) -> Unit = {}) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall)
+        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.asHeading())
         detail?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (link != null) {

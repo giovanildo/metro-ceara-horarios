@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -64,6 +65,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.giova.metroceara.R
@@ -91,7 +94,7 @@ internal fun SetupTitle(text: Int, modifier: Modifier = Modifier) {
         text = stringResource(text),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(bottom = 6.dp),
+        modifier = modifier.padding(bottom = 6.dp).asHeading(),
     )
 }
 
@@ -101,7 +104,7 @@ internal fun AdjustSwitch(emoji: String, title: Int, description: Int, checked: 
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onChange(!checked) }
+            .toggleable(checked, role = Role.Switch, onValueChange = onChange)
             .padding(vertical = 12.dp),
     ) {
         Text(emoji, style = MaterialTheme.typography.titleLarge, modifier = Modifier.width(36.dp))
@@ -113,7 +116,7 @@ internal fun AdjustSwitch(emoji: String, title: Int, description: Int, checked: 
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, onCheckedChange = null)
     }
     HorizontalDivider()
 }
@@ -156,7 +159,7 @@ fun HomeOrderScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.adjust_order)) },
+                title = { Text(stringResource(R.string.adjust_order), modifier = Modifier.asHeading()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -302,7 +305,7 @@ private fun OrderRow(
                     Text(stringResource(R.string.order_fixed), style = MaterialTheme.typography.labelSmall)
                 }
             } else {
-                Switch(checked = shown, onCheckedChange = onVisible)
+                Switch(checked = shown, onCheckedChange = onVisible, modifier = Modifier.semantics { contentDescription = name })
             }
         }
         Column(Modifier.weight(1f)) {
@@ -348,7 +351,7 @@ fun HomeStyleScreen(layout: HomeLayout, onChange: (HomeLayout) -> Unit, onBack: 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.style_title)) },
+                title = { Text(stringResource(R.string.style_title), modifier = Modifier.asHeading()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))

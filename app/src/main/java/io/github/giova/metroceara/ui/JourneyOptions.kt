@@ -28,6 +28,7 @@ import io.github.giova.metroceara.R
 import io.github.giova.metroceara.data.TransferFare
 import io.github.giova.metroceara.data.formatTime
 import io.github.giova.metroceara.data.vehicleName
+import io.github.giova.metroceara.ui.theme.onRouteColor
 import io.github.giova.metroceara.ui.theme.routeColor
 
 /** Espera numa integração a partir da qual o cartão avisa ("espera 12 min"). */
@@ -112,7 +113,7 @@ fun JourneyOptionCard(
                     if (i > 0) Text("→", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         text = leg.routeName,
-                        color = Color.White,
+                        color = onRouteColor(routeColor(leg.colorHex)),
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier

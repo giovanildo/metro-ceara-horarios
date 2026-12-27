@@ -41,7 +41,7 @@ import java.io.File
 fun NameStorySection(stationName: String, story: NameStory, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Column(modifier = modifier) {
-        Text(stringResource(R.string.name_story_title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.name_story_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.asHeading())
         Text(
             text = story.text,
             style = MaterialTheme.typography.bodyMedium,

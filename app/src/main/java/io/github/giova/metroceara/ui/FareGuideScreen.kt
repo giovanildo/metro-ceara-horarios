@@ -70,7 +70,7 @@ fun FareGuideScreen(guide: FareGuide, fares: List<Pair<String, String>>, onBack:
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(topic?.title ?: stringResource(R.string.fare_guide_title)) },
+                title = { Text(topic?.title ?: stringResource(R.string.fare_guide_title), modifier = Modifier.asHeading()) },
                 navigationIcon = {
                     IconButton(onClick = back) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -132,7 +132,7 @@ private fun FareOverview(guide: FareGuide, fares: List<Pair<String, String>>, on
         Text(
             stringResource(R.string.fare_guide_cheaper),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier.padding(top = 4.dp).asHeading(),
         )
         guide.topics.forEachIndexed { index, topic -> TopicButton(topic) { onTopic(index) } }
     }
@@ -153,7 +153,7 @@ private fun FareOverview(guide: FareGuide, fares: List<Pair<String, String>>, on
     // Depois de pagar menos: o que pode levar, os cartões, achados e perdidos, ouvidoria.
     if (guide.moreTopics.isNotEmpty()) {
         guide.moreTitle?.let {
-            Text(it, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
+            Text(it, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp).asHeading())
         }
         guide.moreTopics.forEachIndexed { index, topic -> TopicButton(topic) { onTopic(guide.topics.size + index) } }
     }
@@ -219,7 +219,7 @@ private fun FareTopicDetail(guide: FareGuide, topic: FareTopic) {
             section.title,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier.padding(top = 4.dp).asHeading(),
         )
         section.boxes.forEach { (title, text) ->
             OutlinedBox {
@@ -263,7 +263,7 @@ private fun SourceBox(guide: FareGuide, onOpen: (() -> Unit)?) {
                 Text(
                     stringResource(R.string.fare_guide_source_title),
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier.padding(start = 8.dp).asHeading(),
                 )
             }
             Text(guide.source, style = MaterialTheme.typography.bodyMedium)

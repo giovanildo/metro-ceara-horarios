@@ -1213,6 +1213,25 @@ viagem. As posições usadas são as do OpenStreetMap. Cada entrada leva também
 `nome` da estação: se um dia o Metrofor renumerar as estações e o nome não
 bater mais, a entrada é ignorada, em vez de ir para a estação errada.
 
+### Letra grande e leitor de tela (TalkBack)
+
+Regras tiradas do diagnóstico de 26/12/2026 (letra em 130% e 200%, TalkBack no emulador):
+
+- **Título é título:** nome de tela e de seção leva `Modifier.asHeading()`
+  (`ui/Accessibility.kt`), para a pessoa pular de título em título em vez de ouvir tudo.
+- **Chave, opção e controle têm nome:** a linha inteira é a chave (`toggleable`) ou a opção
+  (`selectable`), e o `Switch`/`RadioButton` de dentro fica sem clique próprio; o controle
+  deslizante diz o nome e o valor com a unidade ("15 min", não "15.0").
+- **Texto não empurra botão:** texto ao lado de um botão leva `weight(1f)`. Sem isso, o
+  botão de atualizar da tela inicial sumia com a letra em 130%.
+- **Texto por cima da cor da linha** usa `onRouteColor` (`ui/theme/Theme.kt`): branco, ou
+  preto quando o branco não chega ao contraste de 4,5 (o laranja do VLT Aeroporto e de
+  Sobral dava 2,5). `RouteTextColorTest` confere todas as cores.
+
+Ainda em aberto: com a letra em 200%, o sentido quebra no meio da palavra no trilho da tela
+inicial, "Planeje sua viagem" sai cortado na barra de baixo e o widget pequeno corta o segundo
+horário.
+
 ### Acessibilidade das estações (elevador, rampa, plataforma elevatória)
 
 Na tela da estação (no app e na lite), logo abaixo da passagem, uma linha diz

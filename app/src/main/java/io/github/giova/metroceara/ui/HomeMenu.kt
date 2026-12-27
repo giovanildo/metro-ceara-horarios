@@ -97,7 +97,7 @@ fun HomeMoreSheet(actions: HomeMenuActions, onDismiss: () -> Unit) {
             Text(
                 text = stringResource(R.string.tab_more),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(start = 16.dp, bottom = 4.dp),
+                modifier = Modifier.padding(start = 16.dp, bottom = 4.dp).asHeading(),
             )
             // Passatempos entra no grupo da viagem (o jogo é para o metrô), sem destaque.
             // A Nina não aparece aqui: já está na barra de baixo.
@@ -144,7 +144,7 @@ private fun MenuGroup(title: Int) {
         text = stringResource(title),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 2.dp),
+        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 2.dp).asHeading(),
     )
 }
 
