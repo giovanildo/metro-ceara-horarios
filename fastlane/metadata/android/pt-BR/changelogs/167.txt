@@ -1,0 +1,4 @@
+• Tela nova para o dia sem metrô e VLT: diz logo quando eles voltam. No domingo, mostra a semana, com o sábado, os feriados e os dias que fecham mais cedo.
+• Natal e Ano-Novo têm uma tela própria.
+• A previsão de amanhã não usa mais os horários de véspera de feriado.
+• Letra grande sem cortes e textos mais claros para quem usa o TalkBack.
