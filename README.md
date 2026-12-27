@@ -1532,6 +1532,15 @@ operação, Natal, Ano-Novo ou outro dia em que o aviso para todas), a tela inic
 - **"A semana"**, só no domingo: os próximos 7 dias da linha, com o que muda (fecha mais cedo,
   sem metrô, sábado diferente). Tocar num dia abre todas as linhas e, no sábado, a tabela "um
   metrô a cada" comparada com a semana. "Mandar para alguém" manda o resumo com o link.
+- **Feriado sem aviso** (1.167): enquanto o Metrofor não avisa, o dia nunca aparece como "Normal".
+  Diz o que costuma acontecer ("Natal: costuma não ter metrô, aguarde o aviso do Metrofor"), sem dar
+  horário. Os feriados vêm do `calendario` do `regras.json`, o mesmo do gerador da grade: vésperas
+  e os só de Fortaleza (13/4) incluídos. Os móveis (Carnaval, Quarta de Cinzas, Sexta-feira Santa e
+  Corpus Christi) são calculados pela Páscoa uma vez por ano: todo 1º de dezembro, a tarefa
+  [`feriados.yml`](.github/workflows/feriados.yml) roda o [`tools/feriados.py`](tools/feriados.py) e
+  põe no `calendario` os dos dois anos seguintes. O app, a lite e o gerador só leem. Carnaval e Cinzas servem só para a semana: na grade gerada, só a notícia vale.
+  Quando o aviso sai, vale o aviso. Se a volta cai num feriado assim, a tela diz isso e não
+  oferece planejar.
 - Depois vêm os avisos que a tela ainda não disse, o Bicicletar perto e o passatempo.
 
 A regra é a mesma nos dois: `data/WeekPlan.kt` no app (testes em `WeekPlanTest.kt`, com o
@@ -1543,6 +1552,10 @@ outra. Telas: `ui/NoServiceHome.kt` e `ui/WeekScreen.kt`; na lite, `telaSemMetro
 sem ele, a grade curta de 24/12 parecia comum e virava a previsão da segunda. O app agora usa
 a grade comum guardada à parte e a confere com a do espelho (`normais` do `indice.json`), a
 cada abertura e também no domingo (`ScheduleStore.bestForecast` e `syncForecasts`, desde a 1.166).
+
+**Aviso que chega com o app aberto** (1.167, só no app): as regras são baixadas antes da grade e, se
+os avisos mudaram, as telas são refeitas na hora. Antes, no domingo do Enem, a tela dizia "Hoje não
+tem metrô nem VLT" por até um minuto. A lite não tinha isso: só desenha depois de ler os avisos.
 
 O `regras.json` é a **fonte única** das regras que não vêm do GTFS (bike,
 integrações, passagem, endereços, posições corrigidas, acessibilidade, horários de pico e lugares): o app (`data/Regras.kt`), o
@@ -1834,8 +1847,8 @@ planos que se repetem (dia útil, sábado e moldes de feriado, domingo de ENEM, 
 eleição), e cada sentido tem um tempo fixo entre as estações. [`tools/gerador.py`](tools/gerador.py)
 monta a grade de qualquer dia sem baixar nada:
 1. escolhe o tipo do dia pela notícia (`regras.json` › `operacoes`), pelo calendário
-   (`regras.json` › `calendario`: feriados fixos e móveis, vésperas, Natal e Ano-Novo) ou pelo dia
-   da semana;
+   (`regras.json` › `calendario`: feriados fixos, vésperas, Natal e Ano-Novo, mais os móveis que
+   a tarefa `feriados.yml` põe lá todo ano) ou pelo dia da semana;
 2. corta pelos horários anunciados e tira as linhas paradas;
 3. nos dias especiais, usa o molde; a linha que no molde era recorte da grade normal é refeita
    do plano atual, viagem a viagem;
