@@ -58,6 +58,11 @@ internal object MetroforDatabase {
     fun openForecast(context: Context, date: String, type: DayType, commonGrade: Boolean = false): SQLiteDatabase? {
         // Aviso que mantém a grade comum nas linhas que rodam (escala 5x2): a previsão vale.
         if (ScheduleStore.isSpecial(date) && !commonGrade) return null
+        return openCommon(context, type)
+    }
+
+    /** A última grade comum de [type] baixada, ou a do APK para dia útil; `null` para sábado nunca baixado. */
+    fun openCommon(context: Context, type: DayType): SQLiteDatabase? {
         val app = context.applicationContext
         val file = ScheduleStore.forecast(app, type)?.takeIf(::isValid)
             ?: bundledFile(app).takeIf { type == DayType.WEEKDAY }

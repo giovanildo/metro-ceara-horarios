@@ -88,7 +88,7 @@ fun HomeBikeCard(
 
 /** O que é o Bicicletar, sem nada que envelheça (preço, prazo, horário): isso fica no app e no site deles. */
 @Composable
-private fun BikeShareDialog(onHide: () -> Unit, onDismiss: () -> Unit) {
+internal fun BikeShareDialog(onHide: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val site = Regras.current.bikeShareSite
     AlertDialog(

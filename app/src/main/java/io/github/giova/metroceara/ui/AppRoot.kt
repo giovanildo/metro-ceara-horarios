@@ -130,6 +130,7 @@ import io.github.giova.metroceara.data.pickCommute
 import io.github.giova.metroceara.data.viaStation
 import io.github.giova.metroceara.data.vehicleName
 import io.github.giova.metroceara.data.HomeBlock
+import io.github.giova.metroceara.data.WeekPlan
 import io.github.giova.metroceara.data.HomeLayout
 import io.github.giova.metroceara.data.HomeLayoutStore
 import io.github.giova.metroceara.data.nextDepartures
@@ -220,6 +221,11 @@ fun AppRoot() {
         // As regras acabaram de chegar, então uma operação anunciada já conta.
         val result = if (isSundayWithoutService()) {
             DevLog.log("sync_skip", "reason" to "domingo sem operação")
+            // Só as de segunda e de sábado, para "A semana" e "Planejar".
+            val fresh = withContext(Dispatchers.IO) {
+                runCatching { ScheduleStore.syncForecasts(context, MetroforDatabase.bundledFile(context)) }.getOrDefault(false)
+            }
+            if (fresh) scheduleVersion++
             null
         } else {
             withContext(Dispatchers.IO) {
@@ -268,6 +274,9 @@ fun AppRoot() {
         specialDay = day
         specialDaysOpen = true
     }
+    // "A semana" com todas as linhas e o dia que já vem aberto nela.
+    var weekOpen by rememberSaveable { mutableStateOf(false) }
+    var weekDay by rememberSaveable { mutableStateOf<String?>(null) }
     var passatemposOpen by rememberSaveable { mutableStateOf(false) }
     // "Conheça o app": aberto e em que recurso está (para voltar ao mesmo depois do "Experimentar").
     var tourOpen by rememberSaveable { mutableStateOf(false) }
@@ -803,6 +812,7 @@ fun AppRoot() {
             fareGuideOpen = false
             sourcesOpen = false
             specialDaysOpen = false
+            weekOpen = false
             passatemposOpen = false
             tourOpen = false
             accessOpen = false
@@ -836,6 +846,7 @@ fun AppRoot() {
             fareGuideOpen = false
             sourcesOpen = false
             specialDaysOpen = false
+            weekOpen = false
             passatemposOpen = false
             tourOpen = false
             accessOpen = false
@@ -854,6 +865,7 @@ fun AppRoot() {
             // Só o que fica na frente da lista; a estação ou a viagem aberta volta ao fechar.
             showSettings = false
             fineSettingsOpen = false
+            weekOpen = false
             passatemposOpen = false
             profileOpen = false
             profileQuestions = false
@@ -1592,10 +1604,6 @@ fun AppRoot() {
                         extras = extras.copy(halfFare = extras.halfFare && station.routeName != homeState.station?.routeName),
                     )
                 }
-                // Domingo sem operação: sem horário para mostrar, um convite para passar o app.
-                if (remember(now) { isSundayWithoutService() }) {
-                    SundayShareCard(onShare = { passAppOpen = true })
-                }
             }
 
             HomeBlock.NOTICES -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1639,6 +1647,116 @@ fun AppRoot() {
         }
     }
 
+    // Dia sem metrô (domingo comum, Natal, Ano-Novo ou outro em que o aviso para tudo): a tela
+    // inicial é outra (27/12/2026). Primeiro a resposta e quando volta, depois planejar esse dia
+    // e, só no domingo, o que muda na semana.
+    val allRoutes = remember(repo) { repo.routesAnyDay() }
+    val weekLines = remember(allRoutes) { allRoutes.map { WeekPlan.Line(it.id, it.name) } }
+    // [notices] muda quando chegam regras novas.
+    val noService = remember(weekLines, now, today, notices) {
+        sundayOff || weekLines.all { Regras.current.stopped(today, it.name) }
+    }
+    // A estação da pessoa; longe de tudo ou sem saber, a de Casa.
+    val weekStation = remember(repo, homeState, places) {
+        homeState.station?.takeIf { ((homeState as? HomeStation.Nearby)?.distanceMeters ?: 0.0) <= FAR_FROM_RAILS_METERS }
+            ?: places?.get(Place.HOME)?.let { (stop, route) -> repo.station(stop, route) }
+    }
+    fun plainStation(station: Station) = JourneyPlanner.plainName(station.stopName)
+    val noServiceView by produceState<NoServiceView?>(null, repo, noService, today, notices, weekStation, places, commute) {
+        value = if (!noService) null else withContext(Dispatchers.IO) {
+            val plan = repo.weekPlan()
+            val mine = weekStation?.let { WeekPlan.Line(it.routeId, it.routeName) }
+            val back = if (mine != null) plan.nextRun(mine, weekStation.stopId, today) else plan.nextRun(weekLines, today)
+            val backText = WeekPlan.returnText(mine?.name, back)
+            // Casa e Trabalho guardados: a ida já vem pronta, se for dia de ir e as duas linhas voltarem nele.
+            val home = places?.get(Place.HOME)?.let { (stop, route) -> repo.station(stop, route) }
+            val work = places?.get(Place.WORK)?.let { (stop, route) -> repo.station(stop, route) }
+            val goes = back != null && home != null && work != null && home != work &&
+                (WeekPlan.dayOfWeek(back.date) + 1) in (commute?.days ?: Routine.WEEKDAYS) &&
+                listOf(home, work).all { plan.nextRun(WeekPlan.Line(it.routeId, it.routeName), it.stopId, today)?.date == back.date }
+            val holiday = WeekPlan.holiday(today).takeUnless { sundayOff }
+            NoServiceView(
+                today = today,
+                back = backText,
+                backDate = back?.date,
+                reason = Regras.current.operations[today]?.title.takeIf { !sundayOff && holiday == null },
+                trip = if (!goes) null else NoServiceTrip(
+                    title = if (holiday != null) context.getString(R.string.no_service_trip_next)
+                    else context.getString(R.string.no_service_trip_title, WeekPlan.dayName(back.date)),
+                    text = placeEmoji(Place.WORK, commuteKind) + " " +
+                        context.getString(if (commuteKind == CommuteKind.SCHOOL) R.string.commute_to_school else R.string.commute_to_work) +
+                        ": ${plainStation(home)} → ${plainStation(work)}",
+                ),
+                week = when {
+                    !sundayOff -> emptyList()
+                    mine != null -> plan.week(mine, weekStation.stopId, today)
+                    else -> plan.week(weekLines, today)
+                },
+                news = plan.hasNews(today),
+                shareWeek = plan.shareText(weekLines, today, mine),
+                shareToday = WeekPlan.noServiceText(today, backText, weekStation?.let { "${plainStation(it)}, ${it.routeName}" }),
+            )
+        }
+    }
+    val weekView by produceState<WeekView?>(null, repo, weekOpen, today, notices, weekStation) {
+        value = if (!weekOpen) null else withContext(Dispatchers.IO) {
+            val plan = repo.weekPlan()
+            WeekView(
+                today, plan.week(weekLines, today), weekStation?.routeId, weekStation?.let(::plainStation),
+                weekStation?.let { plan.saturdayIntervals(it.routeId, it.stopId) },
+                plan.shareText(weekLines, today, weekStation?.let { WeekPlan.Line(it.routeId, it.routeName) }),
+            )
+        }
+    }
+
+    @Composable
+    fun NoServiceHome(view: NoServiceView, layout: HomeLayout) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        NoServiceCard(
+            view = view,
+            station = weekStation?.let { "${plainStation(it)} · ${it.routeName}" },
+            stationColor = weekStation?.routeColor,
+            onPickStation = { pickingStation = true }.takeIf { weekStation == null || homeState is HomeStation.Pinned },
+            onOpenNotice = { openSpecialDays(today) },
+            onPlan = {
+                fun saved(place: Place) = places?.get(place)?.let { (stop, route) -> repo.station(stop, route) }
+                journeyFrom = if (view.trip != null) saved(Place.HOME) else weekStation
+                journeyDest = if (view.trip != null) saved(Place.WORK)?.let { it.routeId to it.stopId } else null
+                journeyLandmark = null
+                journeyOpen = true
+            },
+        )
+        if (view.week.isNotEmpty()) {
+            WeekCard(view, weekStation?.routeName, onOpenDay = { day ->
+                weekDay = day
+                weekOpen = true
+            })
+        }
+        if (layout.shows(HomeBlock.NOTICES)) {
+            // Só o que a tela ainda não disse: no domingo, o de depois da semana; no resto, os outros dias.
+            val until = if (sundayOff) WeekPlan.plusDays(today, 7) else today
+            MetroforNotices(
+                notices.filter { it.days.first() > until }, ::openSpecialDays, myLines = myLines,
+            )
+            MetroforNewsList(shownNews)
+        }
+        if (HomeBlock.ROUTINES in homeBlocks(layout)) HomeBlockContent(HomeBlock.ROUTINES, layout)
+        ForTodayCard(
+            bike = homeBike?.takeIf { layout.shows(HomeBlock.BIKE) },
+            onHideBike = {
+                hideFromHome(context.getString(R.string.bike_share_hidden), layout.withVisible(HomeBlock.BIKE, false)) { l ->
+                    l.withVisible(HomeBlock.BIKE, true)
+                }
+            },
+            onPastimes = { passatemposOpen = true },
+        )
+        if (!sundayOff) {
+            NoServiceShare(stringResource(R.string.no_service_tell), onClick = { shareArrival(context, view.shareToday) })
+        } else if (!view.news) {
+            NoServiceShare(stringResource(R.string.menu_share), onClick = { passAppOpen = true })
+        }
+        NoServiceLocation(homeState, ::useLocation)
+    }
+
     // Por cima dos blocos, de quando são os horários (data e hora da última vez que
     // vieram do Metrofor): só se a grade foi baixada há mais de uma hora, ou se os
     // horários pedem atenção (em vermelho: os do APK, ou dia especial sem a grade do dia).
@@ -1646,7 +1764,8 @@ fun AppRoot() {
     val syncedAt = repo.source.syncedAt
     val staleSchedule = now >= 0 && syncedAt > 0 && System.currentTimeMillis() - syncedAt > STALE_SCHEDULE_MILLIS
     // Desligável pelo regras.json (download_grade > mostrar_situacao); as notícias seguem.
-    val showStatus = Regras.current.showScheduleStatus && (staleSchedule || scheduleStatusIsWarning(repo.source))
+    // Num dia sem metrô não há horário de hoje para explicar.
+    val showStatus = !noService && Regras.current.showScheduleStatus && (staleSchedule || scheduleStatusIsWarning(repo.source))
     val homeHeader: (@Composable () -> Unit)? = if (!showStatus) null else ({
         ScheduleStatus(source = repo.source, syncing = scheduleSyncing)
     })
@@ -1842,6 +1961,12 @@ fun AppRoot() {
             specialDaysOpen -> {
                 BackHandler { specialDaysOpen = false }
                 SpecialDaysScreen(routes = routes, startAt = specialDay, onBack = { specialDaysOpen = false })
+            }
+
+            weekOpen -> {
+                BackHandler { weekOpen = false }
+                weekView?.let { WeekScreen(it, allRoutes, startAt = weekDay, onBack = { weekOpen = false }) }
+                    ?: Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             }
 
             sourcesOpen -> {
@@ -2135,8 +2260,8 @@ fun AppRoot() {
                         tourOpen = true
                     },
                 ),
-                blocks = homeBlocks(homeLayout),
-                block = { HomeBlockContent(it, homeLayout) },
+                blocks = if (noService) listOf(HomeBlock.STATIONS) else homeBlocks(homeLayout),
+                block = { if (noService) noServiceView?.let { v -> NoServiceHome(v, homeLayout) } else HomeBlockContent(it, homeLayout) },
                 header = homeHeader,
             )
         }

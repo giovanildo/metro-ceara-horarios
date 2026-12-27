@@ -34,4 +34,18 @@ class MirrorFallbackTest {
         assertEquals("dia-util", ScheduleStore.mirrorKey(DayType.WEEKDAY))
         assertEquals("sabado", ScheduleStore.mirrorKey(DayType.SATURDAY))
     }
+
+    @Test
+    fun `a previsao e a do ultimo dia comum, nao a da vespera de Natal`() {
+        val eve = ScheduleStore.MirrorCopy("2026-12-24", 269, commonGrade = false)
+        val normal = ScheduleStore.MirrorCopy("2026-12-23", 337, commonGrade = false)
+        assertEquals(normal, ScheduleStore.bestForecast(eve, normal))
+        // O sábado da escala 5x2 é o comum: mais novo e inteiro, serve; pela metade, não.
+        val scale = ScheduleStore.MirrorCopy("2026-12-26", 288, commonGrade = true)
+        val saturday = ScheduleStore.MirrorCopy("2026-12-12", 290, commonGrade = false)
+        assertEquals(scale, ScheduleStore.bestForecast(scale, saturday))
+        assertEquals(saturday, ScheduleStore.bestForecast(scale.copy(trips = 200), saturday))
+        // Espelho antigo, sem "normais".
+        assertEquals(eve, ScheduleStore.bestForecast(eve, null))
+    }
 }

@@ -78,5 +78,5 @@ fun BikeStationRow(
     }
 }
 
-private fun formatWalk(meters: Double): String =
+internal fun formatWalk(meters: Double): String =
     if (meters < 1000) "${meters.toInt()} m" else "%.1f km".format(meters / 1000)

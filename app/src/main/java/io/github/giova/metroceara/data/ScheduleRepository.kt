@@ -30,7 +30,9 @@ class ScheduleRepository(context: Context) {
         null
     }
 
-    fun routes(): List<Route> = db.rawQuery(
+    fun routes(): List<Route> = routesIn(db)
+
+    private fun routesIn(db: android.database.sqlite.SQLiteDatabase): List<Route> = db.rawQuery(
         """
         SELECT route_id, name, description, color
         FROM route
@@ -38,6 +40,9 @@ class ScheduleRepository(context: Context) {
         """.trimIndent(),
         null,
     ).map(::routeOf)
+
+    /** Todas as linhas, também as que a grade de hoje não traz (o VLT Aeroporto, no sábado). */
+    fun routesAnyDay(): List<Route> = (routesIn(bundledDb) + routes()).distinctBy { it.id }
 
     fun route(id: String): Route? = db.rawQuery(
         "SELECT route_id, name, description, color FROM route WHERE route_id = ?",
@@ -197,6 +202,27 @@ class ScheduleRepository(context: Context) {
             return first?.let { StopReturn.At(ahead, date, it) } ?: StopReturn.Day(ahead, date)
         }
         return StopReturn.Unknown
+    }
+
+    /** "A semana" e quando o metrô volta, pelos avisos e pelas grades comuns de dia útil e de sábado. */
+    fun weekPlan(): WeekPlan {
+        fun common(type: DayType) = MetroforDatabase.openCommon(app, type)?.let(::CommonDb)
+        return WeekPlan(Regras.current.operations, common(DayType.WEEKDAY), common(DayType.SATURDAY))
+    }
+
+    /** As partidas de um dia comum; guardadas, porque a semana as pede várias vezes. */
+    private inner class CommonDb(private val db: android.database.sqlite.SQLiteDatabase) : WeekPlan.CommonGrade {
+        private val read = java.util.concurrent.ConcurrentHashMap<Pair<String, String?>, Map<Int, List<Int>>>()
+
+        override fun departures(routeId: String, stopId: String?): Map<Int, List<Int>> = read.getOrPut(routeId to stopId) {
+            db.rawQuery("SELECT direction_id FROM direction WHERE route_id = ?", arrayOf(routeId)).map { it.getInt(0) }
+                .mapNotNull { direction ->
+                    val stops = stopsIn(db, routeId, direction)
+                    // Quem termina na estação só tem chegadas nela.
+                    val from = (stopId ?: stops.firstOrNull()?.id)?.takeIf { it != stops.lastOrNull()?.id } ?: return@mapNotNull null
+                    direction to departuresIn(db, from, routeId, direction)
+                }.toMap()
+        }
     }
 
     /** O próximo dia com metrô para uma viagem pelas linhas [routeIds] (ver [ServiceDay]). */
