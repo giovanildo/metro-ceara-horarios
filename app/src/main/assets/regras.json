@@ -11,7 +11,7 @@
   },
 
   "calendario": {
-      "_sobre": "Dias que mudam a grade, para o gerador (tools/gerador.py, 23/12/2026). \"MM-DD\" vale todo ano; \"AAAA-MM-DD\" só naquele dia (feriados móveis). feriado = molde de feriado, com Sobral e Cariri parados se a notícia não disser outra coisa; feriado_fortaleza = feriado só em Fortaleza (Sobral e Cariri normais); vespera = plano de dia útil cortado nos horários da notícia; sem_operacao = nenhuma linha. A notícia do Metrofor sempre manda mais que o calendário.",
+      "_sobre": "Dias que mudam a grade, para o gerador (tools/gerador.py, 23/12/2026). \"MM-DD\" vale todo ano; \"AAAA-MM-DD\" só naquele dia. Os feriados móveis (Carnaval, Cinzas, Sexta-feira Santa e Corpus Christi) uma tarefa põe aqui sozinha, todo 1º de dezembro, para os dois anos seguintes (tools/feriados.py). feriado = molde de feriado, com Sobral e Cariri parados se a notícia não disser outra coisa; feriado_fortaleza = feriado só em Fortaleza (Sobral e Cariri normais); vespera = plano de dia útil cortado nos horários da notícia; sem_operacao = nenhuma linha. Carnaval e Cinzas só servem para \"A semana\" dizer \"aguarde o aviso\"; na grade gerada, só a notícia vale. A notícia do Metrofor sempre manda mais que o calendário.",
       "01-01": "sem_operacao",
       "03-19": "feriado",
       "03-25": "feriado",
@@ -26,8 +26,14 @@
       "12-24": "vespera",
       "12-25": "sem_operacao",
       "12-31": "vespera",
+      "2027-02-09": "carnaval",
+      "2027-02-10": "cinzas",
       "2027-03-26": "feriado",
-      "2027-05-27": "feriado"
+      "2027-05-27": "feriado",
+      "2028-02-29": "carnaval",
+      "2028-03-01": "cinzas",
+      "2028-04-14": "feriado",
+      "2028-06-15": "feriado"
   },
 
   "gerador": {

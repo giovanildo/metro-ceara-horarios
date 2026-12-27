@@ -1,0 +1,46 @@
+# Uma vez por ano, em 1º de dezembro, calcula os feriados móveis (Carnaval, Quarta de Cinzas,
+# Sexta-feira Santa e Corpus Christi) dos dois anos seguintes e põe os que faltam no "calendario"
+# do regras.json. A rodada seguinte de dados-web.yml publica para o app, a lite e o gerador.
+# Dois anos: se a tarefa falhar num ano, as datas do seguinte já estão lá.
+name: Feriados do ano
+
+on:
+  schedule:
+    # 1º de dezembro, 09:23 em Fortaleza.
+    - cron: "23 12 1 12 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feriados
+  cancel-in-progress: false
+
+jobs:
+  feriados:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Calcular os feriados móveis
+        env:
+          TZ: America/Fortaleza
+        run: python3 tools/feriados.py --gravar
+
+      - name: Gravar na main se faltava algum
+        run: |
+          git add app/src/main/assets/regras.json
+          if git diff --cached --quiet; then
+            echo "Nada mudou."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Feriados móveis dos próximos anos"
+          # Alguém pode ter publicado na main enquanto isso.
+          for espera in 5 20 0; do
+            git pull -q --rebase origin main && git push origin HEAD:main && break
+            [ "$espera" -gt 0 ] || exit 1
+            sleep "$espera"
+          done
