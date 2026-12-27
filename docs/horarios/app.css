@@ -533,7 +533,7 @@ summary.semana-dia::after { transform: rotate(90deg); }
 .semana-cor { flex: none; width: 10px; height: 34px; border-radius: 5px; background: #8b8d98; }
 .semana-cor.normal { background: #7dbb8a; }
 .semana-cor.sabado { background: #6f9be0; }
-.semana-cor.cedo, .semana-cor.tarde, .semana-cor.especial { background: #f0b429; }
+.semana-cor.cedo, .semana-cor.tarde, .semana-cor.especial, .semana-cor.feriado { background: #f0b429; }
 .semana-quando { flex: none; min-width: min(5rem, 30%); font-size: .82rem; line-height: 1.25; color: var(--texto-2); }
 .semana-quando b { display: block; font-size: 1rem; white-space: nowrap; color: var(--texto); }
 .semana-oque { min-width: 0; overflow-wrap: anywhere; }

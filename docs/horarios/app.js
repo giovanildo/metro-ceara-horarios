@@ -595,13 +595,14 @@ function telaSemMetro(t, perto) {
 
   // Casa e Trabalho definidos: a ida desse dia já vem pronta, se for dia de ir e as duas linhas voltarem nele.
   const iv = lerIdaVolta();
-  const vai = v && casa && trabalho && salvos.casa !== salvos.trabalho && iv.dias.includes(diaDaSemana(v.data))
+  const vai = v && !v.aguarda && casa && trabalho && salvos.casa !== salvos.trabalho && iv.dias.includes(diaDaSemana(v.data))
     && [casa, trabalho].every((x) => volta(ctx, x.linha, x.id, t.data)?.data === v.data);
   const l = lugaresAtuais().find((x) => x.chave === "trabalho");
   const ida = !vai ? "" : `<div class="sm-ida"><strong>${festa ? "Seu próximo dia de metrô" : `Sua ${nomeDoDia(v.data)}`}</strong>
       <span>${l.emoji} ${paraOnde("trabalho", iv.tipo)}: ${esc(semSufixo(grade.nome(casa.id)))} → ${esc(semSufixo(grade.nome(trabalho.id)))}</span></div>`;
   const de = vai ? casa : eu;
-  const planejar = !v ? "" : `<button class="botao largo" id="sm-planejar" data-de="${de ? `${de.linha.id}|${de.id}` : ""}" data-para="${vai ? esc(salvos.trabalho) : ""}">
+  // Feriado sem aviso: não há horário para planejar ainda.
+  const planejar = !v || v.aguarda ? "" : `<button class="botao largo" id="sm-planejar" data-de="${de ? `${de.linha.id}|${de.id}` : ""}" data-para="${vai ? esc(salvos.trabalho) : ""}">
       ${vai ? `Ver horários de ${nomeDoDia(v.data)}` : `Planejar ${meuDia(v.data)}`}</button>`;
   const onde = eu ? `<p class="sm-onde"><span class="ponto" style="background:${festa ? "#fff" : cor(eu.linha)}"></span>
         ${esc(semSufixo(grade.nome(eu.id)))} · ${esc(eu.linha.nome)}${estado.pos ? "" : ` · <a href="#/minha-estacao">Trocar</a>`}</p>`
@@ -619,7 +620,7 @@ function telaSemMetro(t, perto) {
     const dias = agruparNormais(proximosDias(t.data, (d) => (eu ? diaDaLinha(ctx, eu.linha, d, eu.id) : diaDeTodas(ctx, grade.linhas, d))));
     html += `<section class="semana"><h2>${eu ? `A semana ${eu.linha.nome.startsWith("Linha") ? "na" : "no"} ${esc(eu.linha.nome)}` : "A semana do metrô e do VLT"}</h2>
       <p class="dica">${diaMes(somarDias(t.data, 1))} a ${diaMes(somarDias(t.data, 7))}${novidade ? "" : " · nenhuma mudança anunciada até agora"}</p>
-      ${dias.map((d) => linhaDaSemana(d, d.tipo !== "normal" && diaDaSemana(d.data) !== 0)).join("")}
+      ${dias.map((d) => linhaDaSemana(d, !["normal", "feriado"].includes(d.tipo) && diaDaSemana(d.data) !== 0)).join("")}
       <div class="semana-pe"><a href="#/semana">Todas as linhas ›</a>${novidade
         ? BOTAO_COMPARTILHAR(`${textoSemana(ctx, grade.linhas, t.data, eu?.linha)}\n\n${rodapeLinks("semana")}`, "Mandar para alguém") : ""}</div></section>`;
   }
@@ -675,9 +676,9 @@ function telaSemana(dia) {
   const eu = estacoesDoInicio()[0] ?? estacaoDe(lerLugares().casa);
   const dias = agruparNormais(proximosDias(t.data, (d) => diaDeTodas(ctx, grade.linhas, d)));
   const html = dias.map((d) => {
-    // Domingo comum e dia em que nada circula (ou nada muda): não há linha por linha para abrir.
+    // Domingo comum, feriado sem aviso e dia em que nada circula (ou nada muda): não há linha por linha para abrir.
     const op = regras?.operacoes?.[d.data];
-    if (d.tipo === "normal" || (d.tipo === "parado" && !op)) return linhaDaSemana(d, false);
+    if (d.tipo === "normal" || d.tipo === "feriado" || (d.tipo === "parado" && !op)) return linhaDaSemana(d, false);
     const sabado = d.tipo === "sabado";
     const tabela = sabado && eu ? intervalosDoSabado(ctx, eu.linha.id, eu.id) : null;
     const texto = (x) => (x.tipo === "parado" ? (x.ate ? `parad${x.linha.nome.startsWith("Linha") ? "a" : "o"} até ${x.ate}` : "não circula")

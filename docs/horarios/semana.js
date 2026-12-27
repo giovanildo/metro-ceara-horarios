@@ -14,6 +14,7 @@ const BEM_ANTES = 120; // o sábado que acaba tantos minutos antes do dia útil 
 
 export const diaDaSemana = (data) => new Date(data + "T12:00:00Z").getUTCDay();
 export const diaMes = (data) => `${Number(data.slice(8))}/${Number(data.slice(5, 7))}`;
+const regiao = (nome) => (/sobral/i.test(nome) ? "sobral" : /cariri/i.test(nome) ? "cariri" : "fortaleza");
 const juntar = (l) => (l.length <= 1 ? l[0] || "" : `${l.slice(0, -1).join(", ")} e ${l.at(-1)}`);
 const masculino = (data) => [0, 6].includes(diaDaSemana(data));
 
@@ -119,9 +120,33 @@ function horasDaNoticia(op, nome) {
   return h.map((x) => { const [a, b] = x.split(":").map(Number); return a * 60 + b; });
 }
 
+/** O tipo do feriado no calendário (regras.json), enquanto o Metrofor não avisa; null nos outros dias. */
+function feriadoSemAviso(regras, data, nome) {
+  if (regras?.operacoes?.[data]) return null;
+  const cal = regras?.calendario ?? {};
+  const tipo = cal[data] ?? cal[data.slice(5)] ?? (festaDoDia(data) ? "sem_operacao" : null);
+  // Feriado só da cidade de Fortaleza: Sobral e Cariri seguem normais.
+  return tipo === "feriado_fortaleza" && regiao(nome) !== "fortaleza" ? null : tipo;
+}
+
+/**
+ * O feriado sem aviso: nunca "Normal" (em 20/12/2026 a semana dizia isso do Natal, que o Metrofor
+ * só avisou no dia 21). Diz o que costuma acontecer, sem dar horário.
+ */
+function diaDeFeriado(tipo, data, v) {
+  const feriado = (titulo, detalhe) => ({ tipo: "feriado", titulo, detalhe: `${detalhe}aguarde o aviso do Metrofor` });
+  if (tipo === "sem_operacao") return feriado(NOME_DA_FESTA[festaDoDia(data)] ?? "Feriado", `costuma não ter ${v}, `);
+  if (tipo === "vespera") return feriado(`Véspera de ${NOME_DA_FESTA[festaDoDia(somarDias(data, 1))] ?? "feriado"}`, "costuma fechar mais cedo, ");
+  if (tipo === "feriado") return feriado("Feriado", "");
+  if (tipo === "carnaval") return feriado("Carnaval", "");
+  if (tipo === "cinzas") return feriado("Quarta de Cinzas", "");
+  if (tipo === "feriado_fortaleza") return feriado("Feriado em Fortaleza", "");
+  return null;
+}
+
 /**
  * Como a linha fica no dia: { tipo, titulo, detalhe, horas, ate, soAte }. tipo: "normal",
- * "sabado", "parado", "cedo", "tarde" ou "especial".
+ * "sabado", "parado", "cedo", "tarde", "especial" ou "feriado" (ainda sem aviso do Metrofor).
  */
 export function diaDaLinha(ctx, linha, data, stopId = null) {
   const { regras } = ctx;
@@ -151,10 +176,12 @@ export function diaDaLinha(ctx, linha, data, stopId = null) {
     }
     return { tipo: "especial", titulo: "Horário especial", detalhe: faixa, horas };
   }
+  const c = semana === 6 ? compararSabado(ctx, linha.id, stopId) : null;
+  if (c && !c.circula) return parado("não circula aos sábados");
+  const feriado = diaDeFeriado(feriadoSemAviso(regras, data, nome), data, v);
+  if (feriado) return feriado;
   if (semana === 6) {
-    const c = compararSabado(ctx, linha.id, stopId);
     if (!c) return { tipo: "sabado", titulo: "Horário de sábado", detalhe: "" };
-    if (!c.circula) return parado("não circula aos sábados");
     if (!c.igual) {
       return {
         tipo: "sabado", titulo: "Horário de sábado", soAte: c.soAte ? c.ultimo : null,
@@ -182,6 +209,12 @@ export function diaDeTodas(ctx, linhas, data) {
   const sem = paradas.length ? `sem ${nomesDasLinhas(paradas)}` : "";
   const dia = (tipo, titulo, detalhe) => ({ porLinha, tipo, titulo, detalhe });
   if (paradas.length === linhas.length) return dia("parado", "Sem metrô e VLT", NOME_DA_FESTA[festaDoDia(data)] ?? "");
+  // Vale para todas; o que muda de uma linha para outra só o aviso vai dizer.
+  const comFeriado = porLinha.find((x) => x.tipo === "feriado");
+  if (comFeriado) {
+    const f = diaDeFeriado(feriadoSemAviso(ctx.regras, data, comFeriado.linha.nome || ""), data, "metrô e VLT");
+    return dia(f.tipo, f.titulo, f.detalhe);
+  }
   if (tem("cedo")) return dia("cedo", "Fecha mais cedo", sem);
   if (tem("tarde")) return dia("tarde", "Começa mais tarde", sem);
   if (tem("especial")) return dia("especial", diaDaSemana(data) === 0 ? "Tem metrô e VLT" : "Horário especial", sem || "varia por linha");
@@ -226,13 +259,18 @@ export function temNovidade(regras, hoje) {
 
 /**
  * O próximo dia em que a linha circula: { data, mais, primeiro, especial }. [primeiro]: a primeira
- * partida na estação, em minutos, se se sabe; [especial]: a grade é só daquele dia. null se não
- * voltar em 10 dias.
+ * partida na estação, em minutos, se se sabe; [especial]: a grade é só daquele dia; [aguarda]: é
+ * feriado, e o Metrofor ainda não avisou como vai ser. null se não voltar em 10 dias.
  */
 export function volta(ctx, linha, stopId, hoje) {
   for (let mais = 1; mais <= 10; mais++) {
     const data = somarDias(hoje, mais);
-    if (diaDaLinha(ctx, linha, data, stopId).tipo === "parado") continue;
+    const { tipo } = diaDaLinha(ctx, linha, data, stopId);
+    // Natal e Ano-Novo sem aviso ainda: o costume é não circular.
+    const feriado = tipo === "feriado" ? feriadoSemAviso(ctx.regras, data, linha.nome || "") : null;
+    if (tipo === "parado" || feriado === "sem_operacao") continue;
+    // A véspera começa na hora de sempre: só o fim costuma mudar.
+    if (feriado && feriado !== "vespera") return { data, mais, especial: false, aguarda: true };
     if (diaEspecial(ctx.regras, data) && !ctx.regras.operacoes[data].grade_comum) return { data, mais, especial: true };
     const p = partidasPorSentido(ctx.comuns?.[tipoDoDia(diaDaSemana(data))], linha.id, stopId).flatMap((s) => s.partidas);
     return { data, mais, especial: false, primeiro: p.length ? Math.min(...p) : undefined };
@@ -248,6 +286,10 @@ export function volta(ctx, linha, stopId, hoje) {
 export function textoDaVolta(linha, v) {
   if (!v) return "Veja os avisos do Metrofor para saber quando voltam.";
   const dia = DIAS[diaDaSemana(v.data)];
+  if (v.aguarda) {
+    const d = v.mais === 1 ? `Amanhã, ${dia},` : `${masculino(v.data) ? "O próximo" : "A próxima"} ${dia} (${diaMes(v.data)})`;
+    return `${d} é feriado: aguarde o aviso do Metrofor para saber os horários.`;
+  }
   const quando = v.especial ? ", com horário especial, que só sai depois da meia-noite"
     : v.primeiro === undefined ? "" : `, a partir das ${hora(v.primeiro)}`;
   if (v.mais === 1) return `Voltam amanhã, ${dia}${quando}.`;
@@ -268,12 +310,12 @@ export const nomeDoDia = (data) => DIAS[diaDaSemana(data)];
 
 /** A semana em texto; no dia que fecha cedo, a última viagem das linhas da região de quem manda. */
 export function textoSemana(ctx, linhas, hoje, minhaLinha) {
-  const regiao = (nome) => (/sobral/i.test(nome) ? "sobral" : /cariri/i.test(nome) ? "cariri" : "fortaleza");
   const minha = regiao(minhaLinha?.nome || "");
   const dias = agruparNormais(proximosDias(hoje, (d) => diaDeTodas(ctx, linhas, d))).map((d) => {
     const r = rotuloDosDias(d.dias);
     const rotulo = d.dias.length > 1 ? r.dia : `${CURTOS[diaDaSemana(d.data)]} ${r.data}`;
-    const titulo = d.titulo.replace(/^./, (c) => c.toLowerCase());
+    // "Natal" é nome próprio; os outros títulos continuam a frase.
+    const titulo = d.tipo === "feriado" ? d.titulo : d.titulo.replace(/^./, (c) => c.toLowerCase());
     if (d.tipo === "parado") return `${rotulo}: ${titulo}${d.detalhe ? ` (${d.detalhe})` : ""}`;
     // Nas linhas da região: a última viagem do dia que fecha cedo e quem tem outro horário no sábado.
     const minhas = d.porLinha.filter((x) => x.tipo === d.tipo && regiao(x.linha.nome) === minha);
