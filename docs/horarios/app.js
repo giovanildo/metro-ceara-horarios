@@ -5,6 +5,11 @@ import {
 } from "./dados.js";
 import { PERFIS, Roteador } from "./roteiro.js";
 import { destinoIdaVolta, escolherMetro, escolherVia, mesmaEstacao, viagensSugeridas } from "./idavolta.js";
+import {
+  agruparNormais, diaDaLinha, diaDaSemana, diaDeTodas, diaMes, festaDoDia, intervalosDoSabado, meuDia, nomeDoDia, proximosDias, rotuloDosDias,
+  temNovidade, textoDaVolta, textoSemana, todasParadas, volta,
+} from "./semana.js";
+import { FESTAS } from "./festas.js";
 import { aoLado, buscarLugares, caminhada, emojiLugar, longe, metrosAPe, minutosAPe, pertoDaEstacao, serve } from "./lugares.js";
 
 const AQUI_METROS = 1000; // até aqui, o trilho diz "Você está aqui" (padrão do app)
@@ -55,6 +60,7 @@ const AVISOS = [5, 10, 15, 20, 30, 45];
 const estado = {
   dados: null,
   proximo: null, // a grade do próximo dia com metrô
+  comuns: null, // as grades comuns de dia útil e de sábado (buscarComuns)
   pos: null, // { lat, lon }
   localizando: false,
   erroLocal: null,
@@ -239,10 +245,10 @@ function partidasComAmanha(linha, sentido, stopId) {
  * A notícia do Metrofor que explica a operação especial de hoje (e a de amanhã):
  * a manchete; tocar abre o dia em Feriados e dias especiais, onde estão cada linha e o link
  * da notícia. Com [minhas] (as linhas da pessoa, na tela inicial), o aviso que não a afeta
- * fica em uma linha.
+ * fica em uma linha. Com [depoisDe] ("AAAA-MM-DD"), só os que começam depois desse dia.
  */
-function avisosMetrofor(soHoje = false, soProximos = false, minhas = null) {
-  return estado.dados.avisos.filter((n) => (!soHoje || n.hoje) && (!soProximos || !n.hoje)).map((n) => {
+function avisosMetrofor(soHoje = false, soProximos = false, minhas = null, depoisDe = "") {
+  return estado.dados.avisos.filter((n) => (!soHoje || n.hoje) && (!soProximos || !n.hoje) && n.dias[0] > depoisDe).map((n) => {
     const curto = avisoCurto(estado.dados.regras, n.dias, minhas);
     if (curto) {
       const dias = n.hoje ? "Hoje" : diasDoAviso(n.dias, agora().data).replace(/^./, (c) => c.toUpperCase());
@@ -402,14 +408,15 @@ function telaInicio() {
   const t = agora();
   // Como no app: Casa e Trabalho, as duas estações mais perto e os avisos do
   // Metrofor. "Para onde você vai?" fica em "Planeje sua viagem" (com Casa e
-  // Trabalho de novo) e as linhas em Linhas, na barra de baixo. Domingo fica no topo.
+  // Trabalho de novo) e as linhas em Linhas, na barra de baixo. Dia sem metrô tem tela própria.
   // Os avisos do Metrofor ficam juntos, no topo, antes de tudo.
   const perto = estacoesDoInicio();
+  if (semMetroHoje(t)) return telaSemMetro(t, perto[0]);
   // As linhas da pessoa: das estações perto (ou da escolhida), de Casa e de Trabalho. Longe de
   // tudo, null (aviso inteiro): num dia sem VLT, a grade pode vir sem Sobral e o Cariri.
   const minhas = perto[0]?.d > LONGE_DOS_TRILHOS ? null
     : [...perto.map((x) => x.linha), ...Object.values(lerLugares()).map((v) => grade.linha((v || "").split("|")[0]))].filter(Boolean).map((l) => l.nome);
-  let html = avisosMetrofor(false, false, minhas) + noticiasMetrofor() + convite() + avisoDomingo(t);
+  let html = avisosMetrofor(false, false, minhas) + noticiasMetrofor() + convite();
   // Com a ida e volta pronta, o bloco dela; senão, os atalhos de Casa e Trabalho.
   // A última viagem saiu da tela inicial (03/12): as recentes ficam em Planeje sua viagem.
   const ultima = null;
@@ -428,9 +435,6 @@ function telaInicio() {
       : botaoRecolher("lugares", "Seus lugares", false) + lugares;
   }
 
-  const botaoLocalizar = (classe) => `<button class="${classe}" id="localizar" ${estado.localizando ? "disabled" : ""}>
-        ${estado.localizando ? "Procurando você…" : "Usar minha localização"}</button>
-      ${estado.erroLocal ? `<p class="dica">${esc(estado.erroLocal)}</p>` : ""}`;
   if (!perto.length) {
     html += `<div class="cartao">
       <p>Veja de uma vez a próxima partida da estação mais próxima de você.</p>
@@ -450,9 +454,8 @@ function telaInicio() {
             <span class="linha-nome">${esc(linha.nome)} · ${metros(d)} em linha reta</span></span></button></div>`;
         continue;
       }
-      const domingo = domingoSemOperacao(t);
-      // Linha parada hoje: como no domingo, nenhum horário, só o aviso com a volta.
-      const filas = domingo || paradaHoje(linha, t) ? [] : sentidos.map((s) => {
+      // Linha parada hoje (as outras rodam): nenhum horário, só o aviso com a volta.
+      const filas = paradaHoje(linha, t) ? [] : sentidos.map((s) => {
         const { hoje, amanha } = partidasComAmanha(linha, s, id);
         const p = proximas(hoje, t.minutos, 1, amanha)[0];
         return { s, p, fim: p ? "" : fimDoDia(linha, s, id), via: viaDoCaminho(linha, s, id) };
@@ -460,15 +463,14 @@ function telaInicio() {
       const cabeca = `<h3>${esc(grade.nome(id))} <span class="ponto" style="background:${cor(linha)}"></span>
             <span class="linha-nome">${esc(linha.nome)}</span></h3>
           <span class="distancia">${d == null ? "★ Sua estação" : `${metros(d)} em linha reta, sem contar ruas nem trânsito`}</span>
-          ${avisoParada(linha, t, id)}
-          ${domingo ? `<p class="dica fim-do-dia">${textoVoltaSegunda(fraseDaSegunda(linha.id, id, "Volta"))}</p>` : ""}`;
+          ${avisoParada(linha, t, id)}`;
       const estacao = `${linha.id}|${id}`;
       const estilo = estiloInicio();
       // Conte sobre você (como no app): a regra da bike aparece no padrão, só o "Não"
       // esconde; o elevador e a passagem, só para quem respondeu "Sim".
       const sv = lerSobreVoce();
       const tarifa = sv.meia ? passagemDaLinha(estado.dados.regras, linha.nome) : null;
-      const extras = (sv.bike !== false && !domingo ? avisoBike(linha, id, t, true) : "")
+      const extras = (sv.bike !== false ? avisoBike(linha, id, t, true) : "")
         + (sv.acesso
           ? linhaAcesso(infoEstacao(estado.dados.regras, id, grade.nome(id))?.acesso, `#/acesso/${linha.id}/${id}`, true) : "")
         + (tarifa ? `<p class="dica">Passagem: ${esc(tarifa)}${estado.dados.regras?.guia_passagem
@@ -499,18 +501,20 @@ function telaInicio() {
     html += cartaoBicicletar(perto[0]);
   }
 
-  // Domingo sem operação: sem horário para mostrar e sem pressa, o único dia em que a
-  // tela inicial convida a passar o app (como no app).
-  if (domingoSemOperacao(t)) {
-    html += `<div class="cartao"><p style="margin-top:0">Hoje o metrô não roda. Conhece alguém que pega metrô durante a semana?</p>
-      <button class="botao secundario" id="domingo-passar">▦ Passar o app para alguém</button></div>`;
-  }
+  tela.innerHTML = html + botaoInstalar();
+  ligarInicio();
+}
 
-  if (pedidoInstalar && !INSTALADA) {
-    html += `<p><button class="botao secundario" id="instalar">📲 Adicionar à tela inicial</button></p>`;
-  }
-  tela.innerHTML = html;
-  document.getElementById("domingo-passar")?.addEventListener("click", passarApp);
+const botaoLocalizar = (classe) => `<button class="${classe}" id="localizar" ${estado.localizando ? "disabled" : ""}>
+      ${estado.localizando ? "Procurando você…" : "Usar minha localização"}</button>
+    ${estado.erroLocal ? `<p class="dica">${esc(estado.erroLocal)}</p>` : ""}`;
+
+const botaoInstalar = () => (pedidoInstalar && !INSTALADA
+  ? `<p><button class="botao secundario" id="instalar">📲 Adicionar à tela inicial</button></p>` : "");
+
+/** Os toques da tela inicial, a de todo dia e a dos dias sem metrô. */
+function ligarInicio() {
+  document.getElementById("passar-app")?.addEventListener("click", passarApp);
   document.getElementById("bicicletar")?.addEventListener("click", explicarBicicletar);
   tela.querySelectorAll(".linha-bike").forEach((b) => b.addEventListener("click", () => explicarBike(b.dataset)));
   tela.querySelectorAll("[data-recolher]").forEach((b) => b.addEventListener("click", (e) => {
@@ -538,6 +542,168 @@ function telaInicio() {
   ligarViagens();
   tela.querySelectorAll("[data-ir]").forEach((c) => c.addEventListener("click", (e) => {
     if (!e.target.closest("a, button")) location.hash = c.dataset.ir;
+  }));
+}
+
+// ---------- dia sem metrô: domingo comum, Natal, Ano-Novo ou outro em que o aviso para tudo
+
+/** Nenhuma linha circula hoje: domingo sem operação ou todas paradas pelo aviso do Metrofor. */
+function semMetroHoje(t = agora()) {
+  return domingoSemOperacao(t) || todasParadas(estado.dados.regras, t.data, estado.dados.grade.linhas);
+}
+
+/**
+ * As grades comuns (dia útil e sábado) que "A semana" compara, buscadas só quando alguma tela
+ * pede. Sem internet nem cópia guardada, a semana sai sem a comparação.
+ */
+function buscarComuns() {
+  if (estado.comuns || estado.buscandoComuns) return;
+  estado.buscandoComuns = true;
+  estado.dados.comuns().then((c) => { estado.comuns = c; }).catch(() => { estado.semComuns = true; })
+    .finally(() => { estado.buscandoComuns = false; if (estado.comuns && !ocupado()) render(); });
+}
+
+const contexto = () => ({ regras: estado.dados.regras, comuns: estado.comuns ?? null });
+
+/** "linha|estação" → { linha, id }, se ainda está na grade. */
+function estacaoDe(valor) {
+  const { grade } = estado.dados;
+  const [l, id] = (valor || "").split("|");
+  const linha = grade.linha(l);
+  return linha && grade.estacoes[id] ? { linha, id } : null;
+}
+
+/**
+ * A tela inicial quando nada circula (27/12/2026): primeiro a resposta e quando volta, depois
+ * planejar esse dia e, só no domingo, o que muda na semana. Nenhum horário de hoje. No Natal e
+ * no Ano-Novo, a mesma tela com desenho. [perto]: a estação da pessoa, se se sabe.
+ */
+function telaSemMetro(t, perto) {
+  const { grade, regras } = estado.dados;
+  buscarComuns();
+  const ctx = contexto();
+  const salvos = lerLugares();
+  const casa = estacaoDe(salvos.casa), trabalho = estacaoDe(salvos.trabalho);
+  // Sem localização nem estação escolhida, a de Casa serve.
+  const eu = perto ?? casa;
+  const v = eu ? volta(ctx, eu.linha, eu.id, t.data)
+    : grade.linhas.map((l) => volta(ctx, l, null, t.data)).filter(Boolean)
+      .reduce((a, x) => (!a || x.mais < a.mais ? { ...x, primeiro: undefined } : a), null);
+  const domingo = domingoSemOperacao(t);
+  const festa = domingo ? null : FESTAS[festaDoDia(t.data)];
+  const frase = textoDaVolta(eu?.linha, v);
+
+  // Casa e Trabalho definidos: a ida desse dia já vem pronta, se for dia de ir e as duas linhas voltarem nele.
+  const iv = lerIdaVolta();
+  const vai = v && casa && trabalho && salvos.casa !== salvos.trabalho && iv.dias.includes(diaDaSemana(v.data))
+    && [casa, trabalho].every((x) => volta(ctx, x.linha, x.id, t.data)?.data === v.data);
+  const l = lugaresAtuais().find((x) => x.chave === "trabalho");
+  const ida = !vai ? "" : `<div class="sm-ida"><strong>${festa ? "Seu próximo dia de metrô" : `Sua ${nomeDoDia(v.data)}`}</strong>
+      <span>${l.emoji} ${paraOnde("trabalho", iv.tipo)}: ${esc(semSufixo(grade.nome(casa.id)))} → ${esc(semSufixo(grade.nome(trabalho.id)))}</span></div>`;
+  const de = vai ? casa : eu;
+  const planejar = !v ? "" : `<button class="botao largo" id="sm-planejar" data-de="${de ? `${de.linha.id}|${de.id}` : ""}" data-para="${vai ? esc(salvos.trabalho) : ""}">
+      ${vai ? `Ver horários de ${nomeDoDia(v.data)}` : `Planejar ${meuDia(v.data)}`}</button>`;
+  const onde = eu ? `<p class="sm-onde"><span class="ponto" style="background:${festa ? "#fff" : cor(eu.linha)}"></span>
+        ${esc(semSufixo(grade.nome(eu.id)))} · ${esc(eu.linha.nome)}${estado.pos ? "" : ` · <a href="#/minha-estacao">Trocar</a>`}</p>`
+    : `<p class="sm-onde"><a href="#/minha-estacao">Escolher minha estação ›</a></p>`;
+  // Parada fora do Natal e do Ano-Novo: o motivo é o do aviso.
+  const op = !domingo && !festa ? regras.operacoes[t.data] : null;
+  const motivo = op ? `<p class="sm-motivo">${esc(op.titulo)} <a href="#/dias-especiais/${esc(t.data)}">Ver o aviso ›</a></p>` : "";
+  let html = `<section class="sem-metro${festa ? " festa" : ""}"${festa ? ` style="--festa:${festa.cor}"` : ""}>${festa ? festa.desenho : ""}
+    <div>${festa ? `<p class="sm-saudacao">${festa.saudacao}</p>` : ""}<h2>Hoje não tem metrô nem VLT</h2>
+      <p class="sm-volta">${esc(frase).replace(/\d\d:\d\d/, "<b>$&</b>")}</p>${onde}${motivo}${ida}${planejar}</div></section>`;
+
+  // A semana, só no domingo; enquanto as grades não chegam, nada (sem piscar).
+  const novidade = temNovidade(regras, t.data);
+  if (domingo && (estado.comuns || estado.semComuns)) {
+    const dias = agruparNormais(proximosDias(t.data, (d) => (eu ? diaDaLinha(ctx, eu.linha, d, eu.id) : diaDeTodas(ctx, grade.linhas, d))));
+    html += `<section class="semana"><h2>${eu ? `A semana ${eu.linha.nome.startsWith("Linha") ? "na" : "no"} ${esc(eu.linha.nome)}` : "A semana do metrô e do VLT"}</h2>
+      <p class="dica">${diaMes(somarDias(t.data, 1))} a ${diaMes(somarDias(t.data, 7))}${novidade ? "" : " · nenhuma mudança anunciada até agora"}</p>
+      ${dias.map((d) => linhaDaSemana(d, d.tipo !== "normal" && diaDaSemana(d.data) !== 0)).join("")}
+      <div class="semana-pe"><a href="#/semana">Todas as linhas ›</a>${novidade
+        ? BOTAO_COMPARTILHAR(`${textoSemana(ctx, grade.linhas, t.data, eu?.linha)}\n\n${rodapeLinks("semana")}`, "Mandar para alguém") : ""}</div></section>`;
+  }
+
+  // Os avisos que a tela ainda não disse: no domingo, os de depois da semana; no resto, os outros dias.
+  const fim = domingo ? somarDias(t.data, 7) : t.data;
+  html += avisosMetrofor(false, false, eu ? [eu.linha.nome] : null, fim);
+  const b = eu ? bicicletarPerto(eu) : null;
+  html += `<div class="para-hoje">${b ? `<button type="button" id="bicicletar" aria-haspopup="dialog">🚲 <span>Bicicletar a ${metros(b.d)}${estado.pos ? "" : " da estação"}: ${esc(b.nome)}</span></button>` : ""}
+    <a href="../passatempos/">🧩 <span>Passatempo de hoje</span></a></div>`;
+  html += domingo ? (novidade ? "" : `<p class="sm-passar"><button class="link-compartilhar" id="passar-app">Passar o app para alguém ›</button></p>`)
+    : `<p class="sm-passar">${BOTAO_COMPARTILHAR(textoSemMetro(t, festa, eu, frase), "Avisar alguém que hoje não tem metrô")}</p>`;
+  if (!estado.pos) html += `<p>${botaoLocalizar("botao secundario")}</p>`;
+  tela.innerHTML = html + noticiasMetrofor() + convite() + botaoInstalar();
+  ligarInicio();
+  document.getElementById("sm-planejar")?.addEventListener("click", (e) => {
+    const { de: origem, para } = e.currentTarget.dataset;
+    estado.viagem = { destino: para, busca: "", hora: null, escolhido: 0, lugar: null, nota: null };
+    location.hash = origem ? `#/viagem/${origem.replace("|", "/")}` : "#/viagem";
+  });
+}
+
+/** O dia sem metrô para mandar a alguém. */
+function textoSemMetro(t, festa, eu, frase) {
+  const onde = eu ? ` (${semSufixo(estado.dados.grade.nome(eu.id))}, ${eu.linha.nome})` : "";
+  return [`${festa ? `${festa.saudacao} ` : "🚇 "}Hoje, ${diaPorExtenso(t.data)}, não tem metrô nem VLT em Fortaleza, em Sobral e no Cariri.`, "",
+    frase + onde, "", "Fonte: aviso do Metrofor.", "", rodapeLinks("sem-metro")].join("\n");
+}
+
+/** Um dia (ou os dias normais juntos) da semana; com [abre], tocar leva a ele em "Todas as linhas". */
+function linhaDaSemana(d, abre) {
+  const miolo = mioloDaSemana(d);
+  return abre ? `<a class="semana-dia" href="#/semana/${d.data}">${miolo}</a>` : `<div class="semana-dia">${miolo}</div>`;
+}
+
+function mioloDaSemana(d) {
+  const r = rotuloDosDias(d.dias);
+  return `<i class="semana-cor ${d.tipo}"></i><span class="semana-quando"><b>${r.dia}</b>${r.data}</span>
+    <span class="semana-oque">${esc(d.titulo)}${d.detalhe ? `<small>${esc(d.detalhe)}</small>` : ""}</span>`;
+}
+
+/**
+ * "Todas as linhas" da semana: cada dia com o que muda; tocar abre linha por linha. [dia]: o que
+ * já vem aberto. Como em Feriados e dias especiais, o dia aberto fica no estado.
+ */
+function telaSemana(dia) {
+  const { regras, grade } = estado.dados;
+  const t = agora();
+  buscarComuns();
+  const ctx = contexto();
+  if (estado.semana?.hash !== location.hash) estado.semana = { hash: location.hash, aberto: dia ?? null };
+  if (!estado.comuns && !estado.semComuns) { tela.innerHTML = `<p class="carregando">Carregando os horários…</p>`; return; }
+  const eu = estacoesDoInicio()[0] ?? estacaoDe(lerLugares().casa);
+  const dias = agruparNormais(proximosDias(t.data, (d) => diaDeTodas(ctx, grade.linhas, d)));
+  const html = dias.map((d) => {
+    // Domingo comum e dia em que nada circula (ou nada muda): não há linha por linha para abrir.
+    const op = regras?.operacoes?.[d.data];
+    if (d.tipo === "normal" || (d.tipo === "parado" && !op)) return linhaDaSemana(d, false);
+    const sabado = d.tipo === "sabado";
+    const tabela = sabado && eu ? intervalosDoSabado(ctx, eu.linha.id, eu.id) : null;
+    const texto = (x) => (x.tipo === "parado" ? (x.ate ? `parad${x.linha.nome.startsWith("Linha") ? "a" : "o"} até ${x.ate}` : "não circula")
+      : x.horas ? (d.tipo === "cedo" ? hora(x.horas[1]) : x.horas.map(hora).join(" às "))
+      : x.tipo === "sabado" ? (x.soAte ? `só até ${hora(x.soAte)}` : "outros horários")
+      : x.tipo === "especial" ? "veja a notícia" : sabado ? "igual à semana" : "normal");
+    const linhas = d.tipo === "parado" ? [] : d.porLinha.filter((x) => !tabela || x.linha.id !== eu.linha.id);
+    return `<details class="semana-aberta" name="dia" data-dia="${d.data}" ${estado.semana.aberto === d.data ? "open" : ""}>
+      <summary class="semana-dia">${mioloDaSemana(d)}</summary><div class="aberto">
+      ${tabela ? `<p class="semana-minha"><span class="ponto" style="background:${cor(eu.linha)}"></span> <strong>${esc(eu.linha.nome)}, em ${esc(semSufixo(grade.nome(eu.id)))}</strong></p>
+        <table><tr><th>Um ${veiculo(eu.linha.nome)} a cada</th><th>na semana</th><th>sábado</th></tr>
+        ${tabela.map((x) => `<tr><td>${x.quando}</td><td>${x.util}</td><td><b>${x.sabado}</b></td></tr>`).join("")}</table>` : ""}
+      ${linhas.some((x) => x.horas) ? `<small>${d.tipo === "cedo" ? "Última viagem, aproximada:" : "Primeira e última viagem, aproximadas:"}</small>` : ""}
+      ${linhas.map((x) => `<div class="por-linha"><span class="ponto" style="background:${cor(x.linha)}"></span>${esc(x.linha.nome)}<b>${esc(texto(x))}</b></div>`).join("")}
+      ${op ? `<p class="palavras">${esc(op.titulo)}</p>` : ""}
+      ${/^https:\/\//.test(op?.link || "") ? `<p><a class="link-guia" href="${esc(op.link)}" target="_blank" rel="noopener">Ver a notícia ↗</a></p>` : ""}</div></details>`;
+  }).join("");
+  tela.innerHTML = `<div class="guia"><h2 style="font-size:1.4rem">A semana do metrô e do VLT</h2>
+    <p class="dica">${diaMes(somarDias(t.data, 1))} a ${diaMes(somarDias(t.data, 7))} · toque num dia para ver cada linha</p>
+    <section class="semana">${html}
+    <div class="semana-pe">${BOTAO_COMPARTILHAR(`${textoSemana(ctx, grade.linhas, t.data, eu?.linha)}\n\n${rodapeLinks("semana")}`, "Mandar para alguém")}</div></section>
+    <p class="dica">Fonte: quadro de horários e avisos do Metrofor. Se ele mudar, esta tela muda junto.</p></div>`;
+  tela.querySelectorAll("details[data-dia]").forEach((d) => d.addEventListener("toggle", () => {
+    if (!d.isConnected) return;
+    if (d.open) estado.semana.aberto = d.dataset.dia;
+    else if (estado.semana.aberto === d.dataset.dia) estado.semana.aberto = null;
   }));
 }
 
@@ -581,14 +747,18 @@ function lerMinhaEstacao() {
  * O Bicicletar mais perto da pessoa (ou, sem a localização, da estação escolhida), debaixo
  * das estações; só "Não uso o Bicicletar" esconde.
  */
-function cartaoBicicletar(estacao) {
-  if (lerSobreVoce().bicicletar === false) return "";
+function bicicletarPerto(estacao) {
+  if (lerSobreVoce().bicicletar === false) return null;
   const de = estado.pos || estado.dados.grade.estacoes[estacao.id];
   const b = (estado.dados.bike || [])
     .map((x) => ({ ...x, d: distancia(de.lat, de.lon, x.lat, x.lon) }))
     .reduce((a, x) => (!a || x.d < a.d ? x : a), null);
-  if (!b || b.d > (estado.pos ? BICICLETAR_METROS : BICICLETAR_ESTACAO_METROS)) return "";
-  return `<div class="cartao" id="bicicletar" style="cursor:pointer"><p class="dica" style="margin-top:0">Bicicletar mais próximo ${estado.pos ? "de você" : "da estação"}</p>
+  return !b || b.d > (estado.pos ? BICICLETAR_METROS : BICICLETAR_ESTACAO_METROS) ? null : b;
+}
+
+function cartaoBicicletar(estacao) {
+  const b = bicicletarPerto(estacao);
+  return !b ? "" : `<div class="cartao" id="bicicletar" style="cursor:pointer"><p class="dica" style="margin-top:0">Bicicletar mais próximo ${estado.pos ? "de você" : "da estação"}</p>
     <strong>🚲 ${esc(b.nome)}</strong> <span class="linha-nome">nº ${esc(b.numero)}</span><br>
     <span class="distancia">${metros(b.d)} em linha reta</span>
     <div><button type="button" class="faixa-outro link-outro" aria-haspopup="dialog">O que é ›</button></div></div>`;
@@ -1642,7 +1812,12 @@ function diaDeAmanha(t, linhas = []) {
   if (diaEspecial(regras, data) && !regras?.operacoes?.[data]?.grade_comum) return { situacao: "especial", mais, data };
   // A grade guardada é a do próximo dia (ou da segunda): só serve para um dia do mesmo tipo.
   const tipoGuardado = tipoDoDia(estado.dados.proximoEhSegunda ? 1 : (t.diaSemana + 1) % 7);
-  const grade = diaSemana !== 0 && tipoDoDia(diaSemana) === tipoGuardado ? estado.proximo : null;
+  // Mais adiante (no Ano-Novo de sexta, o VLT Cariri só volta na segunda), a grade comum daquele dia.
+  let grade = diaSemana !== 0 && tipoDoDia(diaSemana) === tipoGuardado ? estado.proximo : null;
+  if (!grade && diaSemana !== 0 && mais > 1) {
+    buscarComuns();
+    grade = estado.comuns?.[tipoDoDia(diaSemana)] ?? null;
+  }
   if (!grade) return { situacao: "desconhecido", mais, data };
   const evitar = new Set(grade.linhas.filter((l) => linhaParada(regras, data, l.nome)).map((l) => l.id));
   // Lembrete e "Avisar alguém" sabem de hoje e amanhã; mais adiante ([depois]), só o roteiro.
@@ -2796,6 +2971,7 @@ function render() {
   else if (partes[0] === "personalizar") telaPersonalizar();
   else if (partes[0] === "noticias") telaNoticias();
   else if (partes[0] === "dias-especiais") telaDiasEspeciais(partes[1]);
+  else if (partes[0] === "semana") telaSemana(partes[1]);
   else if (partes[0] === "sobre-voce") telaSobreVoce(partes[1] === "inicio");
   else if (partes[0] === "ir") irParaLugar(partes[1]);
   else if (partes[0] === "rotas") telaRotas();
@@ -2872,6 +3048,7 @@ async function reler() {
   try {
     const dados = await carregar();
     const proximo = await dados.proximoDia().catch(() => estado.proximo);
+    if (estado.comuns) estado.comuns = await dados.comuns().catch(() => estado.comuns);
     estado.dados = dados;
     estado.proximo = proximo;
     if (!ocupado()) render();

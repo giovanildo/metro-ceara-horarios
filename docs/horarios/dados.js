@@ -86,11 +86,17 @@ async function json(nome) {
 
 /**
  * A grade de um tipo de dia (ou a de dia útil, se ainda não houver). Com [prever], a
- * última de um dia comum ("normais"): a de um feriado não serve de previsão.
+ * última de um dia comum ("normais"): a de um feriado não serve de previsão. A de um dia com
+ * aviso que mantém a grade comum (sábados da escala 5x2) serve, se for mais nova e estiver
+ * inteira: em 27/12/2026 o sábado "normal" ainda era o de 12/12, com a Nordeste antiga.
  */
 async function carregarGrade(indice, tipo, prever = false) {
-  const tipos = prever && indice.normais ? { ...indice.tipos, ...indice.normais } : indice.tipos;
-  const info = tipos[tipo] || tipos["dia-util"];
+  const doTipo = (t) => {
+    const dia = indice.tipos[t], normal = prever ? indice.normais?.[t] : null;
+    if (normal && dia?.grade_comum && dia.data > normal.data && dia.viagens >= normal.viagens * 0.9) return dia;
+    return normal || dia;
+  };
+  const info = doTipo(tipo) || doTipo("dia-util");
   if (!info) return null;
   const g = await json(info.arquivo);
   return new Grade(g);
@@ -152,6 +158,9 @@ export async function carregar() {
         else l.push({ ...op, dias: [d], hoje: d === hoje.data });
         return l;
       }, []),
+    // Um dia útil e um sábado comuns, para comparar em "A semana" (semana.js).
+    comuns: () => Promise.all([carregarGrade(indice, "dia-util", true), carregarGrade(indice, "sabado", true)])
+      .then(([util, sabado]) => ({ "dia-util": util, sabado: sabado?.tipo === "sabado" ? sabado : null })),
     proximoDia: () => (proximoEspecial ? Promise.resolve(null) : carregarGrade(indice, proximoTipo, true)),
   };
 }

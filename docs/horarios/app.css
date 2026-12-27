@@ -503,3 +503,56 @@ dialog.folha[open] { animation: sobe .25s ease-out; }
 .dia-especial .por-linha { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--borda); }
 .dia-especial .por-linha b { margin-left: auto; white-space: nowrap; }
 .dia-especial .palavras { margin: 0; padding-top: 8px; border-top: 1px solid var(--borda); }
+
+/* Dia sem metrô (domingo comum, Natal, Ano-Novo) e "A semana" */
+.sem-metro { background: var(--cartao); color: var(--cartao-texto); border-radius: 20px; margin: 4px 0 12px; overflow: hidden; }
+.sem-metro > div { padding: 16px; }
+.sem-metro h2 { font-size: 1.4rem; line-height: 1.25; margin: 0; font-weight: 700; }
+.sem-metro p { margin: 6px 0 0; }
+.sem-metro .sm-volta { font-size: 1.05rem; }
+.sem-metro .sm-onde, .sem-metro .sm-motivo { font-size: .9rem; }
+.sem-metro .botao { margin-top: 14px; }
+.sm-ida { border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); margin-top: 12px; padding-top: 10px; }
+.sm-ida strong, .sm-ida span { display: block; }
+.sem-metro.festa { background: var(--festa); color: #fff; }
+.sem-metro.festa svg { display: block; width: 100%; }
+.sem-metro.festa > div { padding-top: 10px; }
+.sem-metro.festa .sm-saudacao { margin: 0; font-weight: 700; }
+.sem-metro.festa .botao { background: #fff; color: var(--festa); }
+.sm-passar { text-align: center; margin: 4px 0 12px; }
+.semana { border: 1px solid var(--borda); border-radius: 20px; padding: 14px 16px 4px; margin: 0 0 12px; }
+.semana > h2 { margin: 0; font-size: 1.15rem; }
+.semana > .dica { margin: 2px 0 8px; }
+.semana-dia { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; border-top: 1px solid var(--borda); text-decoration: none; }
+.guia .semana > :first-child, .guia .semana > :first-child > .semana-dia { border-top: 0; }
+a.semana-dia::after, summary.semana-dia::after { content: "›"; font-size: 1.4rem; margin-left: auto; color: var(--texto-2); }
+summary.semana-dia { list-style: none; cursor: pointer; }
+summary.semana-dia::-webkit-details-marker { display: none; }
+summary.semana-dia::after { transform: rotate(90deg); }
+.semana-aberta[open] summary.semana-dia::after { transform: rotate(-90deg); }
+.semana-cor { flex: none; width: 10px; height: 34px; border-radius: 5px; background: #8b8d98; }
+.semana-cor.normal { background: #7dbb8a; }
+.semana-cor.sabado { background: #6f9be0; }
+.semana-cor.cedo, .semana-cor.tarde, .semana-cor.especial { background: #f0b429; }
+.semana-quando { flex: none; min-width: min(5rem, 30%); font-size: .82rem; line-height: 1.25; color: var(--texto-2); }
+.semana-quando b { display: block; font-size: 1rem; white-space: nowrap; color: var(--texto); }
+.semana-oque { min-width: 0; overflow-wrap: anywhere; }
+.semana-oque small { display: block; font-size: .86rem; color: var(--texto-2); }
+.semana-pe { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 12px; border-top: 1px solid var(--borda); padding: 6px 0; }
+.semana-pe a { font-weight: 700; font-size: .9rem; text-decoration: none; padding: 8px 0; color: #44598f; }
+.semana-pe .link-compartilhar { margin: 0; padding: 8px 0; }
+.semana .aberto { background: var(--neutro); border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; font-size: .95rem; }
+.semana .aberto p { margin: 6px 0; }
+.semana .por-linha { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
+.semana .por-linha b { margin-left: auto; text-align: right; }
+.semana table { width: 100%; border-collapse: collapse; margin-bottom: 6px; border-bottom: 1px solid var(--borda); }
+.semana th { font-size: .8rem; font-weight: 500; color: var(--texto-2); text-align: left; vertical-align: bottom; }
+.semana th, .semana td { padding: 4px 0; }
+.semana th + th, .semana td + td { text-align: right; padding-left: 8px; white-space: nowrap; }
+.semana .palavras { font-size: .88rem; border-top: 1px solid var(--borda); padding-top: 8px; }
+.para-hoje { border: 1px solid var(--borda); border-radius: 20px; padding: 2px 16px; margin: 0 0 12px; }
+.para-hoje > * { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 0; font: inherit; color: inherit; text-align: left;
+  text-decoration: none; background: none; border: 0; cursor: pointer; }
+.para-hoje > * + * { border-top: 1px solid var(--borda); }
+.para-hoje > *::after { content: "›"; font-size: 1.4rem; margin-left: auto; color: var(--texto-2); }
+@media (prefers-color-scheme: dark) { .semana-pe a { color: #b3c5ff; } }
