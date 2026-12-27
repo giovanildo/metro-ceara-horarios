@@ -1,0 +1,6 @@
+• Tela nova para o dia sem metrô e VLT: diz logo quando eles voltam. No domingo, mostra a semana, com o sábado, os feriados e os dias que fecham mais cedo.
+• Feriado que o Metrofor ainda não avisou aparece na semana: "aguarde o aviso".
+• Domingo com metrô, como no Enem: os horários aparecem logo ao abrir o app.
+• Natal e Ano-Novo têm uma tela própria.
+• A previsão de amanhã não usa mais os horários de véspera de feriado.
+• Letra grande sem cortes e textos mais claros no TalkBack.
