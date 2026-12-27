@@ -8,9 +8,10 @@ do passado, para o app de teste (versão debug) no emulador viver dias passados.
   (o último commit do ramo `dados` até ela).
 - GET /<arquivo> → o arquivo daquele commit (indice.json, gtfs-*.zip, regras.json…).
 
-O regras.json sai com dois ajustes, para o teste nunca pedir nada ao Metrofor e mostrar o app
+O regras.json sai com três ajustes, para o teste nunca pedir nada ao Metrofor e mostrar o app
 como ele é hoje: "download_grade" › "enderecos" aponta para um endereço local que recusa na
-hora, e "mostrar_situacao" fica como no regras.json atual (desligado desde 21/12/2026).
+hora, "mostrar_situacao" fica como no regras.json atual (desligado desde 21/12/2026) e o
+"calendario" de feriados é o do projeto (só entrou nos dados em 23/12/2026).
 
 No emulador, o app lê o endereço deste espelho de files/debug_mirror.txt
 (http://10.0.2.2:8800/), só na versão de teste (ScheduleStore.debugMirror).
@@ -27,6 +28,8 @@ from datetime import datetime
 
 RAIZ = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
 RAMO = "origin/dados"
+with open(f"{RAIZ}/app/src/main/assets/regras.json", encoding="utf-8") as _f:
+    CALENDARIO = json.load(_f)["calendario"]
 
 
 def git(*args, texto=True):
@@ -60,6 +63,7 @@ def regras_ajustadas(bruto):
     dg["ordem"] = ["github", "metrofor"]
     dg["esperas_seg"] = [0, 0]
     dg["mostrar_situacao"] = False
+    regras["calendario"] = CALENDARIO
     return json.dumps(regras, ensure_ascii=False).encode()
 
 
