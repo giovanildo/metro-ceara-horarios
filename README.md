@@ -1215,7 +1215,8 @@ bater mais, a entrada é ignorada, em vez de ir para a estação errada.
 
 ### Letra grande e leitor de tela (TalkBack)
 
-Regras tiradas do diagnóstico de 26/12/2026 (letra em 130% e 200%, TalkBack no emulador):
+Regras tiradas do diagnóstico de 26/12/2026 (letra em 130% e 200%, TalkBack no emulador), no
+app desde a 1.166:
 
 - **Título é título:** nome de tela e de seção leva `Modifier.asHeading()`
   (`ui/Accessibility.kt`), para a pessoa pular de título em título em vez de ouvir tudo.
@@ -1515,13 +1516,33 @@ Quatro coisas para o app crescer pelo uso, sem anúncio:
   (`res/drawable-nodpi/qr_passar.png` e `docs/horarios/qr-passar.png`).
 - **Convite para avaliar** (só app): **tirado em 18/12/2026**, esperando decisão
   (ver [Perguntas tiradas do app](#perguntas-tiradas-do-app-18122026)).
-- **Convite no domingo** (app e lite, 1.116): no domingo sem operação, a tela
-  inicial não tem horário para mostrar e a pessoa não tem pressa. Embaixo dos
-  cartões das estações aparece "Hoje o metrô não roda. Conhece alguém que pega
-  metrô durante a semana?" com **Passar o app para alguém** (a mesma janela do
-  Mais). Só nesse dia: domingo com operação anunciada e os outros dias seguem
-  sem convite. No app, `SundayShareCard` em `ui/SundayNotice.kt`; na lite, o
-  botão `#domingo-passar` em `telaInicio()`.
+- **Convite no domingo** (app e lite, 1.116): desde 27/12/2026 faz parte da
+  [tela do dia sem metrô](#dia-sem-metrô-e-a-semana-27122026); "Passar o app para
+  alguém" só aparece no domingo sem mudança anunciada para a semana.
+
+### Dia sem metrô e "A semana" (27/12/2026)
+
+No app desde a 1.166; na lite desde 27/12/2026. Quando nenhuma linha circula (domingo sem
+operação, Natal, Ano-Novo ou outro dia em que o aviso para todas), a tela inicial é outra:
+
+- **A resposta primeiro:** "Hoje não tem metrô nem VLT", quando a linha da pessoa volta e um
+  botão que abre o planejamento nesse dia. Com Casa e Trabalho guardados, a ida já vem pronta.
+- **Natal e Ano-Novo** têm desenho e saudação; noutra parada geral, o motivo é a manchete do
+  aviso, com o link. Nesses dias há "Avisar alguém que hoje não tem metrô".
+- **"A semana"**, só no domingo: os próximos 7 dias da linha, com o que muda (fecha mais cedo,
+  sem metrô, sábado diferente). Tocar num dia abre todas as linhas e, no sábado, a tabela "um
+  metrô a cada" comparada com a semana. "Mandar para alguém" manda o resumo com o link.
+- Depois vêm os avisos que a tela ainda não disse, o Bicicletar perto e o passatempo.
+
+A regra é a mesma nos dois: `data/WeekPlan.kt` no app (testes em `WeekPlanTest.kt`, com o
+quadro real em `semana-grades.txt`) e `docs/horarios/semana.js` na lite; mudou uma, mude a
+outra. Telas: `ui/NoServiceHome.kt` e `ui/WeekScreen.kt`; na lite, `telaSemMetro` e
+`telaSemana`. Os links usam `app-semana`, `app-sem-metro`, `lite-semana` e `lite-sem-metro`.
+
+**A previsão é sempre a de um dia comum.** O aviso de um dia que passou sai do `regras.json`;
+sem ele, a grade curta de 24/12 parecia comum e virava a previsão da segunda. O app agora usa
+a grade comum guardada à parte e a confere com a do espelho (`normais` do `indice.json`), a
+cada abertura e também no domingo (`ScheduleStore.bestForecast` e `syncForecasts`, desde a 1.166).
 
 O `regras.json` é a **fonte única** das regras que não vêm do GTFS (bike,
 integrações, passagem, endereços, posições corrigidas, acessibilidade, horários de pico e lugares): o app (`data/Regras.kt`), o
@@ -1710,8 +1731,9 @@ baixa: o feed não diz de que dia é e o Metrofor pode ainda servir a de ontem.
 Nesse intervalo, sem a grade de hoje, a tela diz "O Metrofor publica os
 horários de hoje depois da meia-noite e quarenta. Até lá, o app mostra os que
 já tem." (em cinza, e não "Conecte-se à internet"); com o app aberto, ele
-baixa sozinho às 00:40. Num **domingo sem operação anunciada** o app não baixa:
-a grade desses dias é cópia da de dia útil e não mostraria nada.
+baixa sozinho às 00:40. Num **domingo sem operação anunciada** o app não baixa a do
+dia, que é cópia da de dia útil e não mostraria nada: só confere as previsões de segunda e
+de sábado.
 Não há reserva no espelho: se o Metrofor falhar, o app fica com a última grade
 guardada do mesmo tipo de dia, e o banco do APK é o último recurso. Se o
 Metrofor responde mas recusa (21/12/2026: "403 Proibido" para tudo que não era
@@ -1971,7 +1993,9 @@ Detalhes que valem saber:
   (25/10) uma grade própria. Por isso, num domingo **sem operação anunciada**,
   **nenhum horário aparece** (`isSundayWithoutService`, em `data/Clock.kt`):
   hora na tela dá a impressão de que hoje tem metrô, e a pessoa vai à estação
-  à toa. Tela inicial, widget, tela da estação e roteiro mostram só "Hoje é
+  à toa. A tela inicial é outra (ver
+  [Dia sem metrô e "A semana"](#dia-sem-metrô-e-a-semana-27122026)): na semana, a hora
+  vem sempre ao lado do nome do dia. Widget, tela da estação e roteiro mostram só "Hoje é
   domingo: metrô e VLT não circulam. Voltam segunda, a partir das 05:30." (sem
   a grade de segunda conhecida, "Só há operação aos domingos quando o Metrofor
   anuncia"). Linha anunciada como parada na segunda e segunda com operação
@@ -1986,8 +2010,9 @@ Detalhes que valem saber:
   tiver sido baixada, o app não inventa horário. A previsão usa a última grade
   de um **dia comum** do mesmo tipo: a de um feriado não serve (a de Finados
   virou a previsão da terça seguinte). Por isso, a cada grade de dia comum
-  baixada, o app guarda uma cópia à parte (`normal_<tipo>.db`); se a guardada
-  for de um dia especial, a previsão usa essa cópia ou a do APK. A lite usa a
+  baixada, o app guarda uma cópia à parte (`normal_<tipo>.db`). Desde a 1.166 a
+  previsão usa primeiro essa cópia, que o app confere a cada abertura com a última
+  grade comum do espelho. A lite usa a
   última comum do espelho (`normais` no índice).
   **Se amanhã tiver operação especial anunciada**, o app não prevê: a grade
   desse dia só sai depois da meia-noite, e o fim do dia diz "amanhã o horário é
@@ -2246,9 +2271,9 @@ Estas vêm do feed oficial, não do app:
    quadros publicados e eles divergirem, é preciso modelar os dias à mão.
    **Domingo é o caso mais grave:** metrô e VLTs normalmente não circulam, a
    não ser em operação especial (eleição, ENEM, eventos), mas o feed diz que
-   sim. Por isso, aos domingos, o app põe um aviso em destaque na tela inicial
-   e na de partidas e, sem operação anunciada pelo Metrofor, não mostra horário
-   nenhum, só quando o metrô volta na segunda.
+   sim. Por isso, no domingo sem operação anunciada pelo Metrofor, a tela inicial
+   diz que não tem metrô nem VLT e quando eles voltam, e a de partidas põe um aviso
+   em destaque, sem os horários do dia.
 2. **O `calendar_dates.txt` está desatualizado**: lista feriados de 2025,
    enquanto o feed diz valer até 2027. O app ignora esse arquivo.
 3. **Não há `transfers.txt`.** As três baldeações reais foram derivadas por
