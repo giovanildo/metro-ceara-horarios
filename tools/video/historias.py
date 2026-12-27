@@ -15,6 +15,7 @@ As conversas são genéricas (sem imitar nenhum app) e as telas vêm do app de v
     python3 tools/video/historias.py carlito      # reel para páginas de bairro (divulgacao/paginas-do-bairro/)
     python3 tools/video/historias.py feriados     # novidade da 1.165, fim de ano (divulgacao/instagram-feriados/)
     python3 tools/video/historias.py amanha       # planejar a viagem de amanhã (divulgacao/instagram-amanha/)
+    python3 tools/video/historias.py domingo      # tela de domingo com a semana (divulgacao/instagram-domingo/)
 """
 import math
 import os
@@ -242,8 +243,9 @@ def tela(texto, nome, y_tela, alvo, dur=3.4, aperta=None, texto2=None, t2=None, 
     return cena, dur
 
 
-def fim(frase="Horários de metrô e VLT no celular", loja="Grátis no Google Play · sem anúncios", chamada=None):
-    """O final com o ícone e o link. [chamada]: frase grande em cima (ex.: o pedido para mandar)."""
+def fim(frase="Horários de metrô e VLT no celular", loja="Grátis no Google Play · sem anúncios", chamada=None, endereco=None):
+    """O final com o ícone e o link. [chamada]: frase grande em cima (ex.: o pedido para mandar).
+    [endereco]: no feed, o endereço por extenso no lugar de "Link na bio" (quando a bio leva a outro lugar)."""
     def cena(fm, t):
         im = Image.new("RGB", (W, fm.h), CLARO)
         if chamada:
@@ -257,8 +259,8 @@ def fim(frase="Horários de metrô e VLT no celular", loja="Grátis no Google Pl
         y = texto_central(d, "Metrô Ceará", F(B, 96), cy + 260, fill=INK)
         y = texto_central(d, frase, F(R, 44), y + 6, fill=CINZA)
         y = texto_central(d, loja, F(B, 44), y + 10, fill=AZUL)
-        nota = "Toque no link" if fm.story else "Link na bio"
-        fb = F(B, 44)
+        nota = "Toque no link" if fm.story else (endereco or "Link na bio")
+        fb = F(B, 38 if nota == endereco else 44)
         tw = d.textlength(nota, font=fb)
         d.rounded_rectangle(((W - tw) / 2 - 44, y + 40, (W + tw) / 2 + 44, y + 130), 45, fill=AZUL)
         d.text(((W - tw) / 2, y + 60), nota, font=fb, fill=WHITE)
@@ -489,6 +491,9 @@ BAIRRO = {
 # domingo simulado 3/1/2027 18:30, Maracanaú → José de Alencar, previsão da grade de dia útil.
 FE = [(0.0, ["Trabalho no dia 31..."], "Ju"), (0.5, ["Tem metrô? E no dia 1º?"], "Ju")]
 AM = [(0.0, ["Amanhã volto a trabalhar..."], "Ana"), (0.5, ["Preciso estar no Centro às 8h"], "Ana")]
+# 27/12/2026: a tela do dia sem metrô, com a semana. Telas da lite (no app, só na 1.166), Chrome a
+# 432x960 (2,5x), domingo simulado 27/12/2026 17:10, Maracanaú, com os dados publicados no dia.
+DO = [(0.0, ["Bora pro Centro de metrô?"], "Lia"), (0.5, ["Domingo tem metrô?"], "Lia")]
 NOVIDADES = {
     "feriados": ("feriados", [
         conversa("Tem metrô no dia 31?", "Ju", FE, 2.2, cor=VERMELHO, zoom=1.3),
@@ -516,6 +521,18 @@ NOVIDADES = {
             (1.2, ["Vou dormir tranquila!"], "Ana")], 2.8, zoom=1.1),
         fim("Horários do metrô e do VLT", "Grátis no Google Play · sem anúncios",
             chamada="Manda pra quem pega o metrô amanhã")]),
+    "domingo": ("domingo", [
+        conversa("Domingo tem metrô?", "Lia", DO, 2.2, zoom=1.3),
+        tela("Hoje não. Volta amanhã!", "domingo-inicio.png", 0, (62, 262, 1018, 420), 2.5),
+        tela("E como fica a sua semana", "domingo-inicio.png", 480, (52, 716, 1028, 1580), 2.8),
+        tela("Toque no dia que muda", "domingo-inicio.png", 480, (83, 1022, 998, 1156), 2.2, aperta=1.4),
+        tela("Dia 31 fecha mais cedo", "domingo-quinta.png", 250, (100, 785, 982, 1398), 2.8),
+        tela("Sábado também muda", "domingo-sabado.png", 700, (100, 1090, 982, 1462), 2.6),
+        conversa("Domingo, veja a semana", "Lia", seguir(DO) + [
+            (0.2, ["Hoje não. Na Maracanaú, volta", "amanhã, a partir das 05:33."], None),
+            (0.9, ["E quinta fecha mais cedo!"], None), (1.6, ["Vou mandar pro grupo!"], "Lia")], 3.0, zoom=1.1),
+        fim("Horários do metrô e do VLT", "Abre no navegador, sem instalar",
+            chamada="Manda pro grupo de quem pega o metrô", endereco="metrocearahorarios.com.br/horarios")]),
 }
 
 

@@ -95,7 +95,11 @@ VIDEO_WORK=/tmp/metro-video python3 tools/video/build_iphone.py
   Novidades do app: `historias.py feriados` (1.165, dia 31/12 e 1º/1) grava em
   `divulgacao/instagram-feriados/`, com as telas `capturas/instagram/feriados-*.png`;
   `historias.py amanha` (planejar a viagem de amanhã num domingo) grava em
-  `divulgacao/instagram-amanha/`, com `capturas/instagram/amanha-*.png`.
+  `divulgacao/instagram-amanha/`, com `capturas/instagram/amanha-*.png`;
+  `historias.py domingo` (a tela do dia sem metrô, com a semana) grava em
+  `divulgacao/instagram-domingo/`, com `capturas/instagram/domingo-*.png`, da lite no
+  Chrome a 432×960 (2,5×), domingo simulado 27/12/2026 17:10, Maracanaú. O final dele
+  leva ao endereço da lite (`fim(..., endereco=)`), porque a Play ainda não tinha a tela.
 - `instagram_app.py` — o carrossel da Nina (dia 16), em roxo (a cor do rostinho no
   app); as funções de carrossel (`capa`, `tela`, `lista`, `final`) ficam para posts
   que precisem ser imagem. A fonte não tem a seta nem o visto: o script desenha.
