@@ -54,6 +54,7 @@ fun NameStorySection(stationName: String, story: NameStory, modifier: Modifier =
             detail = null,
             link = story.link,
             modifier = Modifier.padding(top = 4.dp),
+            about = stringResource(R.string.name_story_title),
         )
         ShareActionButton(onClick = { shareNameCard(context, stationName, story) })
     }

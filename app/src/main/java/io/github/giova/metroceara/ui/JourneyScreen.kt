@@ -703,10 +703,11 @@ private fun JourneyResultSheet(
             .padding(start = 18.dp, end = 18.dp, bottom = 24.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            val title = stringResource(R.string.route_title, plainName(origin.stopName), destinationName)
             Text(
-                text = stringResource(R.string.route_title, plainName(origin.stopName), destinationName),
+                text = title,
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).asHeading().spokenAs(spokenArrows(title)),
             )
             // Inverte ida e volta (não vale para um lugar, que não é estação de partida).
             onSwap?.let {
@@ -730,7 +731,7 @@ private fun JourneyResultSheet(
                         pickForTomorrow = true; pickingTime = true
                     }
                 },
-                label = { Text(nextDay.label) },
+                label = { Text(nextDay.label, modifier = Modifier.spokenAs(spokenDays(nextDay.label))) },
             )
         }
         result.notice?.let {

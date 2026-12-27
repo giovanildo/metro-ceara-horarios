@@ -2,10 +2,13 @@ package io.github.giova.metroceara.ui
 
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextAlign
@@ -193,14 +197,18 @@ private fun RowScope.TabItem(selected: Boolean, icon: ImageVector, label: Int, s
 /** "Planeje sua viagem" quebra em duas linhas em vez de virar "Planeje…". */
 @Composable
 private fun TabLabel(label: Int, small: Boolean) {
-    Text(
-        text = stringResource(label),
-        textAlign = TextAlign.Center,
-        maxLines = 2,
-        lineHeight = if (small) 13.sp else 14.sp,
-        fontSize = if (small) 11.sp else MaterialTheme.typography.labelMedium.fontSize,
-        letterSpacing = if (small) 0.sp else MaterialTheme.typography.labelMedium.letterSpacing,
-    )
+    val density = LocalDensity.current
+    val scale = tabFontScale(density.fontScale, LocalConfiguration.current.screenWidthDp)
+    CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
+        Text(
+            text = stringResource(label),
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            lineHeight = if (small) 13.sp else 14.sp,
+            fontSize = if (small) 11.sp else MaterialTheme.typography.labelMedium.fontSize,
+            letterSpacing = if (small) 0.sp else MaterialTheme.typography.labelMedium.letterSpacing,
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -151,7 +151,7 @@ private fun TimeColumn(view: StyleView, item: HomeDeparture, leaves: Boolean, mo
         )
         return
     }
-    Column(horizontalAlignment = Alignment.End, modifier = modifier) {
+    Column(horizontalAlignment = if (bigText()) Alignment.Start else Alignment.End, modifier = modifier) {
         val left = minutesUntil(departure, view.now)
         Text(
             text = if (leaves) leaveLabel(left) else relativeLabel(left),
@@ -179,15 +179,40 @@ private fun ViaLine(item: HomeDeparture, style: TextStyle = MaterialTheme.typogr
     item.via?.let { Text(text = stringResource(R.string.station_via, it), style = style) }
 }
 
+/**
+ * O sentido e, à direita, o horário. Com a letra grande, o horário vai para baixo:
+ * lado a lado, sobrava tão pouco que "Benedito" quebrava no meio.
+ */
+@Composable
+private fun DirectionAndTime(
+    verticalAlignment: Alignment.Vertical,
+    time: @Composable () -> Unit,
+    direction: @Composable (Modifier) -> Unit,
+) {
+    if (bigText()) {
+        Column(Modifier.fillMaxWidth()) {
+            direction(Modifier)
+            time()
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = verticalAlignment,
+        ) {
+            direction(Modifier.weight(1f, fill = false).padding(end = 8.dp))
+            time()
+        }
+    }
+}
+
 /** Um sentido em linha, com o desenho do metrô virando. */
 @Composable
 private fun SentidoRow(view: StyleView, item: HomeDeparture, showVia: Boolean, leaves: Boolean = true) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        Row(modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp), verticalAlignment = Alignment.Bottom) {
+    // Embaixo do sentido (letra grande), o horário começa onde começa o nome, depois do desenho.
+    val timeModifier = if (bigText()) Modifier.padding(start = 50.dp) else Modifier
+    DirectionAndTime(Alignment.Bottom, time = { TimeColumn(view, item, leaves, timeModifier) }) { modifier ->
+        Row(modifier = modifier, verticalAlignment = Alignment.Bottom) {
             DirectionTurn(
                 toLeft = item.directionId == 0,
                 color = routeColor(view.station.routeColor),
@@ -199,7 +224,6 @@ private fun SentidoRow(view: StyleView, item: HomeDeparture, showVia: Boolean, l
                 if (showVia) ViaLine(item)
             }
         }
-        TimeColumn(view, item, leaves)
     }
     DayEndLine(item)
 }
@@ -285,12 +309,11 @@ private fun RailHere(label: String) {
 @Composable
 private fun RailEnd(view: StyleView, item: HomeDeparture) {
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f, fill = false).padding(end = 8.dp)) {
+        DirectionAndTime(Alignment.CenterVertically, time = { TimeColumn(view, item, leaves = true) }) { modifier ->
+            Column(modifier) {
                 DirectionLabel(headsign = item.headsign)
                 if (view.tripsOn(item).isEmpty()) ViaLine(item)
             }
-            TimeColumn(view, item, leaves = true)
         }
         DayEndLine(item)
     }
@@ -334,33 +357,43 @@ private fun RailPin(view: StyleView, trip: StationTrip) {
 
 @Composable
 private fun SidesStyle(view: StyleView) {
-    val (background, content) = tripColors()
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        view.leftFirst.forEach { item ->
-            val trip = view.tripsOn(item).firstOrNull()
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (trip != null) background else MaterialTheme.colorScheme.surface,
-                contentColor = if (trip != null) content else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f).fillMaxHeight().then(
-                    if (trip != null) Modifier.clickable { view.onOpen(trip.row.trip) } else Modifier,
-                ),
-            ) {
-                Column(Modifier.padding(12.dp)) {
-                    DirectionTurn(toLeft = item.directionId == 0, color = routeColor(view.station.routeColor), width = 40.dp)
-                    DirectionLabel(headsign = item.headsign, modifier = Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleSmall)
-                    if (trip == null) ViaLine(item, MaterialTheme.typography.titleSmall)
-                    Spacer(Modifier.size(6.dp))
-                    TimeColumn(view, item, leaves = true, modifier = Modifier.fillMaxWidth())
-                    view.tripsOn(item).forEach {
-                        HorizontalDivider(color = content.copy(alpha = 0.25f), modifier = Modifier.padding(vertical = 7.dp))
-                        Text(tripInRow(view, it, item, short = true), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
+    // Letra grande: os dois quadros vão um embaixo do outro; lado a lado, nenhum nome cabia.
+    if (bigText()) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            view.leftFirst.forEach { SideCard(view, it, Modifier.fillMaxWidth()) }
+        }
+    } else {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            view.leftFirst.forEach { SideCard(view, it, Modifier.weight(1f).fillMaxHeight()) }
         }
     }
     view.departures.forEach { DayEndLine(it) }
+}
+
+@Composable
+private fun SideCard(view: StyleView, item: HomeDeparture, modifier: Modifier) {
+    val (background, content) = tripColors()
+    val trip = view.tripsOn(item).firstOrNull()
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (trip != null) background else MaterialTheme.colorScheme.surface,
+        contentColor = if (trip != null) content else MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.then(
+            if (trip != null) Modifier.clickable { view.onOpen(trip.row.trip) } else Modifier,
+        ),
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            DirectionTurn(toLeft = item.directionId == 0, color = routeColor(view.station.routeColor), width = 40.dp)
+            DirectionLabel(headsign = item.headsign, modifier = Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleSmall)
+            if (trip == null) ViaLine(item, MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.size(6.dp))
+            TimeColumn(view, item, leaves = true, modifier = Modifier.fillMaxWidth())
+            view.tripsOn(item).forEach {
+                HorizontalDivider(color = content.copy(alpha = 0.25f), modifier = Modifier.padding(vertical = 7.dp))
+                Text(tripInRow(view, it, item, short = true), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
 }
 
 @Composable

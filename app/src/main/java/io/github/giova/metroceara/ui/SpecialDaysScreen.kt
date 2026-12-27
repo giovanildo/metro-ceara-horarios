@@ -43,6 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -134,6 +137,7 @@ private fun DayItem(item: SpecialDays.Item, routes: List<Route>, open: Boolean, 
     // Sem linhas nem link, não há o que abrir.
     val expandable = item.rows.isNotEmpty() || item.link != null
     val context = LocalContext.current
+    val state = stringResource(if (open) R.string.special_days_is_open else R.string.special_days_is_closed)
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = if (stopped) scheme.errorContainer else scheme.surfaceContainerHigh,
@@ -147,15 +151,17 @@ private fun DayItem(item: SpecialDays.Item, routes: List<Route>, open: Boolean, 
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .semantics { if (expandable) stateDescription = state }
                     .clickable(
                         enabled = expandable,
+                        role = Role.Button,
                         onClickLabel = stringResource(if (open) R.string.special_days_close else R.string.special_days_open),
                         onClick = onToggle,
                     )
                     .padding(14.dp),
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(min = 56.dp)) {
-                    Text(item.weekday, style = MaterialTheme.typography.labelMedium)
+                    Text(item.weekday, style = MaterialTheme.typography.labelMedium, modifier = Modifier.spokenAs(spokenDays(item.weekday)))
                     Text(item.date, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     item.until?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
                 }
@@ -177,7 +183,8 @@ private fun DayItem(item: SpecialDays.Item, routes: List<Route>, open: Boolean, 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                            // A linha e como ela fica se ouvem juntas, num toque só.
+                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp).semantics(mergeDescendants = true) {},
                         ) {
                             routes.firstOrNull { it.name == row.name }?.let {
                                 Box(Modifier.size(10.dp).clip(CircleShape).background(routeColor(it.colorHex)))

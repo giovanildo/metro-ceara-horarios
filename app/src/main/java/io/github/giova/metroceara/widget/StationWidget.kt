@@ -10,6 +10,8 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
+import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import io.github.giova.metroceara.MainActivity
@@ -39,6 +41,10 @@ open class StationWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         if (intent.action == StationWidget.ACTION_TICK) StationWidget.update(context)
     }
+
+    /** Mudou de tamanho: a letra do pequeno é recalculada ([fitWidgetText]). */
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
+        StationWidget.update(context)
 
     override fun onDisabled(context: Context) = StationWidget.cancelTick(context)
 }
@@ -91,7 +97,11 @@ object StationWidget {
             val shownStatus = status
             // "Não achei" aparece num redesenho só; o seguinte volta ao normal.
             if (shownStatus == Status.FAILED) status = null
-            small.forEach { manager.updateAppWidget(it, render(app, content, shownStatus, wide = false)) }
+            small.forEach {
+                val views = render(app, content, shownStatus, wide = false)
+                if (content != null) fitSmall(app, views, manager.getAppWidgetOptions(it), shownStatus != null || content.note != null)
+                manager.updateAppWidget(it, views)
+            }
             wide.forEach { manager.updateAppWidget(it, render(app, content, shownStatus, wide = true)) }
             scheduleTick(app, content?.nextTick)
         }
@@ -187,6 +197,7 @@ object StationWidget {
             views.setViewVisibility(ids.first, if (row == null) View.GONE else View.VISIBLE)
             if (row == null) return@forEachIndexed
             views.setTextViewText(ids.second, "→ " + plainName(row.headsign))
+            views.setContentDescription(ids.second, context.getString(R.string.widget_direction, plainName(row.headsign)))
             views.setTextViewText(ids.third, row.times.firstOrNull()?.let(::formatTime) ?: "—")
             val more = when {
                 row.nextDayLabel != null && row.times.isNotEmpty() -> row.nextDayLabel
@@ -209,6 +220,28 @@ object StationWidget {
         views.setViewVisibility(hidden, View.GONE)
         views.setOnClickPendingIntent(R.id.widget_root, openApp(context, content))
         return views
+    }
+
+    /**
+     * Letra grande no 2×2: o widget não rola, e em 200% o segundo horário saía cortado.
+     * Cada texto cresce até onde a altura do widget deixa.
+     */
+    private fun fitSmall(context: Context, views: RemoteViews, options: Bundle, note: Boolean) {
+        val metrics = context.resources.displayMetrics
+        val portrait = context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+        val height = options.getInt(
+            if (portrait) AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,
+        )
+        // Quanto a letra do celular aumenta cada tamanho (o Android aumenta menos as já grandes).
+        fun wanted(sp: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, metrics) / metrics.density
+        val fit = fitWidgetText(height, note, ::wanted)
+        views.setTextViewTextSize(R.id.widget_station, TypedValue.COMPLEX_UNIT_DIP, fit.station)
+        listOf(R.id.widget_dir1, R.id.widget_dir2, R.id.widget_more1, R.id.widget_more2, R.id.widget_note, R.id.widget_warning)
+            .forEach { views.setTextViewTextSize(it, TypedValue.COMPLEX_UNIT_DIP, fit.direction) }
+        listOf(R.id.widget_time1, R.id.widget_time2)
+            .forEach { views.setTextViewTextSize(it, TypedValue.COMPLEX_UNIT_DIP, fit.time) }
+        views.setTextViewTextSize(R.id.widget_refresh, TypedValue.COMPLEX_UNIT_DIP, fit.refresh)
+        views.setTextViewTextSize(R.id.widget_dot, TypedValue.COMPLEX_UNIT_DIP, fit.dot)
     }
 
     /** Tocar abre o app na tela da estação. */

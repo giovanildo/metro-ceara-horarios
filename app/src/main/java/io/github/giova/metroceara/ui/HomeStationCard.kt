@@ -248,7 +248,7 @@ private fun StationSummary(
                 IconButton(onClick = onRefresh, modifier = Modifier.size(40.dp)) {
                     Icon(
                         Icons.Filled.Refresh,
-                        contentDescription = stringResource(R.string.home_try_again),
+                        contentDescription = stringResource(R.string.widget_refresh),
                     )
                 }
             }
@@ -363,30 +363,45 @@ private fun CompactSummary(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
-            Text(
-                text = station.stopName,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = 8.dp).asHeading(),
-            )
-            Spacer(
-                Modifier
-                    .padding(horizontal = 6.dp)
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(routeColor(station.routeColor)),
-            )
-            Text(
-                text = "${station.routeName} · $subtitle",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-                maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
+            val name = @Composable { modifier: Modifier ->
+                Text(
+                    text = station.stopName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = modifier.asHeading(),
+                )
+            }
+            val dot = @Composable { modifier: Modifier ->
+                Spacer(modifier.size(8.dp).clip(CircleShape).background(routeColor(station.routeColor)))
+            }
+            val big = bigText()
+            val line = @Composable { modifier: Modifier ->
+                Text(
+                    text = "${station.routeName} · $subtitle",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = modifier,
+                    maxLines = if (big) Int.MAX_VALUE else 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
+            if (big) {
+                // Letra grande: a linha e a distância embaixo do nome; ao lado, viravam "Linha Nordest…".
+                Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                    name(Modifier)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        dot(Modifier.padding(end = 8.dp))
+                        line(Modifier.weight(1f))
+                    }
+                }
+            } else {
+                name(Modifier.padding(start = 8.dp))
+                dot(Modifier.padding(horizontal = 6.dp))
+                line(Modifier.weight(1f))
+            }
             if (onRefresh != null) {
                 IconButton(onClick = onRefresh, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.home_try_again), modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.widget_refresh), modifier = Modifier.size(20.dp))
                 }
             }
         }

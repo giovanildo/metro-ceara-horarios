@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.giova.metroceara.R
@@ -53,6 +54,8 @@ fun SourceLink(
     detail: String?,
     link: String?,
     modifier: Modifier = Modifier,
+    /** De que informação é a fonte, para quem ouve a tela: só "Fonte" se repetia sem dizer de quê. */
+    about: String = title,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     Text(
@@ -61,8 +64,9 @@ fun SourceLink(
         fontWeight = FontWeight.Medium,
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier
-            .clickable { open = true }
-            .padding(vertical = 4.dp),
+            .clickable(role = Role.Button) { open = true }
+            .padding(vertical = 4.dp)
+            .spokenAs(stringResource(R.string.source_spoken, label, about)),
     )
     if (open) SourceDialog(title, facts, detail, link, onDismiss = { open = false })
 }

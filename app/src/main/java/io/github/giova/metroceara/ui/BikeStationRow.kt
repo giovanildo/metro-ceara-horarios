@@ -1,6 +1,7 @@
 package io.github.giova.metroceara.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,11 +44,13 @@ fun BikeStationRow(
     ) {
         Icon(
             imageVector = Icons.AutoMirrored.Filled.DirectionsBike,
-            contentDescription = stringResource(R.string.bike_title),
+            // O título de cima já diz "Bicicletar mais próximo": aqui, o leitor de tela repetia.
+            contentDescription = null,
             modifier = Modifier.size(if (compact) 16.dp else 20.dp),
         )
         Column(modifier = Modifier.padding(start = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // Nome comprido ou letra grande: o "nº" passa para baixo, inteiro.
+            FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = bike.station.name,
                     style = if (compact) {
@@ -56,12 +59,12 @@ fun BikeStationRow(
                         MaterialTheme.typography.bodyLarge
                     },
                     fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(end = 8.dp),
                 )
                 Text(
                     text = stringResource(R.string.bike_number, bike.station.number),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 8.dp),
                 )
             }
             // Só a distância: o número de vagas é a capacidade da estação, não

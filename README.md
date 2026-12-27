@@ -1228,9 +1228,15 @@ Regras tiradas do diagnóstico de 26/12/2026 (letra em 130% e 200%, TalkBack no 
   preto quando o branco não chega ao contraste de 4,5 (o laranja do VLT Aeroporto e de
   Sobral dava 2,5). `RouteTextColorTest` confere todas as cores.
 
-Ainda em aberto: com a letra em 200%, o sentido quebra no meio da palavra no trilho da tela
-inicial, "Planeje sua viagem" sai cortado na barra de baixo e o widget pequeno corta o segundo
-horário.
+- **Letra grande empilha:** com `bigText()` (uns 150% num celular comum, antes em tela
+  estreita), o horário vai para baixo do sentido e os quadros "lado a lado" ficam um embaixo
+  do outro. Etiquetas e botões em fila usam `FlowRow`, que passa para baixo o que não cabe.
+- **Onde não dá para crescer, a letra para:** na barra de baixo, em 130% (`tabFontScale`); no
+  widget pequeno, no que a altura dele permite, com o horário maior que os nomes
+  (`fitWidgetText`).
+- **O que se ouve pode ser diferente do que se vê:** `Modifier.spokenAs` troca só a leitura,
+  sem mexer na tela. "Parangaba → Caucaia" vira "Parangaba para Caucaia" (`spokenArrows`),
+  "seg a sex" vira "segunda a sexta" (`spokenDays`) e "Fonte ›" diz de que informação é.
 
 ### Acessibilidade das estações (elevador, rampa, plataforma elevatória)
 

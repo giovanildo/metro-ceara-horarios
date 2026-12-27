@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.giova.metroceara.R
@@ -65,39 +67,59 @@ fun JourneyOptionCard(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(28.dp)
-                        .background(
-                            if (expanded) primary else MaterialTheme.colorScheme.surfaceVariant,
-                            RoundedCornerShape(8.dp),
-                        ),
+            // As etiquetas ficam à direita; sem espaço (letra grande), passam para baixo da duração.
+            FlowRow(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(end = 10.dp),
                 ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .defaultMinSize(28.dp, 28.dp)
+                            .background(
+                                if (expanded) primary else MaterialTheme.colorScheme.surfaceVariant,
+                                RoundedCornerShape(8.dp),
+                            )
+                            .padding(horizontal = 4.dp),
+                    ) {
+                        Text(
+                            text = number.toString(),
+                            fontWeight = FontWeight.Bold,
+                            color = if (expanded) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Text(
-                        text = number.toString(),
+                        text = formatDuration(arrival - view.itinerary.departure),
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = if (expanded) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Text(
-                    text = formatDuration(arrival - view.itinerary.departure),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f),
-                )
-                if (next) Pill(stringResource(R.string.option_next), MaterialTheme.colorScheme.secondaryContainer,
-                    MaterialTheme.colorScheme.onSecondaryContainer)
-                if (view.maybeDelayed) Pill(stringResource(R.string.option_maybe_delayed),
-                    MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
-                // Espera longa na integração: vale saber mesmo no próximo.
-                if (wait >= LONG_WAIT_MINUTES) Pill(stringResource(R.string.option_wait, wait),
-                    MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (next) Pill(stringResource(R.string.option_next), MaterialTheme.colorScheme.secondaryContainer,
+                        MaterialTheme.colorScheme.onSecondaryContainer)
+                    if (view.maybeDelayed) Pill(stringResource(R.string.option_maybe_delayed),
+                        MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+                    // Espera longa na integração: vale saber mesmo no próximo.
+                    if (wait >= LONG_WAIT_MINUTES) Pill(stringResource(R.string.option_wait, wait),
+                        MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+                }
             }
             Text(
                 text = "${formatTime(view.itinerary.departure)} → ${formatTime(arrival)}",
                 style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.spokenAs(
+                    stringResource(R.string.option_times_spoken, formatTime(view.itinerary.departure), formatTime(arrival)),
+                ),
             )
             Text(
                 text = stringResource(R.string.option_transfers, transfersText(view)),
@@ -110,7 +132,7 @@ fun JourneyOptionCard(
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 view.legs.forEachIndexed { i, leg ->
-                    if (i > 0) Text("→", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (i > 0) Text("→", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clearAndSetSemantics {})
                     Text(
                         text = leg.routeName,
                         color = onRouteColor(routeColor(leg.colorHex)),

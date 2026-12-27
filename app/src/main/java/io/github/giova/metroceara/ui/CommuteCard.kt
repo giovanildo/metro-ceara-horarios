@@ -130,7 +130,8 @@ fun CommuteCard(
                 view.lineColors.forEach { color ->
                     Spacer(Modifier.padding(end = 5.dp).size(9.dp).clip(CircleShape).background(routeColor(color)))
                 }
-                Text("${view.originName} → ${view.destinationName}", style = MaterialTheme.typography.bodyMedium)
+                val route = "${view.originName} → ${view.destinationName}"
+                Text(route, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.spokenAs(spokenArrows(route)))
             }
 
             if (pick == null) {
@@ -149,10 +150,11 @@ fun CommuteCard(
             Text(stringResource(R.string.dest_arrives, formatTime(pick.main.arrival)), style = MaterialTheme.typography.bodyMedium)
 
             view.route?.takeIf { it.legs.size > 1 }?.let { route ->
+                val stops = route.legs.map { "${formatTime(it.departure)} ${it.fromName}" }
                 Text(
-                    text = route.legs.joinToString(" → ") { "${formatTime(it.departure)} ${it.fromName}" },
+                    text = stops.joinToString(" → "),
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(top = 8.dp).spokenAs(stops.joinToString(", ")),
                 )
                 route.transfers.forEach { t ->
                     Text(

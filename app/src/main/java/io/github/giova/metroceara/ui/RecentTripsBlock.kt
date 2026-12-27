@@ -201,12 +201,21 @@ fun RecentTripsBlock(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .combinedClickable(onClick = { onOpen(row.trip) }, onLongClick = { removing = row })
+                    .combinedClickable(
+                        onLongClickLabel = stringResource(R.string.recent_remove),
+                        onLongClick = { removing = row },
+                        onClick = { onOpen(row.trip) },
+                    )
                     .padding(horizontal = 4.dp, vertical = 12.dp),
             ) {
                 Icon(Icons.Filled.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Column(Modifier.padding(start = 14.dp).weight(1f)) {
-                    Text(row.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    Text(
+                        row.title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.spokenAs(spokenArrows(row.title)),
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         row.lines.forEach { (_, color) ->
                             Spacer(
@@ -217,12 +226,13 @@ fun RecentTripsBlock(
                                     .background(routeColor(color)),
                             )
                         }
+                        val lines = row.lines.joinToString(" → ") { it.first } +
+                            if (row.walk) " · " + stringResource(R.string.recent_walk) else ""
                         Text(
-                            text = (row.lines.joinToString(" → ") { it.first }) +
-                                if (row.walk) " · " + stringResource(R.string.recent_walk) else "",
+                            text = lines,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 2.dp),
+                            modifier = Modifier.padding(start = 2.dp).spokenAs(lines.replace(" → ", " e ")),
                         )
                     }
                 }
@@ -248,7 +258,7 @@ fun RecentTripsBlock(
     removing?.let { row ->
         AlertDialog(
             onDismissRequest = { removing = null },
-            title = { Text(row.title) },
+            title = { Text(row.title, modifier = Modifier.spokenAs(spokenArrows(row.title))) },
             confirmButton = {
                 TextButton(onClick = { onRemove(row.trip); removing = null }) { Text(stringResource(R.string.recent_remove)) }
             },

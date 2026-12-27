@@ -124,8 +124,10 @@ fun RoutinesScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(16.dp)) {
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(r.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text(routineSummary(r), style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            val summary = routineSummary(r)
+                            Text(summary, style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.spokenAs(spokenDays(spokenArrows(summary))))
                             alerts.firstOrNull { it.routineId == r.id }?.let { a ->
                                 Text(
                                     stringResource(R.string.leave_next_alert, formatTime(a.departure - a.before),
