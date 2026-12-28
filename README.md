@@ -1228,7 +1228,6 @@ app desde a 1.166:
 - **Texto por cima da cor da linha** usa `onRouteColor` (`ui/theme/Theme.kt`): branco, ou
   preto quando o branco não chega ao contraste de 4,5 (o laranja do VLT Aeroporto e de
   Sobral dava 2,5). `RouteTextColorTest` confere todas as cores.
-
 - **Letra grande empilha:** com `bigText()` (uns 150% num celular comum, antes em tela
   estreita), o horário vai para baixo do sentido e os quadros "lado a lado" ficam um embaixo
   do outro. Etiquetas e botões em fila usam `FlowRow`, que passa para baixo o que não cabe.
@@ -1238,6 +1237,9 @@ app desde a 1.166:
 - **O que se ouve pode ser diferente do que se vê:** `Modifier.spokenAs` troca só a leitura,
   sem mexer na tela. "Parangaba → Caucaia" vira "Parangaba para Caucaia" (`spokenArrows`),
   "seg a sex" vira "segunda a sexta" (`spokenDays`) e "Fonte ›" diz de que informação é.
+
+Ainda em aberto: na lite, com a letra em 200%, "sai em 20 min" sai cortado em dia útil; e falta
+ouvir num celular de verdade se a voz do app e a do TalkBack se atropelam no modo viagem.
 
 ### Acessibilidade das estações (elevador, rampa, plataforma elevatória)
 
@@ -3237,8 +3239,9 @@ Metrofor com a verificação normal de certificado e não pede doação.
 
 ## Publicação no F-Droid
 
-O app vai ser distribuído pelo [F-Droid](https://f-droid.org), que compila a
-partir deste repositório. O que já está pronto aqui:
+O app **não está** no [F-Droid](https://f-droid.org) e não há envio planejado: ele está na
+Play Store, e o APK sai nas Releases. O preparo fica guardado, caso alguém peça. O F-Droid
+compila a partir deste repositório, e o que já está pronto aqui é:
 
 - **Textos e imagens da loja** em `fastlane/metadata/android/pt-BR/`: título,
   descrições, ícone, capturas de tela e `changelogs/<versionCode>.txt`.
