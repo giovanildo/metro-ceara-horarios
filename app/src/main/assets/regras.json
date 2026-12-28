@@ -955,6 +955,23 @@
   "operacoes": {
     "_sobre": "Dias de operação especial (feriado, domingo de ENEM ou eleição, Carnaval, véspera com encerramento mais cedo). O espelho acrescenta sozinho os que acha nas notícias do Metrofor (tools/operacoes.py); os escritos aqui ganham. Nesse dia, o app e a lite mostram a notícia (no lugar do aviso de domingo) e avisam nas linhas paradas. Formato: \"AAAA-MM-DD\": {\"titulo\", \"link\", \"publicada\", \"normal\" (true = a notícia diz que o horário não muda), \"paradas\": [linhas que não circulam, nomes como no app], \"horarios\": {linha: [\"HH:MM\" primeira, \"HH:MM\" última], aproximados, da tabela da notícia}, \"grade_comum\" (true = as linhas que rodam seguem a grade de sempre; só o registro de mudanças, tools/mudancas.py, usa)}.",
     "_fonte_escala_5x2": "Aviso dado só fora do site do Metrofor (nada lá até 17/12/2026), por isso escrito aqui: post do @oficialmetrofor de 16/12/2026 (https://www.instagram.com/p/DhBJf6RkgAg/), nota oficial (https://www.instagram.com/p/DhBu0uqCwGv/) e g1 CE de 16/12/2026 (https://g1.globo.com/ce/ceara/noticia/2026/12/16/escala-5x2-passageiros-vao-esperar-mais-por-metro-no-ceara-com-mudancas-nos-horarios.ghtml). Apagar depois de 16/01/2027.",
+    "_fonte_pre_reveillon": "Pré-Réveillon de Maracanaú: anunciado em 28/12/2026 pela Prefeitura e pelo Metrofor, segundo o OpiniãoCE e outros; nada no site nem no Instagram do Metrofor até a noite de 28/12. Carlito Benevides vem das 12 estações citadas (o trecho do São João). Apagar depois de 29/12/2026.",
+    "2026-12-28": {
+      "titulo": "Linha Sul também funciona na madrugada de 28 para 29/12, só entre Parangaba e Carlito Benevides, para o Pré-Réveillon de Maracanaú. Ônibus grátis da Virgílio Távora até a festa. Até a noite de 28/12, os horários da madrugada ainda não apareciam no site do Metrofor: pergunte na estação.",
+      "link": "https://www.opiniaoce.com.br/ceara/2026/12/28/metro-de-fortaleza-funcionara-durante-toda-a-madrugada-para-atender-publico-do-pre-reveillon-de-maracanau/",
+      "publicada": "2026-12-28",
+      "normal": false,
+      "grade_comum": true,
+      "paradas": []
+    },
+    "2026-12-29": {
+      "titulo": "Linha Sul também funciona na madrugada de 28 para 29/12, só entre Parangaba e Carlito Benevides, para o Pré-Réveillon de Maracanaú. Ônibus grátis da Virgílio Távora até a festa. Até a noite de 28/12, os horários da madrugada ainda não apareciam no site do Metrofor: pergunte na estação.",
+      "link": "https://www.opiniaoce.com.br/ceara/2026/12/28/metro-de-fortaleza-funcionara-durante-toda-a-madrugada-para-atender-publico-do-pre-reveillon-de-maracanau/",
+      "publicada": "2026-12-28",
+      "normal": false,
+      "grade_comum": true,
+      "paradas": []
+    },
     "2026-12-19": {"titulo": "Sem VLT em Sobral e no Cariri aos sábados até 16/1 (escala 5x2 dos funcionários). Em Fortaleza, metrô e VLT funcionam normalmente.", "link": "https://www.instagram.com/p/DhBJf6RkgAg/", "publicada": "2026-12-16", "normal": false, "grade_comum": true, "paradas": ["VLT Sobral - Linha Norte", "VLT Sobral - Linha Sul", "VLT Cariri"]},
     "2026-12-26": {"titulo": "Sem VLT em Sobral e no Cariri aos sábados até 16/1 (escala 5x2 dos funcionários). Em Fortaleza, metrô e VLT funcionam normalmente.", "link": "https://www.instagram.com/p/DhBJf6RkgAg/", "publicada": "2026-12-16", "normal": false, "grade_comum": true, "paradas": ["VLT Sobral - Linha Norte", "VLT Sobral - Linha Sul", "VLT Cariri"]},
     "2027-01-02": {"titulo": "Sem VLT em Sobral e no Cariri aos sábados até 16/1 (escala 5x2 dos funcionários). Em Fortaleza, metrô e VLT funcionam normalmente.", "link": "https://www.instagram.com/p/DhBJf6RkgAg/", "publicada": "2026-12-16", "normal": false, "grade_comum": true, "paradas": ["VLT Sobral - Linha Norte", "VLT Sobral - Linha Sul", "VLT Cariri"]},
