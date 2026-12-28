@@ -448,7 +448,7 @@ DIAS = {
         conversa("E a Linha Leste?", "Davi", D21, 2.6),
         tela("A obra, com a fonte de cada número", "site-leste.png", 250, (20, 1020, 1060, 1720), 3.2),
         conversa("Sem boato", "Davi", seguir(D21) + [
-            (0.3, ["41% pronta (out/2026),", "previsão para o fim de 2028."], None),
+            (0.3, ["50% pronta (set/2026),", "previsão para o fim de 2028."], None),
             (1.1, ["Bom saber!"], "Davi")], 2.8),
         fim("Centro – Papicu, por baixo da Aldeota", "Grátis · sem anúncios · sem cadastro")]),
     22: ("plataformas", [
