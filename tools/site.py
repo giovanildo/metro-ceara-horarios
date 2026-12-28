@@ -1076,11 +1076,15 @@ def pagina_linha_leste(d):
             l = linha_por_nome(d, e["integra"])
             if l:
                 selo_linha = " " + selo(d, l, raiz)
-        nova = ' <span class="tur-fato">voltou ao projeto em 2026</span>' if e.get("nova") else ""
+        nova = ' <span class="tur-fato">voltou ao projeto</span>' if e.get("nova") else ""
         nome = (f'<a href="{raiz}estacoes/{e["estacao"]}/">{esc(e["nome"])}</a>' if e.get("estacao") in por_slug else esc(e["nome"]))
         itens.append(f'<li style="--cl:{cor}"><span class="tur-n">{i}</span><h3>{nome}{selo_linha}{nova}</h3><p>{esc(e["texto"])}</p></li>')
     h.append('<section><h2>Estações previstas</h2><p class="dica">Nomes e ordem previstos no projeto atual. Sé, Luíza Távora e Leonardo Mota tinham saído '
-             f'do projeto em 2018 e voltaram em 2026.</p><ol class="tur-passos">{"".join(itens)}</ol></section>')
+             f'do projeto em 2018; voltaram, e a obra delas foi licitada em 2026.</p><ol class="tur-passos">{"".join(itens)}</ol></section>')
+    if ll.get("tuneis"):
+        h.append('<section><h2>Os túneis e a linha</h2><ul class="tur-ver">' + "".join(
+            f'<li><span>{esc(x["texto"])}</span>' + (f'<span class="dica">{esc(x["data"])}</span>' if x.get("data") else "") + "</li>"
+            for x in ll["tuneis"]) + "</ul></section>")
     h.append('<section><h2>A história da obra</h2><ul class="tur-ver">' + "".join(f"<li><span>{esc(x)}</span></li>" for x in ll["historia"]) + "</ul></section>")
     h.append(f'<section><h2>Depois do Papicu</h2><p>{esc(ll["depois"])}</p></section>')
     h.append(f'<p class="dica">Fontes: {links_fontes(ll["fontes"])}. Para o passeio de hoje, veja <a href="{raiz}fortaleza-de-metro/">Fortaleza de metrô</a>.</p>')

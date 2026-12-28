@@ -51,35 +51,49 @@
   ],
   "temas": ["🎭 Cultura", "🌊 Praia e mar", "🛍️ Compras", "⛪ Fé", "⚽ Futebol", "📖 Literatura e artes"],
   "linha_leste": {
+    "_sobre": "A data de cada número é a de quando foi DITO, não a de quando o vídeo ou a matéria apareceu: a palestra no IAB-CE é de out/2025 e só foi publicada em 15/12/2026; a entrevista ao Opinião CE é de 21/05/2025.",
     "cor": "#B38F00",
     "previsao": "fim de 2028",
     "extensao": "7,3 km",
     "tempo": "~15 min",
-    "andamento": {"valor": "41%", "data": "out/2026", "fonte": "Opinião CE (entrevista do secretário da Infraestrutura)", "link": "https://www.youtube.com/shorts/Ol0Ra8L_ZOU"},
+    "andamento": {"valor": "50%", "data": "set/2026", "fonte": "o secretário da Infraestrutura, em O POVO", "link": "https://mais.opovo.com.br/jornal/economia/2026/09/26/governo-do-estado-preve-fim-das-escavacoes-da-linha-leste-do-metro-em-2027-e-operacao-parcial.html"},
     "estacoes": [
-      {"nome": "Tirol-Moura Brasil", "integra": "Linha Oeste", "texto": "Na superfície. Integração com a Linha Oeste (VLT)."},
-      {"nome": "Chico da Silva", "integra": "Linha Sul", "estacao": "chico-da-silva", "texto": "Integração com a Linha Sul; a estação de hoje será ampliada."},
+      {"nome": "Tirol-Moura Brasil", "integra": "Linha Oeste", "texto": "Na superfície. Já funciona na Linha Oeste (VLT); será reformada para a integração."},
+      {"nome": "Chico da Silva", "integra": "Linha Sul", "estacao": "chico-da-silva", "texto": "Integração com a Linha Sul. A parte da Linha Leste estava quase pronta, faltando acabamento (out/2025)."},
       {"nome": "Sé", "nova": true, "texto": "Junto à Catedral Metropolitana e ao Paço Municipal; perto do Mercado Central."},
-      {"nome": "Colégio Militar", "texto": "Na Av. Santos Dumont. Cerca de 70% pronta (out/2026)."},
-      {"nome": "Luíza Távora", "nova": true, "texto": "Na praça da Central de Artesanato do Ceará (CeArt)."},
-      {"nome": "Nunes Valente", "texto": "“Bem adiantada”, segundo a Seinfra (out/2026)."},
-      {"nome": "Leonardo Mota", "nova": true, "texto": "Na região da Av. Santos Dumont."},
-      {"nome": "Papicu", "integra": "Linha Nordeste", "estacao": "papicu", "texto": "Debaixo do terminal de ônibus. Integração com a Linha Nordeste (VLT). Cerca de 25% pronta (out/2026)."}
+      {"nome": "Colégio Militar", "texto": "Na Av. Santos Dumont, a 32 m de profundidade. Quase 63% pronta (out/2025)."},
+      {"nome": "Luíza Távora", "nova": true, "texto": "Na praça da Central de Artesanato do Ceará (CeArt). O acesso ocupa só uma parte da praça."},
+      {"nome": "Nunes Valente", "texto": "Na Av. Santos Dumont. 56% pronta (out/2025). O tatuzão chegou aqui em julho de 2026."},
+      {"nome": "Leonardo Mota", "nova": true, "texto": "Na Av. Santos Dumont, perto da Av. Virgílio Távora e do Tribunal Regional do Trabalho. Também aparece nas notícias como “Virgílio Távora”."},
+      {"nome": "Papicu", "integra": "Linha Nordeste", "estacao": "papicu", "texto": "Ao lado do terminal de ônibus. Um túnel para pedestres vai ligar o metrô à estação do VLT (Linha Nordeste), sem passar pela rua. Cerca de 25% pronta (mai/2025)."}
+    ],
+    "tuneis": [
+      {"texto": "São dois túneis, um para cada sentido, cavados por dois tatuzões de cerca de 120 m e mil toneladas."},
+      {"texto": "1º túnel: já vai do Centro à Nunes Valente. Falta o trecho até o Papicu.", "data": "jul/2026"},
+      {"texto": "2º túnel: 35% pronto. O tatuzão chegou torto ao Colégio Militar em 2025 e precisou de resgate e manutenção.", "data": "jul/2026"},
+      {"texto": "O governo prevê terminar as escavações até o fim de 2027 e quer abrir uma parte da linha antes do resto, ainda sem data.", "data": "set/2026"},
+      {"texto": "Quando estiver pronta, a linha poderá levar até 150 mil passageiros por dia.", "data": "previsão"}
     ],
     "historia": [
       "2013 · chegam as duas tuneladoras (os “tatuzões”), vindas da China",
       "2014 · a obra começa, ao lado da Estação Chico da Silva",
       "2018 · o projeto é dividido em fases; o primeiro trecho vai até o Papicu, com cinco estações",
       "2020 · o tatuzão já tinha cavado 700 m de túnel, a 34 m de profundidade",
-      "2026 · Sé, Luíza Távora e Leonardo Mota voltam ao projeto; a obra delas é contratada em setembro",
-      "out/2026 · “É final de 2028 e ponto final”, diz o secretário da Infraestrutura"
+      "mai/2025 · o primeiro tatuzão chega ao Colégio Militar; “é final de 2028 e ponto final”, diz o secretário da Infraestrutura sobre a entrega",
+      "out/2025 · o secretário confirma a volta de três estações ao projeto: Sé, Luíza Távora e Leonardo Mota",
+      "jul/2026 · o tatuzão chega à Nunes Valente, depois de 1.755 m debaixo da Santos Dumont",
+      "set/2026 · um trecho da Av. Santos Dumont é liberado para os carros; a empresa espanhola Sacyr vence a licitação das três estações, por R$ 1,23 bilhão",
+      "nov/2026 · contrato das três estações firmado: projeto a partir de dezembro, obras em junho de 2027 e conclusão em dezembro de 2028, pela previsão"
     ],
-    "depois": "Uma segunda fase, sem data, levaria a linha do Papicu até o Edson Queiroz, pela Av. Washington Soares.",
+    "depois": "Uma segunda fase, sem data, levaria a linha do Papicu até o Edson Queiroz, pela Av. Washington Soares. O secretário diz que só fala dela depois de entregar a primeira (out/2025).",
     "fontes": [
-      {"texto": "Opinião CE (out/2026)", "link": "https://www.youtube.com/shorts/Ol0Ra8L_ZOU"},
-      {"texto": "GCMais (set/2026)", "link": "https://gcmais.com.br/noticias/2026/09/19/linha-leste-do-metro-de-fortaleza-tera-tres-estacoes-subterraneas-construidas-por-empresa-espanhola"},
-      {"texto": "Wikipédia", "link": "https://pt.wikipedia.org/wiki/Linha_Leste_do_Metr%C3%B4_de_Fortaleza"},
-      {"texto": "Diário do Nordeste", "link": "https://diariodonordeste.verdesmares.com.br/negocios/linha-leste-do-metro-de-fortaleza-tera-mais-3-estacoes-veja-locais-1.3763489"}
+      {"texto": "Revista Ferroviária (nov/2026)", "link": "https://revistaferroviaria.com.br/2026/11/sacyr-vai-construir-tres-estacoes-subterraneas-do-metro-de-fortaleza-por-us210mi/"},
+      {"texto": "O POVO (set/2026)", "link": "https://mais.opovo.com.br/jornal/economia/2026/09/26/governo-do-estado-preve-fim-das-escavacoes-da-linha-leste-do-metro-em-2027-e-operacao-parcial.html"},
+      {"texto": "Diário do Nordeste (set/2026)", "link": "https://diariodonordeste.verdesmares.com.br/negocios/espanhola-assume-construcao-de-estacoes-subterraneas-da-linha-leste-do-metrofor-por-r-123-bilhao-1.3792473"},
+      {"texto": "O POVO (jul/2026)", "link": "https://mais.opovo.com.br/jornal/economia/2026/07/17/linha-leste-do-metrofor-tem-segundo-trecho-subterraneo-concluido.html"},
+      {"texto": "palestra do secretário no IAB-CE (out/2025, vídeo publicado em dez/2026)", "link": "https://www.youtube.com/watch?v=YIq57jWLupg&t=1324s"},
+      {"texto": "Opinião CE (mai/2025)", "link": "https://www.youtube.com/shorts/Ol0Ra8L_ZOU"},
+      {"texto": "Wikipédia", "link": "https://pt.wikipedia.org/wiki/Linha_Leste_do_Metr%C3%B4_de_Fortaleza"}
     ]
   }
 }

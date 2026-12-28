@@ -3077,8 +3077,10 @@ Google já conhece, em pastas próprias — a lite em `docs/horarios/` não é t
 - **Linha Leste (em obras)** em `linhas/linha-leste/` e um cartão na lista
   de linhas e no guia: previsão (fim de 2028), andamento com data e fonte,
   as 8 estações previstas (Sé, Luíza Távora e Leonardo Mota voltaram ao
-  projeto em 2026), a história da obra. Não tem horário nem passagem. A cada
-  notícia nova (o vigia abre issue), atualizar `linha_leste` no JSON.
+  projeto; licitadas em 2026), os túneis, a história da obra. Não tem horário
+  nem passagem. A cada notícia nova (o vigia abre issue), atualizar
+  `linha_leste` no JSON, com a data de quando o número foi dito, não a de
+  quando o vídeo ou a matéria foi publicado.
 - **Prévia de link** (a imagem que aparece ao mandar o endereço no WhatsApp):
   `docs/img/previa.png`, 1200×630, com o nome e o mapa de Fortaleza. Sai de
   [`tools/site_previa.py`](tools/site_previa.py), que monta a página com o

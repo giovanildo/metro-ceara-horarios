@@ -39,8 +39,9 @@ verificação.
 
 Domingo: sem operação, salvo operação especial (eleição, ENEM, eventos) — embora
 o GTFS diga que há. A Linha Sul teve em média 134 viagens programadas por dia em 2025.
-A Linha Leste (Centro–Papicu, 7,3 km, 4 estações subterrâneas a partir da Chico
-da Silva) está em obras desde 2018.
+A Linha Leste (Centro–Papicu, 7,3 km, 8 estações previstas) está em obras: 50%
+pronta em set/2026, entrega prevista para o fim de 2028. Detalhes e fontes em
+`tools/site_turismo.json`, seção `linha_leste`.
 
 **Cores.** O mapa oficial afixado nas estações numera e colore as linhas
 (tabela acima). O GTFS usa outras cores (Nordeste e Aeroporto roxos, Oeste
