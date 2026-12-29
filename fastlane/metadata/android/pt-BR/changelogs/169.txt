@@ -1,0 +1,2 @@
+• Modo viagem na Linha Sul: a hora prevista de chegada ficou mais precisa entre Carlito Benevides e Padre Cícero. Ela agora usa o tempo que o metrô leva de verdade entre as estações, medido em viagens reais.
+• Tela inicial: menos chance de o app confundir a estação quando você o abre dentro do metrô.
