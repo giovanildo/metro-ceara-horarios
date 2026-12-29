@@ -965,11 +965,11 @@
       "paradas": []
     },
     "2026-12-29": {
-      "titulo": "Linha Sul também funciona na madrugada de 28 para 29/12, só entre Parangaba e Carlito Benevides, para o Pré-Réveillon de Maracanaú. Ônibus grátis da Virgílio Távora até a festa. Até a noite de 28/12, os horários da madrugada ainda não apareciam no site do Metrofor: pergunte na estação.",
+      "titulo": "Linha Sul na madrugada de 29/12, só entre Parangaba e Carlito Benevides (o metrô no sentido Fortaleza termina na Parangaba): sai um de cada ponta das 00:01 às 05:10, para o Pré-Réveillon de Maracanaú. São os horários do São João de 2025: os desta noite ainda não apareciam no site do Metrofor. Confirme na estação. Ônibus grátis da Virgílio Távora até a festa.",
       "link": "https://www.opiniaoce.com.br/ceara/2026/12/28/metro-de-fortaleza-funcionara-durante-toda-a-madrugada-para-atender-publico-do-pre-reveillon-de-maracanau/",
       "publicada": "2026-12-28",
       "normal": false,
-      "grade_comum": true,
+      "grade_comum": false,
       "paradas": []
     },
     "2026-12-19": {"titulo": "Sem VLT em Sobral e no Cariri aos sábados até 16/1 (escala 5x2 dos funcionários). Em Fortaleza, metrô e VLT funcionam normalmente.", "link": "https://www.instagram.com/p/DhBJf6RkgAg/", "publicada": "2026-12-16", "normal": false, "grade_comum": true, "paradas": ["VLT Sobral - Linha Norte", "VLT Sobral - Linha Sul", "VLT Cariri"]},
