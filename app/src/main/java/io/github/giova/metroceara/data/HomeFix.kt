@@ -12,6 +12,8 @@ data class ShownFix(
     val lon: Double,
     val accuracyMeters: Float,
     val atMillis: Long,
+    /** Quando o celular mediu a posição: uma guardada pode ser bem mais velha que [atMillis]. */
+    val measuredAtMillis: Long = atMillis,
 )
 
 /**

@@ -2667,8 +2667,11 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
     (modo viagem, modo alarme, tela inicial, widget). Até 300 redes guardadas;
     segue a chave Wi-Fi das estações. Evento `wifi_learn` no registro de testes.
     **Também com o app aberto na estação** (05/12/2026): a tela inicial olha as
-    redes METROFOR a cada 15 s; com o GPS bom (≤ 30 m, de até 2 min) a até 100 m de
-    uma estação, aprende do mesmo jeito, sem perguntar nada (o convite para
+    redes METROFOR a cada 5 s; com a posição boa (≤ 30 m, medida há até 15 s) a até
+    100 m de uma estação, as redes vistas há até 15 s são aprendidas do mesmo jeito
+    (`WifiLearning.isSure`; até 29/12/2026 a posição valia 2 min e as redes, 1 min: com o
+    app aberto no metrô, redes do túnel podiam ser anotadas como de Padre Cícero; simulado
+    com as viagens gravadas no app Coleta de Dados), sem perguntar nada (o convite para
     enviar saiu em 18/12/2026). As visitas confirmadas
     pelo GPS ficam marcadas (`Seen.sure`) e **só elas vão no envio**
     (`State.confirmed`), já antes das 5 visitas, porque o script ainda exige 5

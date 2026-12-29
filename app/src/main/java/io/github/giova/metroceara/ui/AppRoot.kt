@@ -161,9 +161,7 @@ private const val WIFI_HERE_READ_MILLIS = 10_000L
 /** Por quanto tempo o Wi-Fi da estação, depois de visto, segura o GPS na tela inicial. */
 private const val HOME_WIFI_HOLD_MILLIS = 60_000L
 /** De quanto em quanto tempo o app aberto olha as redes para aprender as da estação. */
-private const val WIFI_LEARN_READ_MILLIS = 15_000L
-/** Posição mais velha que isto (parado, o GPS da tela inicial manda pouco) não confirma a estação. */
-private const val WIFI_SURE_FIX_MAX_AGE_MILLIS = 120_000L
+private const val WIFI_LEARN_READ_MILLIS = 5_000L
 
 /** Andando a uns 4,5 km/h, para contar a caminhada até a estação de partida do roteiro. */
 private const val WALK_METERS_PER_MINUTE = 75.0
@@ -397,6 +395,7 @@ fun AppRoot() {
         DevLog.log("loc_ok", "ms" to elapsed, *position.logFields())
         shownFix = ShownFix(
             position.latitude, position.longitude, position.accuracy, android.os.SystemClock.elapsedRealtime(),
+            measuredAtMillis = position.elapsedRealtimeNanos / 1_000_000,
         )
         val stations = withContext(Dispatchers.IO) { repo.stations() }
         homeState = nearbyState(stations, position.latitude, position.longitude)
@@ -488,7 +487,10 @@ fun AppRoot() {
                     "home_gps", *position.logFields(),
                     "station" to it.station.stopName, "dist_m" to it.distanceMeters.toInt(),
                 )
-                shownFix = ShownFix(position.latitude, position.longitude, position.accuracy, receivedAt)
+                shownFix = ShownFix(
+                    position.latitude, position.longitude, position.accuracy, receivedAt,
+                    measuredAtMillis = position.elapsedRealtimeNanos / 1_000_000,
+                )
                 homeState = it
             }
         }
@@ -570,12 +572,14 @@ fun AppRoot() {
         while (true) {
             delay(WIFI_LEARN_READ_MILLIS)
             val table = wifiTable ?: continue
-            val seen = withContext(Dispatchers.IO) { wifiReader.metrofor() }
+            // Só as redes de agora: vindo do túnel, as de 1 min atrás são de outro lugar.
+            val seen = withContext(Dispatchers.IO) { wifiReader.metrofor(WifiLearning.SURE_FIX_MAX_AGE_MILLIS / 1000) }
             val fixNow = shownFix
             val sureAt = (homeState as? HomeStation.Nearby)?.takeIf { near ->
-                !near.byWifi && near.distanceMeters <= WifiLearning.SURE_DISTANCE_M && fixNow != null &&
-                    fixNow.accuracyMeters <= WifiLearning.SURE_ACCURACY_M &&
-                    android.os.SystemClock.elapsedRealtime() - fixNow.atMillis <= WIFI_SURE_FIX_MAX_AGE_MILLIS
+                !near.byWifi && fixNow != null && WifiLearning.isSure(
+                    near.distanceMeters, fixNow.accuracyMeters,
+                    android.os.SystemClock.elapsedRealtime() - fixNow.measuredAtMillis,
+                )
             }
             if (sureAt != null) {
                 val learnable = seen.filter { it.second >= WifiLearning.MIN_LEVEL_DBM && !table.knows(it.first) }.map { it.first }

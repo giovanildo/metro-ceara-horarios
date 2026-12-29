@@ -20,6 +20,15 @@ class WifiLearningTest {
     }
 
     @Test
+    fun `posição de mais de 15 s não confirma a estação`() {
+        assertTrue(WifiLearning.isSure(distanceMeters = 20.0, accuracyMeters = 10f, ageMillis = 15_000L))
+        // 23/12/2026: 37 s depois de sair de Padre Cícero o metrô já via as redes do túnel de Benfica.
+        assertFalse(WifiLearning.isSure(distanceMeters = 20.0, accuracyMeters = 10f, ageMillis = 37_000L))
+        assertFalse(WifiLearning.isSure(distanceMeters = 101.0, accuracyMeters = 10f, ageMillis = 0L))
+        assertFalse(WifiLearning.isSure(distanceMeters = 20.0, accuracyMeters = 31f, ageMillis = 0L))
+    }
+
+    @Test
     fun `uma visita só não basta`() {
         val s = WifiLearning.State().observe("Carlito Benevides", listOf("aaaa1111"), start)
         assertTrue(s.learned().isEmpty())

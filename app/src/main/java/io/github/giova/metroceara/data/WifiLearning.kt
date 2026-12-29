@@ -37,6 +37,14 @@ object WifiLearning {
     const val SURE_DISTANCE_M = 100.0
     /** A posição boa vale para as redes vistas até este tempo depois. */
     const val SURE_FIX_MAX_AGE_MILLIS = 15_000L
+    /**
+     * A posição confirma a pessoa na estação a [distanceMeters]? Boa, perto e medida há até
+     * [SURE_FIX_MAX_AGE_MILLIS]. Com 2 min (até 29/12/2026) a tela inicial podia anotar como
+     * de Padre Cícero as redes do túnel, já perto de Benfica.
+     */
+    fun isSure(distanceMeters: Double, accuracyMeters: Float, ageMillis: Long): Boolean =
+        distanceMeters <= SURE_DISTANCE_M && accuracyMeters <= SURE_ACCURACY_M && ageMillis <= SURE_FIX_MAX_AGE_MILLIS
+
     /** Redes vistas com menos que isto de diferença são da mesma visita. */
     const val VISIT_GAP_MILLIS = 20L * 60 * 1000
     const val VISITS_TO_LEARN = 5
