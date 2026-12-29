@@ -185,6 +185,8 @@ class Regras(
      * `tools/wifi_aprendidas.py` acrescenta); ver [StationWifi].
      */
     val wifiStations: Map<String, String> = emptyMap(),
+    /** Tempos reais entre as estações ("tempos_medidos"), só para o modo viagem; `null` = pela grade. */
+    val measuredTimes: MeasuredTimes? = null,
     /**
      * De onde baixar a grade ("download_grade" › "enderecos"), na ordem: só https no
      * domínio do governo do Ceará ([validFeedUrl]). Vazio = o endereço do código
@@ -479,6 +481,10 @@ class Regras(
                         }.toMap()
                     }.onFailure { DevLog.log("wifi_estacoes_erro", "erro" to it.toString()) }.getOrNull()
                 }.orEmpty(),
+                measuredTimes = root.optJSONObject("tempos_medidos")?.let { o ->
+                    runCatching { MeasuredTimes.parse(o) }
+                        .onFailure { DevLog.log("tempos_medidos_erro", "erro" to it.toString()) }.getOrNull()
+                },
                 nameStories = root.optJSONObject("nomes")?.let(::nameStories).orEmpty(),
                 news = root.optJSONArray("noticias")?.let { a ->
                     runCatching { news(a) }.onFailure { DevLog.log("noticias_erro", "erro" to it.toString()) }.getOrNull()

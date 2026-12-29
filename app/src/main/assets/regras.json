@@ -1148,5 +1148,50 @@
     "São Benedito": ["2be74d84", "464129cb", "687f4f1d", "e7bad914"],
     "Vila Pery": ["1fbf8c2a", "229d2a04"],
     "Virgílio Távora": ["44d8a87f", "edc587a9"]
+  },
+  "tempos_medidos": {
+    "_sobre": "Tempo real entre as estações, em minutos, de parada a parada. Só o modo viagem usa, para prever a chegada; os horários das estações não mudam. Trecho que não está aqui segue pela grade. Apagar este bloco inteiro desliga, sem versão nova. gps_antes_s: segundos até parar quando o GPS vê o metrô a 300 m. wifi_antes_s: segundos entre a rede da estação aparecer e o metrô parar (negativo: aparece depois).",
+    "_fonte": "Mediana de 9 a 12 corridas por trecho, medidas com GPS entre 14/10 e 23/12/2026 (registros do app e do Coleta de Dados), sem o trecho da pane de 23/12. Fora: túnel (poucas viagens) e VLT (nenhuma). Conta em pessoal-kb, projetos/metro-ceara/analises/tempos-reais-2026-12.",
+    "linhas": {
+      "Linha Sul": {
+        "gps_antes_s": 30,
+        "wifi_antes_s": 8,
+        "wifi_antes_excecoes_s": {
+          "Parangaba > Vila Pery": -35
+        },
+        "trechos_min": {
+          "Carlito Benevides > Francisco Alves Marinho (Jereissati)": 1.48,
+          "Francisco Alves Marinho (Jereissati) > Maracanaú": 1.72,
+          "Maracanaú > Virgílio Távora": 1.99,
+          "Virgílio Távora > Raquel de Queiroz": 2.75,
+          "Raquel de Queiroz > Alto Alegre": 2.02,
+          "Alto Alegre > Aracapé": 2.25,
+          "Aracapé > Conjunto Esperança": 1.96,
+          "Conjunto Esperança > Mondubim": 2.14,
+          "Mondubim > Manoel Sátiro": 1.75,
+          "Manoel Sátiro > Vila Pery": 2.33,
+          "Vila Pery > Parangaba": 1.89,
+          "Parangaba > Juscelino Kubitscheck": 2.18,
+          "Juscelino Kubitscheck > Couto Fernandes": 2.45,
+          "Couto Fernandes > Porangabussu": 1.48,
+          "Porangabussu > Padre Cícero": 1.47,
+          "Padre Cícero > Porangabussu": 1.46,
+          "Porangabussu > Couto Fernandes": 1.44,
+          "Couto Fernandes > Juscelino Kubitscheck": 1.98,
+          "Juscelino Kubitscheck > Parangaba": 2.1,
+          "Parangaba > Vila Pery": 2.05,
+          "Vila Pery > Manoel Sátiro": 2.22,
+          "Manoel Sátiro > Mondubim": 1.74,
+          "Mondubim > Conjunto Esperança": 1.86,
+          "Conjunto Esperança > Aracapé": 2.01,
+          "Aracapé > Alto Alegre": 2.2,
+          "Alto Alegre > Raquel de Queiroz": 1.9,
+          "Raquel de Queiroz > Virgílio Távora": 2.68,
+          "Virgílio Távora > Maracanaú": 1.94,
+          "Maracanaú > Francisco Alves Marinho (Jereissati)": 1.8,
+          "Francisco Alves Marinho (Jereissati) > Carlito Benevides": 2.4
+        }
+      }
+    }
   }
 }

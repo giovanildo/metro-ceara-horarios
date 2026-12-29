@@ -826,6 +826,31 @@ Por trás da tela, o serviço segue a viagem assim:
   segunda seguida, e posições com mais de 30 s são ignoradas. As viagens de
   04/11 e 10/11 estão em `app/src/test/resources/campo/` e o
   `TripFieldReplayTest` as repassa ao estimador.
+- **Tempos medidos na Linha Sul** (1.168, 29/12/2026). A grade é em minutos inteiros e erra
+  sempre nos mesmos trechos: de Alto Alegre a Raquel de Queiroz ela dá 4 min e o metrô
+  leva 1,9. Por isso, de Carlito Benevides a Padre Cícero, a chegada prevista no modo
+  viagem usa o tempo real entre as estações ([`MeasuredTimes`](app/src/main/java/io/github/giova/metroceara/data/MeasuredTimes.kt)):
+  a mediana de 9 a 12 corridas por trecho, gravadas de 14/10 a 23/12/2026 pelo app de
+  coleta do desenvolvedor, um celular só. O túnel (poucas viagens) e o VLT (nenhuma)
+  seguem pela grade, e os **horários das estações, o planejamento da viagem e o modo
+  alarme não mudam**. Como a grade tem folga, a chegada do modo viagem pode sair até
+  uns 2 min antes da mostrada ao planejar.
+  - **O atraso vale pela parada.** O GPS vê o metrô a até 300 m da estação, uns 30 s
+    antes de parar, e a rede da estação aparece uns 8 s antes (em Vila Pery, vindo de
+    Parangaba, 35 s depois). Só vale nas estações com tempo medido; a troca de estação
+    na tela e os avisos continuam na mesma hora.
+  - **Onde fica:** bloco `tempos_medidos` do `regras.json`, em minutos por trecho e
+    sentido. Dá para corrigir sem versão nova, e tirar o bloco volta tudo à grade. Valor
+    absurdo (trecho fora de 0,5 a 10 min) descarta a linha. **O app usa a cópia do
+    espelho**, então a tabela só vale depois de publicada.
+  - **Resultado** no `MeasuredTimesTest`, que repassa quatro viagens gravadas ao
+    estimador (simulação: falta ver no metrô). Erro médio a 5 ou mais estações: de 1,2
+    para 0,5 min, de 1,1 para 0,4 e de 1,4 para 1,0. Na quarta, com pane, ficou igual
+    (0,7). De 1 a 4 estações, melhorou nas quatro. Pane não dá para prever. As viagens
+    ajudaram a montar a tabela; com uma tabela feita só das corridas anteriores, o ganho
+    nas três primeiras foi quase o mesmo (0,5, 0,4 e 0,9).
+  - **Conferir em campo:** o evento `trip_start` do registro de testes traz `expected`,
+    a hora esperada em cada estação.
 - **Quando o GPS é dado como perdido.** Depois de **1 minuto** sem nenhuma
   posição boa (12 tentativas, uma a cada 5 s) — menos que os ~2 min entre duas
   estações. Indo para uma estação **subterrânea**, bastam **30 s**: o sinal

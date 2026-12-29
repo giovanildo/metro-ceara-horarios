@@ -740,7 +740,7 @@ private fun shareTripText(trip: ActiveTrip): String {
     val onBoard = progress.index > 0 || (progress.index == 0 && nowMinutes() >= departure)
     val from = if (onBoard) (progress.index + 1).coerceIn(0, plan.stops.lastIndex) else 0
     val stops = plan.stops.withIndex().drop(from).map { (i, stop) ->
-        ShareArrival.Stop(stop.name, stop.scheduled + delay, anchor = plan.viaTerminal && i == plan.turnaroundIndex)
+        ShareArrival.Stop(stop.name, stop.expected.roundToInt() + delay, anchor = plan.viaTerminal && i == plan.turnaroundIndex)
     }
     val current = ShareArrival.Leg(plan.routeName, plan.headsign, stops.first().name, plan.stops.last().name,
         stops.first().time, stops.last().time, stops)

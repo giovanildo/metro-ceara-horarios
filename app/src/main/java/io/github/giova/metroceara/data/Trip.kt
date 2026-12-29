@@ -15,6 +15,13 @@ data class TripStop(
     val scheduled: Int,
     /** Debaixo da terra (regras.json "subterranea"): ali o GPS some. */
     val underground: Boolean = false,
+    /**
+     * A hora em que o metrô deve parar aqui se sair da origem no horário: a grade, ou os
+     * tempos medidos ([MeasuredTimes]). O modo viagem mede o atraso e prevê a chegada por ela.
+     */
+    val expected: Double = scheduled.toDouble(),
+    /** Quanto antes da parada o metrô é percebido; `null` = estação sem tempo medido. */
+    val timing: StopTiming? = null,
 )
 
 /**
@@ -217,7 +224,7 @@ data class TripProgress(
     /** Índice em [TripPlan.stops] da última estação alcançada (-1 = ainda não partiu). */
     val index: Int,
     val fix: TripFix,
-    /** Atraso medido pelo GPS em relação à grade, em minutos (positivo = atrasado). */
+    /** Atraso em relação à hora esperada ([TripStop.expected]), em minutos (positivo = atrasado). */
     val delayMinutes: Double,
     /** Previsão de chegada ao destino, em minutos desde a meia-noite. */
     val arrivalMinutes: Double,
@@ -333,7 +340,7 @@ class TripEstimator(
     /** O que cada fonte dizia agora: Wi-Fi (estação, idade), satélite (idade), grade. */
     private fun others(nowMinutes: Double): List<Pair<String, Any?>> {
         fun ageS(t: Double?) = t?.let { ((nowMinutes - it) * 60).roundToInt() }
-        val grade = plan.stops.indices.lastOrNull { plan.stops[it].scheduled + delay <= nowMinutes }
+        val grade = plan.stops.indices.lastOrNull { plan.stops[it].expected + delay <= nowMinutes }
         return listOf(
             "wifi" to wifiIndex?.let { plan.stops[it].name }, "wifi_age_s" to ageS(lastWifi),
             "sat_age_s" to ageS(lastSatellite), "grade" to grade?.let { plan.stops[it].name },
@@ -457,7 +464,10 @@ class TripEstimator(
         if (nearest == 0) {
             updateDelay((nowMinutes - plan.stops[0].scheduled).coerceAtLeast(0.0))
         } else if (arriving) {
-            updateDelay(nowMinutes - plan.stops[nearest].scheduled)
+            // Com tempo medido, vale a hora da parada: o satélite vê o metrô uns 30 s antes dela.
+            val stop = plan.stops[nearest]
+            val lead = if (fromNetwork) 0.0 else stop.timing?.gpsLeadMinutes(distance) ?: 0.0
+            updateDelay(nowMinutes + lead - stop.expected)
         }
         noteChange(src, nowMinutes, "dist_m" to distance.roundToInt(), "acc" to accuracyMeters.roundToInt())
     }
@@ -476,7 +486,7 @@ class TripEstimator(
         index = ahead.index
         lastFix = TripFix.SCHEDULE
         lastStationFix = ahead.index to nowMinutes
-        updateDelay(nowMinutes - ahead.value.scheduled)
+        updateDelay(nowMinutes - ahead.value.expected)
         noteChange("network_tunnel", nowMinutes)
     }
 
@@ -522,12 +532,11 @@ class TripEstimator(
         lastStationFix = i to nowMinutes
         lastWifi = nowMinutes
         wifiIndex = i
-        // A rede aparece uns 10–25 s depois de o metrô parar.
-        val at = nowMinutes - WIFI_LAG_MINUTES
+        val stop = plan.stops[i]
         if (i == 0) {
-            updateDelay((at - plan.stops[0].scheduled).coerceAtLeast(0.0))
+            updateDelay((nowMinutes - WIFI_LAG_MINUTES - stop.scheduled).coerceAtLeast(0.0))
         } else if (arriving) {
-            updateDelay(at - plan.stops[i].scheduled)
+            updateDelay(nowMinutes + (stop.timing?.wifiLeadMinutes ?: -WIFI_LAG_MINUTES) - stop.expected)
         }
         noteChange("wifi", nowMinutes)
     }
@@ -549,7 +558,7 @@ class TripEstimator(
             departedAt = null
             updateDelay((nowMinutes - plan.stops[0].scheduled).coerceAtLeast(0.0))
         } else {
-            val late = nowMinutes - plan.stops[i].scheduled - WIFI_STALL_MINUTES
+            val late = nowMinutes - plan.stops[i].expected - WIFI_STALL_MINUTES
             if (late > delay) updateDelay(late)
         }
     }
@@ -592,12 +601,12 @@ class TripEstimator(
         val wifiHold = if (!plan.simulated && wifiWithin(nowMinutes, WIFI_HOLD_MINUTES)) wifiIndex else null
         val seen = lastWifi
         if (wifiHold != null && wifiHold > 0 && seen != null) {
-            val late = seen - plan.stops[wifiHold].scheduled - WIFI_STALL_MINUTES
+            val late = seen - plan.stops[wifiHold].expected - WIFI_STALL_MINUTES
             if (late > delay && late <= MAX_DELAY_MINUTES) delay = late
         }
         if (holding) {
             plan.stops.getOrNull(index + 1)?.let { next ->
-                val late = nowMinutes - next.scheduled
+                val late = nowMinutes - next.expected
                 if (late > delay && late <= MAX_DELAY_MINUTES) delay = late
             }
         }
@@ -614,7 +623,7 @@ class TripEstimator(
         fun earlyAt(i: Int) = if (plan.stops[i].underground && (i < lastIndex || plan.alertIndex >= lastIndex)) early else 0.0
         val bySchedule = when {
             waitingFirstFix || holding -> -1
-            else -> plan.stops.indices.lastOrNull { plan.stops[it].scheduled + delay - earlyAt(it) <= nowMinutes } ?: -1
+            else -> plan.stops.indices.lastOrNull { plan.stops[it].expected + delay - earlyAt(it) <= nowMinutes } ?: -1
         }
         val capped = if (wifiHold != null) min(bySchedule, wifiHold) else bySchedule
         if (capped > index) {
@@ -645,7 +654,7 @@ class TripEstimator(
                 else -> lastFix
             },
             delayMinutes = delay,
-            arrivalMinutes = plan.destination.scheduled + delay,
+            arrivalMinutes = plan.destination.expected + delay,
             gpsSilentMinutes = silent.takeIf { lost && !wifiFresh },
             departureMinutes = departedAt,
         )
@@ -672,7 +681,11 @@ class TripEstimator(
         private const val MAX_DELAY_MINUTES = 30.0
         /** Wi-Fi: no máximo tantas estações à frente da atual (JK e Padre Cícero não têm rede). */
         const val WIFI_MAX_AHEAD = 3
-        /** Wi-Fi: a rede aparece uns 10–25 s depois de o metrô parar (02/12/2026). */
+        /**
+         * Wi-Fi: a rede aparece uns 10–25 s depois de o metrô parar (02/12/2026). As medidas de
+         * 29/12/2026 dizem 8 s ANTES; onde há tempo medido vale [StopTiming.wifiLeadSeconds].
+         * As outras linhas ficam com este até terem medida: corrigir só isto piora a previsão.
+         */
         const val WIFI_LAG_MINUTES = 0.25
         /** Wi-Fi: a estação vista vale como posição por este tempo. */
         const val WIFI_FRESH_MINUTES = 1.0

@@ -49,7 +49,7 @@ object TripRail {
             plan.stops.forEachIndexed { i, stop ->
                 rows += RailRow(
                     name = JourneyPlanner.plainName(stop.name),
-                    minutes = (stop.scheduled + progress.delayMinutes).roundToInt(),
+                    minutes = (stop.expected + progress.delayMinutes).roundToInt(),
                     colorHex = hex,
                     isAlert = i == plan.alertIndex && i in 1 until plan.stops.lastIndex,
                     isTurnaround = plan.viaTerminal && i == plan.turnaroundIndex,

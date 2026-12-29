@@ -28,6 +28,7 @@ import io.github.giova.metroceara.data.TripEstimator
 import io.github.giova.metroceara.data.TripPlan
 import io.github.giova.metroceara.data.JourneyPlanner
 import io.github.giova.metroceara.data.RoutePoint
+import io.github.giova.metroceara.data.Regras
 import io.github.giova.metroceara.data.ScheduleRepository
 import io.github.giova.metroceara.data.StationWifi
 import io.github.giova.metroceara.data.WifiLearning
@@ -124,7 +125,9 @@ class TripService : Service() {
             return START_NOT_STICKY
         }
         // Muda de trecho num roteiro com integração (switchTo, mais abaixo).
-        var plan: TripPlan = started0
+        // Com os tempos medidos entre as estações, onde houver ([MeasuredTimes]).
+        fun measured(p: TripPlan) = Regras.current.measuredTimes?.applyTo(p) ?: p
+        var plan: TripPlan = measured(started0)
         TripNotifications.createChannels(this)
         val settings = SettingsStore.get(this)
         // Por que a viagem andou, voltou ou ignorou uma leitura: só no registro de testes.
@@ -140,6 +143,9 @@ class TripService : Service() {
             "from" to plan.origin.name, "to" to plan.destination.name,
             "dep" to formatTime(plan.origin.scheduled), "arr" to formatTime(plan.destination.scheduled),
             "stops" to plan.stops.joinToString(" > ") { "${it.name} ${formatTime(it.scheduled)}" },
+            // Só com tempos medidos: a hora esperada em cada estação, para comparar com a grade.
+            "expected" to plan.stops.takeIf { s -> s.any { it.timing != null } }
+                ?.joinToString(" > ") { "%.1f".format(java.util.Locale.US, it.expected) },
             "via_terminal" to plan.terminal?.takeIf { plan.viaTerminal }?.name,
             "alert_at" to plan.stops[plan.alertIndex].name,
             "sound" to TripTracker.isSoundEnabled(this), "station_alerts" to TripTracker.isStationAlertsEnabled(this),
@@ -215,7 +221,7 @@ class TripService : Service() {
                 val itinerary = router.plan(from, RoutePoint(journey.destRouteId, journey.destStopId),
                     nowMinutes().toInt(), limit = 1).firstOrNull() ?: return null
                 return JourneyPlanner.plan(repo, itinerary, settings, plan.simulated, done = journey.legs.take(doneLegs))
-                    ?.copy(placeName = plan.placeName)
+                    ?.copy(placeName = plan.placeName)?.let(::measured)
             }
 
             fun update() {
@@ -381,7 +387,7 @@ class TripService : Service() {
                     finish()
                     break
                 }
-                if (nowMinutes() > plan.destination.scheduled + trip.progress.delayMinutes + settings.tripGiveUpMinutes) {
+                if (nowMinutes() > plan.destination.expected + trip.progress.delayMinutes + settings.tripGiveUpMinutes) {
                     endTrip("give_up")
                     finish()
                     break
