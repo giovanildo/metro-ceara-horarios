@@ -229,7 +229,7 @@ o Usar o GPS chama a localização do navegador e o Escolher na lista abre
 - **Conheça o app** ([`ui/TourScreen.kt`](app/src/main/java/io/github/giova/metroceara/ui/TourScreen.kt)):
   um recurso por vez, passando para o lado (`HorizontalPager`), com bolinhas,
   "Experimentar" e "Próximo"/"Concluir". São 8: Casa e Trabalho, Para onde você
-  vai?, modo viagem, Avisar alguém, hora de sair, widget, bike e dias especiais.
+  vai?, Me avise a hora de descer, Avisar alguém, hora de sair, widget, bike e dias especiais.
   Cinco mostram a tela real (`res/drawable-nodpi/tour_*.webp`, as mesmas de
   `docs/img/tela-*.jpg`); os outros três, um desenho marcado "Exemplo" (o da
   bike usa o `BikeBoardingNotice` de verdade). "Experimentar" abre o lugar
@@ -239,7 +239,7 @@ o Usar o GPS chama a localização do navegador e o Escolher na lista abre
   um aviso com o caminho à mão). Bike e dias especiais não têm botão. A Nina
   não entra aqui: ela tem a sua tela só no guia da primeira abertura. Na lite, `#/conheca/<n>` (`telaConheca` no `app.js`): os 7 que
   ela tem, num carrossel com `scroll-snap`, e o último convida para o app
-  Android (modo viagem e widget); o número no endereço faz a volta do
+  Android (aviso de descer e widget); o número no endereço faz a volta do
   "Experimentar" cair no mesmo recurso.
 - **Passeio pelo site ↗** abre no navegador o [Passeio pelo site](#site-e-página-de-apresentação):
   no app, botão no último recurso do Conheça o app (`passeio/?de=app`) e no Sobre
@@ -423,7 +423,7 @@ mesma tela saindo dali.
   estação ("O app guarda só a estação, não o seu endereço"). Depois, cada
   atalho mostra a estação e a chegada de quem sai agora da estação em destaque
   ("Mondubim · chega 18:12"); um toque abre o roteiro direto, pronto para o
-  modo viagem. O lugar onde a pessoa já está vira "você está aqui" e vai para
+  aviso de descer. O lugar onde a pessoa já está vira "você está aqui" e vai para
   o fim, então de manhã, em casa, o Trabalho fica na frente e, no fim do dia,
   a Casa. Tocar e segurar troca a estação (com "Nenhuma" para apagar), e
   **Sua ida e volta** também. Na lista do **Para**, os dois
@@ -486,7 +486,7 @@ mesma tela saindo dali.
 - **Resultado**, numa folha que sobe por baixo:
   - **Hoje** ou **Amanhã, ter 10/11** (`data/TomorrowPlan.kt`). Tocar em Amanhã abre
     o relógio (começa às 07:00); os horários vêm da grade prevista, com o aviso
-    "Previsão: horários de um dia comum", e no lugar do modo viagem fica **Avisar a
+    "Previsão: horários de um dia comum", e no lugar do aviso de descer fica **Avisar a
     hora de sair**. Com operação especial anunciada, domingo sem operação ou sem
     grade para prever, nenhum horário: só o aviso. No domingo, Amanhã já mostra a
     segunda. Só um dia à frente: quanto mais longe, maior a chance de a previsão errar;
@@ -564,7 +564,7 @@ mesma tela saindo dali.
   `textoAvisar()` e `estacoesDoAviso()` — mudar os dois juntos. As estações de
   cada opção vêm da viagem escolhida (`LegView.stations`; na aba Amanhã, da
   grade de amanhã, `tripTimes(…, tomorrow = true)`). O botão também fica no
-  modo viagem (embaixo de "chega ~"): dentro do metrô vira "Estou no metrô da
+  trajeto da viagem (embaixo de "chega ~"): dentro do metrô vira "Estou no metrô da
   Linha Sul, sentido…", com a lista a partir da **próxima estação** e o
   **atraso percebido já somado** aos horários do trecho atual ("⏱️ O metrô
   está uns 3 min atrasado; os horários já contam isso."); os trechos seguintes
@@ -586,7 +586,7 @@ mesma tela saindo dali.
   da lite. Ideia de Pedro Alisson; prévias em `prints/avisar-ao-vivo/` e
   `prints/avisar-texto/` (fora do git). Os códigos `routeId`/`fromStop`/
   `toStop` do `JourneyLeg` (JSON `rid`/`fid`/`tid`) ficaram, sem uso por ora.
-- **Domingo sem operação anunciada:** nenhum roteiro nem modo viagem. O
+- **Domingo sem operação anunciada:** nenhum roteiro nem aviso de descer. O
   resultado mostra só o aviso "Hoje é domingo: metrô e VLT não circulam.
   Voltam segunda, a partir das 05:30." (o primeiro horário de segunda na
   estação de partida). Se o Metrofor avisou que a linha não circula na segunda,
@@ -661,7 +661,7 @@ botão **"Ir daqui para outra estação"** na estação abrem a tela **Sua viage
 "Para" com a busca sem acento e a lista por linha, e o mesmo resultado (Sair
 agora / Escolher horário, um cartão por horário, ⇅ Inverter ida e volta), calculado por
 [`docs/horarios/roteiro.js`](docs/horarios/roteiro.js) com a mesma regra. "Como você se
-desloca" fica nessa tela e o navegador lembra. Na lite não há modo viagem: no
+desloca" fica nessa tela e o navegador lembra. Na lite não há aviso de descer: no
 lugar do botão, o **lembrete na agenda** e o convite para o app completo. O
 **Hoje / Amanhã** segue a mesma regra do app; em Amanhã, já aparece "Sair às 07:00",
 que a pessoa muda ali mesmo.
@@ -869,12 +869,12 @@ Por trás da tela, o serviço segue a viagem assim:
   `TripFieldReplayTest` as repassa ao estimador.
 - **Tempos medidos na Linha Sul** (1.168, 29/12/2026). A grade é em minutos inteiros e erra
   sempre nos mesmos trechos: de Alto Alegre a Raquel de Queiroz ela dá 4 min e o metrô
-  leva 1,9. Por isso, de Carlito Benevides a Padre Cícero, a chegada prevista no modo
+  leva 1,9. Por isso, de Carlito Benevides a Padre Cícero, a chegada prevista na
   viagem usa o tempo real entre as estações ([`MeasuredTimes`](app/src/main/java/io/github/giova/metroceara/data/MeasuredTimes.kt)):
   a mediana de 9 a 12 corridas por trecho, gravadas de 14/10 a 23/12/2026 pelo app de
   coleta do desenvolvedor, um celular só. O túnel (poucas viagens) e o VLT (nenhuma)
-  seguem pela grade, e os **horários das estações, o planejamento da viagem e o modo
-  alarme não mudam**. Como a grade tem folga, a chegada do modo viagem pode sair até
+  seguem pela grade, e os **horários das estações e o planejamento da viagem não
+  mudam**. Como a grade tem folga, a chegada durante a viagem pode sair até
   uns 2 min antes da mostrada ao planejar.
   - **O atraso vale pela parada.** O GPS vê o metrô a até 300 m da estação, uns 30 s
     antes de parar, e a rede da estação aparece uns 8 s antes (em Vila Pery, vindo de
@@ -956,7 +956,7 @@ Por trás da tela, o serviço segue a viagem assim:
 
   A mais de **1 km** (ajustável), a opção some,
   na tela inicial e na de partidas; no roteiro, o botão vira "Avisar a hora de
-  sair", com a frase "O modo viagem aparece quando você estiver perto de…". A distância vem do GPS da tela inicial ou,
+  sair", com a frase "“Me avise a hora de descer” aparece quando você estiver perto de…". A distância vem do GPS da tela inicial ou,
   com estação fixada, da última posição guardada no aparelho; sem posição
   conhecida, o app deixa iniciar.
   **Antes da distância, o Wi-Fi da estação** (desde 05/12/2026, `trip/WifiHere.kt`):
@@ -1554,8 +1554,8 @@ parênteses):
 Em **Sensores e localização** (04/12/2026; até a 1.141 era a seção Sensores da viagem da tela principal), uma chave ligada por padrão, para
 comparar em campo ou economizar bateria; o GPS fica sempre, porque sem ele não há
 viagem: **Wi-Fi das estações** (`useStationWifi`: a viagem
-reconhece a estação pelas redes do Metrofor, o Planeje sua viagem libera o modo
-viagem quando a rede da estação de partida está à vista, e a tela inicial e o ↻ do
+reconhece a estação pelas redes do Metrofor, o Planeje sua viagem libera o aviso
+de descer quando a rede da estação de partida está à vista, e a tela inicial e o ↻ do
 widget mostram a estação onde a pessoa está; desligado, nada disso usa as
 redes, mas o
 registro de testes, se ligado, ainda grava as redes, para comparar o que o Wi-Fi
@@ -1575,7 +1575,7 @@ próprias cores, em vermelho). Nas outras seções:
 | Avisar pelo menos | 4 min | 1 – 10 min |
 | "Ainda não cheguei" avisa de novo em | 2 min | 1 – 5 min |
 | Perguntar antes de começar a viagem a partir de | 1 km | 500 m – 3 km |
-| Esconder o modo viagem a partir de | 1 km | 1 – 10 km |
+| Esconder o aviso de descer a partir de | 1 km | 1 – 10 km |
 | Somar a caminhada até a estação até | 3 km | 1 – 10 km |
 | Considerar o GPS perdido depois de | 1 min | 30 s – 5 min |
 | Contar o trem que saiu há até | 2 min | 0 – 10 min |
@@ -1648,10 +1648,10 @@ uma com a chave de ligar e o aviso já marcado ("Aviso marcado: sair às 11:44
 para o metrô das 12:14").
 
 A caminhada até a estação só entra no "Sair agora" quando a pessoa está a até o
-limite de caminhada (Configurações, 3 km, separado do limite do modo viagem): mais longe, ela está planejando, e
+limite de caminhada (Configurações, 3 km, separado do limite do aviso de descer): mais longe, ela está planejando, e
 somar 2 h a pé deixaria o roteiro vazio.
 
-O aviso de distância nunca fica maior que o limite em que o modo viagem some
+O aviso de distância nunca fica maior que o limite em que o aviso de descer some
 (mexer num ajusta o outro). "Restaurar padrões" volta tudo. Os parâmetros
 técnicos do GPS (precisão mínima, raio de estação) continuam fixos em
 `data/Trip.kt`, porque mexer neles exige entender o algoritmo.
@@ -1660,7 +1660,7 @@ Um ícone de **informação** no topo abre a tela **Sobre**: o aviso de que o ap
 não é oficial, de onde vêm os dados, a licença, o **endereço do projeto** por
 extenso (toque abre; botão "Copiar link"), a seção **"Versão lite, para
 qualquer celular"** (para quem tem iPhone ou não quer instalar: o que ela faz,
-que só o modo viagem é exclusivo do app, o endereço e os botões "Abrir a
+que só o aviso da hora de descer é exclusivo do app, o endereço e os botões "Abrir a
 versão lite" e "Copiar link"), um botão **"Divulgar o app"** que
 abre o compartilhamento do Android (WhatsApp etc.) com uma mensagem pronta e o
 link da [versão lite](https://metrocearahorarios.com.br/horarios/),
@@ -2376,7 +2376,7 @@ de lint que sobrou.
 
 Para receber registros de outras pessoas sem que nada saia do celular sozinho
 ([`data/TripLog.kt`](app/src/main/java/io/github/giova/metroceara/data/TripLog.kt)).
-Vem **ligado**: guarda cada viagem do modo viagem em `files/viagens/`, um
+Vem **ligado**: guarda cada viagem com o aviso de descer em `files/viagens/`, um
 arquivo por viagem, com as mesmas linhas do registro de testes (os eventos
 `trip_*`), **do embarque até o fim**. As posições de antes do embarque (a
 caminhada até a estação, que pode mostrar onde a pessoa mora) e as da tela
@@ -2409,7 +2409,7 @@ está em aberto se algum volta:
 |---|---|
 | "Em que estação você está?" | app aberto, rede Wi-Fi de estação forte e desconhecida, no máximo a cada 6 h |
 | "Ajude a reconhecer as estações" (enviar as redes) | na estação confirmada pelo GPS ou na chegada, no máximo 1 por semana |
-| "Ajude o app a chegar a mais gente" (avaliar na Play) | na chegada do modo viagem, da 3ª em diante, no máximo 2 vezes |
+| "Ajude o app a chegar a mais gente" (avaliar na Play) | na chegada de uma viagem acompanhada, da 3ª em diante, no máximo 2 vezes |
 | "Essa viagem teve algum problema?" (notificação) | depois de viagem com problema, no máximo 1 por semana |
 
 O que continua: o app aprende o Wi-Fi das estações sozinho, pelo GPS, e a pessoa
@@ -2566,12 +2566,20 @@ passageiros ainda não veem nada: a meta é a hora provável de chegada para que
   atrasado) em que GPS e Wi-Fi concordam ou com dois celulares no mesmo metrô; mais de 8 min, só com dois. O pedido
   ([`LiveDelays`](app/src/main/java/io/github/giova/metroceara/trip/LiveDelays.kt)) é igual para todos e não diz a estação da pessoa. No
   registro de testes: `live_fetch` e `live_delay`.
+  - **O número é o atraso na estação em que o metrô foi visto**, contra a tabela do Metrofor; não é uma previsão para a estação da
+    pessoa. Como a tabela dá tempo demais em alguns trechos, o metrô pode chegar antes do que ele sugere. Levar o atraso até a
+    estação da pessoa com os [tempos medidos](app/src/main/java/io/github/giova/metroceara/data/MeasuredTimes.kt) foi estudado e adiado
+    (30/12/2026): são poucas viagens, de um celular só, e a manhã é mais lenta. Os testes em campo decidem.
+  - **Não ligar `mostrar_atraso` para a 1.169.** Se a conta mudar, a versão nova usa outra chave: esta vale para toda versão que a lê.
 - **Desligar para todos sem versão nova:** `"cooperativo": {"ligado": false}` no `regras.json` (some a
   opção e param os envios).
 - No registro de testes: `coop_passage`, `coop_send` e `coop_option`. Nas quatro viagens gravadas, a hora
   enviada erra 4 s (mediana de 112; `MetroPassageTest`).
-- **Antes de publicar uma versão com isto:** atualizar a política de privacidade e a declaração de
-  dados da Play, que hoje dizem que o app não coleta nada.
+- **Privacidade (1.169):** a [política](docs/privacidade.html#cooperativo), a tela Sobre, a página e a ficha da loja
+  já dizem o que sai do celular. A política tem de estar no ar antes da versão, **inclusive no teste interno da Play**, que é por onde a
+  1.169 começa. No **lançamento para todos**, falta trocar no Play Console
+  a Segurança dos dados para "coleta localização exata, opcional" junto com o envio (respostas prontas em
+  [`loja.md`](tools/play/loja.md)).
 
 ### Wi-Fi, aviso de descer e o que foi testado em campo
 
@@ -3126,18 +3134,20 @@ dados estruturados `SoftwareApplication`, `robots.txt` e `sitemap.xml`).
 
 A **política de privacidade** (`docs/privacidade.html`, link no rodapé da página,
 na tela Sobre da versão lite e na tela Sobre do app — a Play Store exige o link
-também dentro do app) cobre o app e a versão lite: nenhum dado
-pessoal é coletado ou enviado; a localização é usada só no aparelho; a internet
-serve só para baixar os horários (do Metrofor, no app; do espelho no GitHub, na
-lite) e as regras do espelho. É o link exigido pela
-Play Store — ao mudar algo que trate dados, atualize a página (e a data) antes.
+também dentro do app) cobre o app e a versão lite: sem cadastro, anúncios ou
+rastreadores; a posição do GPS é usada só no aparelho; a internet serve para baixar os
+horários e as regras. Desde 30/12/2026 ela explica também o
+[modo cooperativo](#modo-cooperativo-29122026) (a partir da 1.169, desligado de fábrica): o que sai, o que não
+sai, onde fica e por quanto tempo. É o link exigido pela Play Store — ao mudar algo que
+trate dados, atualize a página (e a data) antes.
 
 As capturas em `docs/img/tela-*.jpg` e em `fastlane/…/phoneScreenshots/` são
 as mesmas da loja (`tools/play/imagens/tela-*.png`, 1080×1920); ao refazer
 essas, refaça aquelas. As de `docs/img` são reduzidas a 540×960 (JPEG); na Play, a
 troca é à mão, no Console.
 
-A 3 (modo viagem com o aviso para descer) foi refeita em 26/12/2026, sem "pelo GPS".
+A 3 (o trajeto com o aviso para descer) foi refeita em 30/12/2026, com o modo único; é também a do
+tour do app (`res/drawable-nodpi/tour_modo_viagem.webp`, 540×960).
 Para repetir: emulador com `adb shell wm size 1080x1920`, uma viagem Benfica → Vila
 Pery com os horários da grade, e `geo fix` em cada estação **antes** da hora dela; se o
 relógio chega primeiro, o aviso sai com "(pela tabela de horários)". No fim,
@@ -3199,8 +3209,9 @@ O material para o Play Console fica em [`tools/play/`](tools/play/):
   "Fortaleza" ficam na descrição curta), descrições curta e completa,
   categoria e contato, e as respostas de cada formulário de "Conteúdo do app"
   (política de privacidade, anúncios, classificação, público-alvo 13+,
-  segurança dos dados — **não coleta dados** —, app governamental — não —, e a
-  justificativa do serviço em primeiro plano com localização do modo viagem e
+  segurança dos dados — até a 1.168, **não coleta**; desde a 1.169, **localização exata,
+  opcional**, por causa do modo cooperativo —, app governamental — não —, e a
+  justificativa do serviço em primeiro plano com localização do aviso de descer e
   a declaração da localização exata, `ACCESS_FINE_LOCATION`, que a política de
   escopo mínimo de localização exige até 27/01/2027 e foi enviada em 03/12/2026),
   além da mensagem para convidar os testadores do teste fechado.
@@ -3212,7 +3223,7 @@ O material para o Play Console fica em [`tools/play/`](tools/play/):
   outros apps, que sobra no corte de 1920, foi coberta com o fundo logo acima. A tela do aviso de descida é a tela real da
   viagem com o cartão real da notificação, recortado da barra de notificações,
   colado no topo como o balão que aparece no aparelho.
-- `video-modo-viagem.mp4` — o modo viagem em uso (iniciar, notificação fixa,
+- `video-modo-viagem.mp4` — a viagem acompanhada, ainda com as telas de antes da 1.169 (iniciar, notificação fixa,
   tela bloqueada, aviso de descida), para subir no YouTube como "não listado" e
   pôr o link na declaração do serviço em primeiro plano.
 - [`exportar-chave.sh`](tools/play/exportar-chave.sh) — exporta a chave de

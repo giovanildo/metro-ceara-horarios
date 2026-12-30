@@ -1,0 +1,3 @@
+• Aviso na hora de descer, com um botão só (em teste): o app acompanha a viagem em silêncio e avisa antes da sua estação. Quem quiser abre o trajeto e liga a voz.
+• Corrigido: saindo de Parangaba, às vezes aparecia "Não há mais viagens hoje" com metrô ainda para passar.
+• Modo cooperativo, em Configurações: se você ligar, o app envia por onde o metrô passou e a hora, para medir os atrasos da Linha Sul. Vem desligado.

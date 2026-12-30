@@ -1328,8 +1328,9 @@ def pagina_passeio(d):
 RECURSOS_APP = [
     ("🏠", "Casa e Trabalho", "Marque onde você mora e onde trabalha ou estuda. A tela inicial mostra qual metrô pegar na ida e na volta.",
      "tela-1.jpg", "Tela inicial com Casa e Trabalho no topo", "Android e versão lite"),
-    ("🔔", "Modo viagem", "Mostra onde você está no caminho e avisa antes da sua estação, mesmo com a tela desligada.",
-     "tela-3.jpg", "Modo viagem com o aviso de descida", "Só no Android"),
+    ("🔔", "Aviso na hora de descer", "Acompanha o caminho e avisa antes da sua estação, mesmo com a tela desligada. "
+     "Se quiser, mostra e fala cada estação. Em teste.",
+     "tela-3.jpg", "Trajeto da viagem com o aviso para descer", "Só no Android"),
     ("💬", "Avisar alguém", "Mande por mensagem a que horas você chega, estação por estação, pela tabela de horários.",
      None, None, "Android e versão lite"),
     ("⏰", "Hora de sair", "Toque no sininho de um horário e o app avisa quando for hora de sair de casa, nos dias que você escolher. "
@@ -1361,12 +1362,12 @@ def pagina_conheca_app(d):
                  f'<p>{esc(texto)}</p><span class="onde">{esc(onde)}</span></div></article>')
     h.append("</section>")
     h.append(f'<aside class="chamada"><div><h2>Experimente agora</h2><p>A <strong>versão lite</strong> abre no navegador, em qualquer celular '
-             f'(iPhone também). O <strong>app para Android</strong> tem tudo, com o modo viagem (experimental) e o widget.</p></div>'
+             f'(iPhone também). O <strong>app para Android</strong> tem tudo, com o aviso na hora de descer (em teste) e o widget.</p></div>'
              f'<p class="acoes"><a class="botao" href="{raiz}horarios/">▶ Abrir a versão lite</a>'
              f'<a class="botao vazado-escuro" href="{raiz}play/?de=conheca-o-app">App para Android</a></p></aside>')
     h.append("</main>")
     return pagina(d, caminho="conheca-o-app/", titulo="Conheça o app Metrô Ceará: o que ele faz além do horário",
-                  descricao="Casa e Trabalho, modo viagem (experimental) que avisa antes da sua estação, avisar alguém, hora de sair, widget, bike no metrô, "
+                  descricao="Casa e Trabalho, aviso na hora de descer (em teste), avisar alguém, hora de sair, widget, bike no metrô, "
                             "dias especiais e Nina: o que o app de horários do metrô e VLT do Ceará faz.",
                   corpo="\n".join(h))
 
@@ -1637,7 +1638,7 @@ def surpresas(d):
 
 def chamada_app(raiz):
     return (f'<aside class="chamada"><div><h2>Leve no bolso</h2><p>Na <strong>versão lite</strong>, a próxima partida da estação mais perto, '
-            f'em qualquer celular, sem instalar. No <strong>app para Android</strong>, o modo viagem (experimental) avisa antes da sua estação.</p></div>'
+            f'em qualquer celular, sem instalar. O <strong>app para Android</strong> também avisa a hora de descer (em teste).</p></div>'
             f'<p class="acoes"><a class="botao" href="{raiz}horarios/">Abrir a versão lite</a><a class="botao vazado-escuro" href="{raiz}#baixar">App para Android</a></p></aside>')
 
 
@@ -1951,7 +1952,7 @@ def pagina_faq(d):
         ("instalar", "Precisa instalar? Funciona sem internet e no iPhone?",
          f'<p>Para ver os horários, não precisa instalar nada. A <a href="{raiz}horarios/">versão lite</a> abre no navegador de qualquer celular, '
          "iPhone também, e pode ficar com um ícone na tela inicial. Depois de aberta uma vez, ela funciona sem internet, com os últimos horários guardados.</p>"
-         f'<p>O <a href="{raiz}#baixar">app para Android</a> acrescenta o modo viagem (experimental), que avisa antes da sua estação mesmo com a tela desligada. '
+         f'<p>O <a href="{raiz}#baixar">app para Android</a> também avisa a hora de descer (em teste), mesmo com a tela desligada. '
          "Ele é grátis e está na Play Store.</p>"
          + (f"<p>Em {esc(juntar(subterraneas))}, que são estações subterrâneas, o sinal do celular costuma falhar. "
             "Leve dinheiro ou deixe o Pix aberto antes de descer.</p>" if subterraneas else ""),

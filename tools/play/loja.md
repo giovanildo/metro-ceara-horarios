@@ -96,15 +96,29 @@ informação de governo):
 
 ### Segurança dos dados
 
-- **O app coleta ou compartilha algum dos tipos de dados exigidos?** **Não.**
-  - A localização é usada só no aparelho e nunca sai dele — pela definição da
-    Google, dado processado só no dispositivo não conta como "coletado".
-  - O download dos horários não envia nada que identifique a pessoa.
-  - O registro de viagem e as redes Wi-Fi aprendidas (códigos das redes, estação e
-    um código sorteado na instalação) só saem por e-mail que a própria pessoa
-    envia pelo app de e-mail dela, depois de ver o texto inteiro: o app não
-    transmite nada. Mesma leitura desde a 1.56 (registro de viagem).
-- Como a resposta é "não", o resto do formulário fica dispensado.
+**Muda com a 1.169 (modo cooperativo).** Até a 1.168 a resposta era "não coleta". Atualizar no Console **junto com o envio
+da 1.169**, com a política nova já no ar (`docs/privacidade.html`).
+
+| Pergunta | Resposta |
+|---|---|
+| O app coleta ou compartilha algum dos tipos de dados exigidos? | **Sim** |
+| Os dados são criptografados em trânsito? | **Sim** (HTTPS) |
+| O app permite criar conta? | **Não** |
+| Dá para pedir a exclusão dos dados? | Os dados não dizem de quem são, então não há como achar os de uma pessoa; cada viagem se apaga sozinha em 7 dias. Escolher a opção de exclusão automática (até 90 dias), se o formulário mostrar; senão, "Não". |
+| Tipo de dado | **Localização › Localização exata** (o nome da estação e a hora mostram onde a pessoa esteve, mesmo sem a posição do GPS) |
+| Coletado ou compartilhado? | **Coletado.** Compartilhado: **não** |
+| Processado de forma efêmera? | **Não** (fica 7 dias) |
+| Obrigatório ou opcional? | **Opcional**: vem desligado, e o app funciona igual sem ele |
+| Finalidade | **Funcionalidade do app** |
+
+Por que o resto continua fora do formulário:
+
+- A posição do GPS é usada só no aparelho e nunca sai dele: pela definição da Google, dado processado só no dispositivo não
+  conta como "coletado".
+- O download dos horários não envia nada que identifique a pessoa. O endereço de conexão serve só para barrar excesso de envios.
+- O registro de viagem e as redes Wi-Fi aprendidas (códigos das redes, estação e um código sorteado na instalação) só saem por
+  e-mail que a própria pessoa envia pelo app de e-mail dela, depois de ver o texto inteiro.
+- O código sorteado de cada viagem não é um ID do aparelho: muda a cada viagem.
 
 ### Permissões de serviço em primeiro plano (localização)
 
@@ -112,15 +126,16 @@ Tipo: **Localização** (`FOREGROUND_SERVICE_LOCATION`). Texto da justificativa:
 
 ```
 O app usa a localização num serviço em primeiro plano em duas funções, sempre iniciadas por um toque da pessoa:
-1) Modo viagem: depois que a pessoa escolhe o destino e toca em "Iniciar modo viagem", o app acompanha a viagem de metrô ou VLT pelo GPS e avisa duas estações antes do destino, inclusive com a tela desligada. Uma notificação fixa mostra a estação atual e o botão "Encerrar viagem", e o serviço termina sozinho ao chegar.
+1) Aviso de descer: depois que a pessoa escolhe o destino e toca em "Me avise a hora de descer", o app acompanha a viagem de metrô ou VLT e avisa antes da estação dela, inclusive com a tela desligada. Uma notificação fixa mostra o destino e a hora prevista, com o botão "Encerrar", e o serviço termina sozinho ao chegar.
 2) Botão ↻ do widget da tela inicial: ao tocar, o app pega a localização uma vez (no máximo 20 segundos, com a notificação "Procurando onde você está…") para mostrar no widget os horários da estação mais perto, e encerra em seguida.
-3) Modo alarme: depois que a pessoa escolhe o destino e toca em "Avisar antes de descer", o app usa a localização por poucos minutos para perceber a saída do metrô ou VLT e marca o aviso de descida; o serviço termina em seguida. Uns minutos antes do aviso, ele volta por no máximo alguns minutos para conferir onde o metrô está e acertar a hora do aviso, sempre com a notificação "Aviso marcado" na tela, que tem o botão "Cancelar aviso".
-A localização é usada só no aparelho e não é enviada para ninguém. O app não pede a localização "o tempo todo".
+A posição é usada só no aparelho e não é enviada para ninguém. Só se a pessoa ligar o modo cooperativo, que vem desligado, o app envia o nome das estações por onde o metrô passou e a hora. O app não pede a localização "o tempo todo".
 ```
 
-- **Vídeo:** link do YouTube (não listado) com `tools/play/video-modo-viagem.mp4`.
-  Desde a 1.128 (modo alarme, `ArrivalAlarmService`, também `location`) o texto tem o item 3: atualizar no Console ao enviar a 1.139. Se a Google pedir vídeo do modo alarme, gravar um curto.
-- Impacto se a tarefa for adiada/interrompida: no modo viagem, a pessoa perde o aviso de descida; no widget, ele continua mostrando a estação anterior, de onde a pessoa já saiu.
+- **Vídeo:** link do YouTube (não listado) com `tools/play/video-modo-viagem.mp4`. Ele ainda mostra a tela de antes da 1.169
+  (botão "Iniciar modo viagem"); a função é a mesma. Refazer com `tools/video/build_fgs.py` se a Google pedir.
+- Até a 1.168 havia um item 3, o modo alarme (`ArrivalAlarmService`), que saiu na 1.169: tirar do texto no Console.
+- Impacto se a tarefa for adiada/interrompida: a pessoa perde o aviso de descer (o relógio do sistema ainda toca com a última
+  previsão); no widget, ele continua mostrando a estação anterior, de onde a pessoa já saiu.
 
 ### Permissões de localização (localização exata)
 
@@ -131,7 +146,7 @@ mudança como "Permissões de localização em segundo plano", mas o app não pe
 `ACCESS_BACKGROUND_LOCATION`.
 
 - **Recursos do usuário:** Pesquisar nas proximidades (estação mais perto, no app e
-  no ↻ do widget), Navegação (modo viagem) e Fronteira geográfica virtual (aviso
+  no ↻ do widget), Navegação (aviso de descer, com o trajeto) e Fronteira geográfica virtual (aviso
   ao chegar perto da estação de descida). **Rastreamento em tempo real fica
   desmarcado**: o app não mostra a posição a ninguém (o Avisar alguém manda só a
   previsão de chegada).
@@ -139,20 +154,20 @@ mudança como "Permissões de localização em segundo plano", mas o app não pe
   outra, e a localização aproximada erra até ~2 km.
 - **Botão de localização:** só é obrigatório para targetSdk 37+ (o app está no
   36). Ao subir o targetSdk, ele serve para a busca da estação, mas não para o
-  modo viagem, que precisa de posições seguidas com a tela desligada.
+  aviso de descer, que precisa de posições seguidas com a tela desligada.
 
-Texto do motivo:
+Texto do motivo (nomes da 1.169; o enviado em 03/12 ainda dizia "Modo viagem" — trocar se o Console pedir ajuste ou reabrir o formulário):
 
 ```
 O Metrô Ceará mostra os horários do metrô e do VLT do Ceará (Fortaleza, Cariri e Sobral). A localização é usada só em funções que a pessoa aciona, e o app funciona sem ela: a pessoa pode escolher a estação manualmente.
 
 1) Estação mais próxima. Ao abrir o app ou tocar no botão de atualizar do widget, o app pega a posição uma vez para mostrar os horários da estação mais perto. As estações ficam a cerca de 1 km uma da outra, e várias a menos que isso. A localização aproximada (ACCESS_COARSE_LOCATION) pode errar em até cerca de 2 km. Nesse caso o app mostraria outra estação e, com ela, horários errados, às vezes até do sentido ou da linha errada.
 
-2) Modo viagem. A pessoa escolhe o destino e inicia a viagem. O app acompanha o metrô estação por estação e avisa antes da estação de descida, inclusive com a tela desligada, por meio de um serviço em primeiro plano com notificação fixa visível. Para saber entre quais estações o trem está, e avisar a tempo de a pessoa se preparar para descer, é preciso precisão de dezenas de metros. Com a localização aproximada, o trem pareceria parado ou pularia estações, e o aviso chegaria tarde ou na estação errada. O acompanhamento termina sozinho ao chegar ao destino.
+2) Aviso de descer. A pessoa escolhe o destino e toca em "Me avise a hora de descer". O app acompanha o metrô estação por estação e avisa antes da estação de descida, inclusive com a tela desligada, por meio de um serviço em primeiro plano com notificação fixa visível. Para saber entre quais estações o trem está, e avisar a tempo de a pessoa se preparar para descer, é preciso precisão de dezenas de metros. Com a localização aproximada, o trem pareceria parado ou pularia estações, e o aviso chegaria tarde ou na estação errada. O acompanhamento termina sozinho ao chegar ao destino.
 
-Sobre o botão de localização: hoje o app é destinado ao Android 16 (API 36). Quando passar a ser destinado ao Android 17, o botão serve para a busca da estação mais próxima, que é um uso único. Mas ele não atende ao modo viagem, que precisa de posições seguidas durante toda a viagem (de alguns minutos até cerca de uma hora), com a tela desligada e sem a pessoa tocar no celular.
+Sobre o botão de localização: hoje o app é destinado ao Android 16 (API 36). Quando passar a ser destinado ao Android 17, o botão serve para a busca da estação mais próxima, que é um uso único. Mas ele não atende ao aviso de descer, que precisa de posições seguidas durante toda a viagem (de alguns minutos até cerca de uma hora), com a tela desligada e sem a pessoa tocar no celular.
 
-O app não pede localização em segundo plano (ACCESS_BACKGROUND_LOCATION). A posição é usada só no aparelho e não é enviada a servidores nem a terceiros. A única exceção é quando a própria pessoa decide mandar por e-mail o registro de uma viagem, que ela confere antes de enviar.
+O app não pede localização em segundo plano (ACCESS_BACKGROUND_LOCATION). A posição é usada só no aparelho e não é enviada a servidores nem a terceiros. A única exceção é quando a própria pessoa decide mandar por e-mail o registro de uma viagem, que ela confere antes de enviar. Se a pessoa ligar o modo cooperativo, que vem desligado, o app envia o nome das estações por onde o metrô passou e a hora, sem a posição.
 
 Política de privacidade: https://metrocearahorarios.com.br/privacidade.html
 ```

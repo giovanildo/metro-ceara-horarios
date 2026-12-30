@@ -2125,8 +2125,8 @@ function resultadoViagem(lo, eo, v, t) {
   html += opcoes.map((x, k) => cartaoOpcao(x, k, k === i, v.hora == null && !v.amanha && k === 0, grade, dia, perfil, ape, t)).join("");
   html += `<label class="campo">Como você se desloca<select id="perfil">${PERFIS.map((x) =>
     `<option value="${x.chave}" ${x.chave === perfil ? "selected" : ""}>${esc(x.nome)}</option>`).join("")}</select></label>`;
-  html += `<p class="dica">${ANDROID ? "No" : "Tem Android? No"} app completo, o <strong>modo viagem</strong> (experimental) avisa antes da sua estação,
-    com a tela desligada. <a href="${PLAY_STORE}" target="_blank" rel="noopener">Baixe na Play Store ›</a></p>`;
+  html += `<p class="dica">${ANDROID ? "No" : "Tem Android? No"} app completo, um <strong>aviso na hora de descer</strong> (em teste), mesmo
+    com a tela desligada.<a href="${PLAY_STORE}" target="_blank" rel="noopener">Baixe na Play Store ›</a></p>`;
   return html;
 }
 
@@ -2574,7 +2574,7 @@ function telaSobre() {
     <h2>Versão lite e app completo</h2>
     <p>Esta é a versão lite: abre na hora, no navegador, em qualquer celular. Mostra a estação mais perto, os horários,
       a integração entre linhas, a regra de bike e o lembrete da hora de sair, e abre até sem internet.</p>
-    <p>O <strong>app completo para Android</strong> acrescenta o <strong>modo viagem</strong>, ainda experimental: escolha o destino e guarde
+    <p>O <strong>app completo para Android</strong> também <strong>avisa a hora de descer</strong> (em teste): escolha o destino e guarde
       o celular, que ele avisa antes da sua estação, mesmo com a tela desligada.
       ${ANDROID ? "" : "No iPhone, use esta versão lite."}</p>
     ${ANDROID ? `<a class="botao" href="${PLAY_STORE}" target="_blank" rel="noopener">Baixar na Play Store</a>` : ""}
@@ -2769,8 +2769,8 @@ function telaFontes() {
 }
 
 // ---------- Conheça o app (no Mais): um recurso por vez, passando para o lado, como no app.
-// Os mesmos do app e do site (tools/site.py RECURSOS_APP), com o que a lite tem; o modo viagem
-// e o widget, só do Android, vão no último. A Nina não entra aqui: tem a sua tela só na primeira visita.
+// Os mesmos do app e do site (tools/site.py RECURSOS_APP), com o que a lite tem; o aviso de
+// descer e o widget, só do Android, vão no último. A Nina não entra aqui: tem a sua tela só na primeira visita.
 const RECURSOS_LITE = [
   { ic: "🏠", titulo: "Casa e Trabalho", texto: "Marque onde você mora e onde trabalha ou estuda. A tela inicial mostra qual metrô pegar na ida e na volta.",
     ir: "#/ida-volta" },
@@ -2781,7 +2781,7 @@ const RECURSOS_LITE = [
   { ic: "⏰", titulo: "Lembrete na agenda", texto: "Toque num horário de hoje, na tela da estação, e crie um lembrete na agenda do celular para não perder o metrô." },
   { ic: "🚲", titulo: "Bike no metrô", texto: "Na tela de cada estação, a lite diz se dá para embarcar com a bicicleta agora e até que horas." },
   { ic: "📢", titulo: "Dias especiais e domingo", texto: "Quando o Metrofor muda o horário (feriado, eleição, ENEM), o aviso aparece no topo. No domingo comum, mostra que não tem operação." },
-  { img: "../img/tela-3.jpg", titulo: "No app para Android", texto: "O modo viagem (experimental) avisa antes da sua estação, mesmo com a tela desligada, e o widget põe os horários na tela do celular.",
+  { img: "../img/tela-3.jpg", titulo: "No app para Android", texto: "Um aviso na hora de descer (em teste), mesmo com a tela desligada, e o widget, que põe os horários na tela do celular.",
     ir: "../play/?de=lite-conheca", rotulo: "Baixar na Play Store" },
 ];
 

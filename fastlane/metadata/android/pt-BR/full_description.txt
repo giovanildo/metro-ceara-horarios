@@ -22,7 +22,7 @@
 <li><b>Elevador e rampa:</b> veja se a estação tem elevador, rampa ou plataforma elevatória. Com "cadeira de rodas", o roteiro avisa onde não tem elevador e onde pedir ajuda.</li>
 <li><b>Casa e Trabalho:</b> guarde a estação perto de casa e a do trabalho; um toque mostra a hora de chegada e o roteiro, como num app de corrida.</li>
 <li><b>Sua ida e volta:</b> diga suas estações e horários, de trabalho ou faculdade, e a tela inicial já mostra o sentido certo e qual metrô pegar, até sem sinal.</li>
-<li><b>Modo viagem:</b> escolha o destino e o app acompanha a viagem com a tela desligada, pelo GPS e, sem sinal, pela tabela de horários. Avisa duas estações antes do destino, com som e voz opcionais.</li>
+<li><b>Me avise a hora de descer (em teste):</b> escolha o destino e guarde o celular. O app acompanha o caminho com a tela desligada e avisa antes da sua estação. Se quiser, veja o trajeto e ouça cada estação.</li>
 <li><b>Rotinas:</b> salve o trajeto do dia a dia e o app avisa sozinho nos dias marcados, com os horários do dia.</li>
 <li><b>Integração entre linhas:</b> o próximo metrô ou VLT da outra linha que ainda dá para pegar, e se a integração é paga.</li>
 <li><b>Passagem, meia e gratuidade:</b> quanto custa cada linha, quem paga meia ou não paga, onde tirar o cartão e o que levar, conforme o site do Metrofor.</li>
@@ -33,6 +33,6 @@
 
 <p><b>Transparência:</b> cada informação diz de onde vem e quando foi conferida, com o link para conferir. O que é estimativa do app aparece como estimativa.</p>
 
-<p><b>Privacidade:</b> sem anúncios, sem rastreadores, sem conta. A localização só é usada no aparelho. A internet serve apenas para baixar os horários do site do Metrofor e as regras do app (passagem, integrações, avisos) do GitHub do projeto, sem enviar nada sobre você.</p>
+<p><b>Privacidade:</b> sem anúncios, sem rastreadores, sem conta. A posição do GPS fica no aparelho. A internet serve para baixar os horários e as regras do app. Só se você ligar o modo cooperativo, que vem desligado, o app envia as estações por onde o metrô passou e a hora.</p>
 
 <p>Software livre (GPL-3.0).</p>

@@ -559,7 +559,7 @@
     <string name="settings_news_all_desc">Também as outras notícias do site do Metrofor dos últimos 7 dias, na tela inicial. Tocar abre a notícia.</string>
     <string name="about_copy_link">Copiar link</string>
     <string name="about_privacy_title">Privacidade</string>
-    <string name="about_privacy">Sem anúncios, sem cadastro e sem rastreadores. A localização é usada só no celular, para achar a estação mais perto e acompanhar a viagem; nada é enviado para ninguém.</string>
+    <string name="about_privacy">Sem anúncios, sem cadastro e sem rastreadores. A posição do GPS é usada só no celular, para achar a estação mais perto e avisar a hora de descer, e nunca sai sem você mandar. Se você ligar o modo cooperativo, o app envia só as estações por onde o metrô passou e a hora.</string>
     <string name="about_privacy_link">Política de privacidade</string>
     <string name="about_link_copied">Link copiado</string>
     <string name="about_share_title">Compartilhe o app</string>
