@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Política de privacidade — Metrô Ceará</title>
-<meta name="description" content="Política de privacidade do app não oficial Metrô Ceará (Android e versão lite): nenhum dado pessoal é coletado ou enviado.">
+<meta name="description" content="Política de privacidade do app não oficial Metrô Ceará (Android e versão lite): sem cadastro, anúncios ou rastreadores. A posição do GPS fica no celular.">
 <link rel="canonical" href="https://metrocearahorarios.com.br/privacidade.html">
 <link rel="icon" type="image/png" href="img/icon.png">
 <meta name="theme-color" content="#ED1C24">
@@ -32,14 +32,15 @@
   <div class="wrap">
     <p style="margin:0 0 8px"><a href="./">← Metrô Ceará</a></p>
     <h1>Política de privacidade</h1>
-    <p style="margin:0">App Metrô Ceará (Android) e versão lite (no navegador) · atualizada em 22/12/2026</p>
+    <p style="margin:0">App Metrô Ceará (Android) e versão lite (no navegador) · atualizada em 30/12/2026</p>
   </div>
 </header>
 
 <main class="wrap">
-  <p class="resumo"><strong>Resumo:</strong> o app não coleta, não guarda em servidor e não compartilha nenhum dado
-    pessoal. Não tem cadastro, anúncios nem rastreadores. A sua localização é usada só dentro do celular, a não ser que você mesmo mande por e-mail o registro de uma
-    viagem.</p>
+  <p class="resumo"><strong>Resumo:</strong> o app não tem cadastro, anúncios nem rastreadores, e a posição do GPS é usada
+    só dentro do celular. Algo da sua viagem só sai dele por escolha sua: se você ligar o
+    <a href="#cooperativo">modo cooperativo</a>, que envia as estações por onde o metrô passou com você e a hora, ou se
+    mandar por e-mail o registro de uma viagem.</p>
 
   <h2>Quem faz o app</h2>
   <p>O Metrô Ceará é um app <strong>não oficial</strong>, gratuito e de código aberto, feito por um passageiro,
@@ -48,21 +49,50 @@
 
   <h2>Localização</h2>
   <ul>
-    <li>É usada para mostrar a estação mais perto de você e, no modo viagem e no modo alarme do app de Android,
-      para acompanhar a viagem e avisar antes da sua estação, inclusive com a tela desligada, enquanto estiverem
-      ativos.</li>
-    <li>A posição é calculada e usada <strong>somente no seu celular</strong>. Ela não é enviada para ninguém, nem
-      para o desenvolvedor, nem para terceiros.</li>
-    <li>O app não usa a localização em segundo plano fora do modo viagem e do modo alarme. O modo viagem mostra uma
-      notificação fixa enquanto está ligado e termina sozinho ao chegar ao destino; o modo alarme só usa a
-      localização até perceber que o metrô saiu e, uns minutos antes do aviso, por até 3 minutos para conferir
-      onde o metrô está.</li>
-    <li>Você pode negar a permissão: o app continua mostrando os horários, só não acha a estação mais perto
-      sozinho.</li>
+    <li>É usada para mostrar a estação mais perto de você e, no app de Android, quando você pede o
+      <strong>aviso de descer</strong>, para acompanhar a viagem e avisar antes da sua estação, inclusive com a tela
+      desligada.</li>
+    <li>A posição é calculada e usada <strong>somente no seu celular</strong>. O app não a envia para ninguém, nem para
+      o desenvolvedor, nem para terceiros. Ela só sai se você mesmo mandar, como no e-mail com o registro de uma viagem. Com o
+      modo cooperativo ligado, saem os nomes das estações e as horas, nunca a posição.</li>
+    <li>O app não usa a localização em segundo plano por conta própria. A partir da versão 1.169, depois que você toca em
+      <strong>Me avise a hora de descer</strong>, ele a usa do começo da viagem até você descer, com uma notificação
+      fixa à vista, e para sozinho. Até a versão 1.168 eram dois modos: o modo viagem, que fazia isso, e o modo alarme,
+      que só usava a localização até perceber que o metrô saiu e, uns minutos antes do aviso, por até 3 minutos.</li>
+    <li>O botão ↻ do <strong>widget</strong> pega a localização uma vez, por até 20 segundos, para mostrar a estação mais
+      perto.</li>
+    <li>Você pode negar a permissão: o app continua mostrando os horários, só não acha a estação mais perto sozinho nem
+      avisa a hora de descer.</li>
   </ul>
 
+  <h2 id="cooperativo">Modo cooperativo (só se você ligar)</h2>
+  <p>A partir da versão 1.169 do app de Android, em Configurações › Modo cooperativo. Serve para medir o atraso do metrô e
+    dizer a quem espera a hora provável de chegada (por enquanto, em teste). Vem <strong>desligado</strong>, e dá para
+    desligar quando quiser. A versão lite não tem.</p>
+  <ul>
+    <li><strong>O que é enviado:</strong> a linha, o sentido, as estações por onde o metrô passou com você, a hora em cada
+      uma, o horário dela na tabela, se a hora veio do GPS ou do Wi-Fi e um código sorteado para aquela viagem.</li>
+    <li><strong>O que não é enviado:</strong> a posição do GPS, as redes Wi-Fi, o seu nome, o seu e-mail, algum código do
+      seu celular e a estação onde a sua viagem começou. O código muda a cada viagem, então não dá para juntar as viagens
+      de uma pessoa.</li>
+    <li><strong>Quando:</strong> numa viagem com o aviso de descer ligado, ou com o app aberto, se ele perceber que você
+      está num metrô da Linha Sul. Sem internet, as estações esperam no celular por até 5 horas. Desligar a opção apaga o
+      que ainda não foi enviado.</li>
+    <li><strong>Onde fica:</strong> num servidor do Google (Firebase), em São Paulo. As viagens só são lidas pelo
+      desenvolvedor e não são vendidas nem repassadas.</li>
+    <li><strong>O que os outros podem ver:</strong> uma estação por onde cada metrô passou nos últimos 10 minutos, a hora e
+      o horário da tabela, sem o código da viagem e sem nada sobre quem mediu.</li>
+    <li><strong>Por quanto tempo:</strong> cada viagem é apagada sozinha depois de 7 dias (a limpeza pode levar mais um ou
+      dois dias). Ficam só as médias de atraso por estação e hora, que não têm ligação com nenhuma viagem.</li>
+    <li><strong>Endereço da conexão (IP):</strong> como em qualquer acesso à internet, o servidor recebe esse endereço. O
+      app o usa só para barrar excesso de envios e não o guarda junto das viagens. Ele aparece nos registros técnicos do
+      Google, que se apagam em 30 dias.</li>
+  </ul>
+  <p>Como os dados não dizem de quem são, não dá para achar nem apagar só os de uma pessoa: eles somem sozinhos no prazo
+    acima.</p>
+
   <h2>Internet</h2>
-  <p>O app usa a internet apenas para <strong>baixar os horários</strong> do dia e as regras do app (passagem,
+  <p>O app usa a internet para <strong>baixar os horários</strong> do dia e as regras do app (passagem,
     integrações, avisos), de uma cópia hospedada no GitHub (<code>raw.githubusercontent.com</code>). A cópia dos
     horários é feita do site do Metrofor (<code>info.metrofor.ce.gov.br</code>) algumas vezes por dia; quando ela
     não tem os de hoje, o app vai direto ao site do Metrofor. A ordem pode mudar sem versão nova. Com o app fechado, ele confere essas regras
@@ -72,6 +102,9 @@
     da conexão (como o endereço IP), conforme a política de cada um (veja a
     <a href="https://docs.github.com/pt/site-policy/privacy-policies/github-general-privacy-statement">política de privacidade do GitHub</a>).
     O desenvolvedor não tem acesso a esses dados e nada que identifique você é enviado pelo app.</p>
+  <p>Fora isso, o app só envia dados pelo modo cooperativo, se você ligar. Quando a tela inicial mostrar o atraso medido
+    por outros passageiros (hoje em teste), ele vai baixar essa lista do mesmo servidor, com um pedido igual para todos, que
+    não diz onde você está.</p>
 
   <p>Algumas páginas do site-guia (linhas e estações) mostram vídeos públicos do YouTube. Abrir a página não
     carrega nada do YouTube: a miniatura fica no próprio site. Só quando você toca para assistir o vídeo é
@@ -81,11 +114,16 @@
   <h2>O que fica guardado no celular</h2>
   <ul>
     <li>Os horários baixados, para funcionar sem internet.</li>
-    <li>As suas configurações (tema, distâncias e tempos do modo viagem, estação fixada).</li>
-    <li>O <strong>registro das viagens</strong> (só no app de Android): como foi cada viagem do modo viagem, do
-      embarque até o fim, com as estações, os horários e as posições do GPS no trajeto. Não inclui nada de antes do
+    <li>As suas configurações e escolhas: tema, distâncias e tempos, estação fixada, as estações de Casa e Trabalho, as
+      rotinas e as viagens recentes.</li>
+    <li>A partir da versão 1.169, a <strong>última estação</strong> em que o app viu você e a hora, por até 2 horas, para
+      oferecer o aviso de descer a quem está esperando; e a <strong>viagem em andamento</strong>, até ela acabar, para o
+      aviso tocar mesmo se o Android fechar o app.</li>
+    <li>O <strong>registro das viagens</strong> (só no app de Android): como foi cada viagem com o aviso de descer (até a
+      versão 1.168, só as do modo viagem), do embarque até o fim, com as estações, os horários e as posições do GPS no
+      trajeto. Não inclui nada de antes do
       embarque (como a caminhada até a estação). Vem ligado, fica só no celular e é apagado sozinho depois de 7 dias.
-      Em Configurações › Registro das viagens dá para desligar, apagar ou mandar por e-mail para o desenvolvedor.
+      Em Configurações › Seus dados dá para desligar, apagar ou mandar por e-mail para o desenvolvedor.
       O envio só acontece se você mandar: o app monta o e-mail, com um resumo das viagens e o arquivo anexo, e você
       confere tudo antes de enviar pelo seu próprio app de e-mail. Até a versão 1.150, depois de uma viagem que teve algum problema
       (muito tempo sem GPS, chegada bem diferente da prevista ou viagem encerrada no meio), o app podia mostrar uma
@@ -100,20 +138,20 @@
 
   <h2>Outras permissões do app de Android</h2>
   <ul>
-    <li><strong>Notificações:</strong> para o aviso de descida e o acompanhamento da viagem.</li>
-    <li><strong>Serviço em primeiro plano (localização):</strong> para o modo viagem continuar funcionando com a
-      tela desligada.</li>
-    <li><strong>Vibração:</strong> para o aviso de descida.</li>
-    <li><strong>Redes Wi-Fi (ver e procurar redes):</strong> no modo viagem e no modo alarme, o app procura as redes
+    <li><strong>Notificações:</strong> para o aviso de descer, o acompanhamento da viagem, o aviso da hora de sair e os
+      avisos do Metrofor.</li>
+    <li><strong>Serviço em primeiro plano (localização):</strong> para acompanhar a viagem com a tela desligada.</li>
+    <li><strong>Alarmes e lembretes:</strong> para os avisos da hora de sair e de descer tocarem no minuto certo.</li>
+    <li><strong>Vibração:</strong> para o aviso de descer.</li>
+    <li><strong>Redes Wi-Fi (ver e procurar redes):</strong> com o aviso de descer ligado, o app procura as redes
       Wi-Fi por perto para reconhecer as redes das próprias estações do Metrofor e saber em que estação o metrô
-      está, inclusive no túnel, onde o GPS não pega. Com <strong>Planeje sua viagem</strong> aberto e ao tocar em
-      Iniciar modo viagem, ele olha as redes que o celular já encontrou para saber se você está na estação de
-      partida e liberar o modo viagem. Na <strong>tela inicial</strong> (com o app aberto) e no botão ↻ do
+      está, inclusive no túnel, onde o GPS não pega. Com <strong>Planeje sua viagem</strong> aberto e ao pedir o
+      aviso, ele olha as redes que o celular já encontrou para saber se você está na estação de partida. Na <strong>tela inicial</strong> (com o app aberto) e no botão ↻ do
       <strong>widget</strong>, ele também olha essas redes para mostrar a estação onde você está, mesmo nas
       estações subterrâneas. Ele não se conecta a nenhuma rede, não guarda a lista de redes
-      (a não ser no registro de testes, se você ligar) e não envia nada para ninguém. O Android dá essa permissão sem
-      perguntar; para o app não usar as redes, desligue em Configurações › Sensores da viagem › Wi-Fi das estações.</li>
-    <li><strong>Redes aprendidas:</strong> no modo viagem ou com o app aberto, quando o GPS mostra que você está numa estação, o app
+      (a não ser no registro de testes, se você ligar) e não envia as redes para ninguém. O Android dá essa permissão sem
+      perguntar; para o app não usar as redes, desligue em Configurações › Ajustes finos › Sensores e localização.</li>
+    <li><strong>Redes aprendidas:</strong> numa viagem com o aviso de descer ou com o app aberto, quando o GPS mostra que você está numa estação, o app
       guarda neste celular as redes Wi-Fi dessa estação que ele ainda não conhecia (só um código curto
       de cada rede, que não revela o endereço dela, e o nome da estação), para reconhecer melhor a estação nas
       próximas vezes. Isso não sai do celular, a não ser que você mande: em Configurações › Seus dados ›
@@ -132,10 +170,14 @@
     quem salva é você, e o Metrô Ceará não lê a sua agenda.</p>
 
   <h2>Crianças</h2>
-  <p>O app não é direcionado a crianças e, como não coleta dados de ninguém, também não coleta dados de crianças.</p>
+  <p>O app não é direcionado a crianças e não pede nem guarda nada que diga a idade ou quem é a pessoa.</p>
 
   <h2>Mudanças nesta política</h2>
   <p>Se o app passar a tratar algum dado de outro jeito, esta página será atualizada antes, com a nova data no topo.</p>
+  <ul>
+    <li><strong>30/12/2026:</strong> entram o modo cooperativo, que vem desligado, e o aviso de descer num modo só, os dois a
+      partir da versão 1.169. Até aqui, o app não enviava nada sozinho.</li>
+  </ul>
 
   <h2>Contato</h2>
   <p>Dúvidas ou pedidos: <a href="mailto:giovanildos@gmail.com">giovanildos@gmail.com</a> ou
