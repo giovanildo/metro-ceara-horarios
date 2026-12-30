@@ -13,7 +13,8 @@ import java.net.URL
 /**
  * As últimas passagens medidas por quem ligou o modo cooperativo, para a etiqueta de atraso da
  * tela inicial ([DelayNotes]). O pedido é igual para todos: não diz a estação nem a linha da
- * pessoa. Em teste (30/12/2026): só aparece com a opção dos 7 toques, ou para todos quando o
+ * pessoa. Em teste (30/12/2026): só aparece com a opção dos 7 toques (que já vem
+ * ligada na versão dos testadores, BuildConfig.TESTERS), ou para todos quando o
  * regras.json disser "cooperativo" › "mostrar_atraso" = true.
  */
 object LiveDelays {

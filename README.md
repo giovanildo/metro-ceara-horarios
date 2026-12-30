@@ -2571,6 +2571,10 @@ passageiros ainda não veem nada: a meta é a hora provável de chegada para que
     estação da pessoa com os [tempos medidos](app/src/main/java/io/github/giova/metroceara/data/MeasuredTimes.kt) foi estudado e adiado
     (30/12/2026): são poucas viagens, de um celular só, e a manhã é mais lenta. Os testes em campo decidem.
   - **Não ligar `mostrar_atraso` para a 1.169.** Se a conta mudar, a versão nova usa outra chave: esta vale para toda versão que a lê.
+- **A 1.169 é só dos testadores (30/12/2026):** 5 a 10 convidados no teste interno da Play, onde deve ficar bastante tempo. Gerada com
+  `-Ptestadores` (`BuildConfig.TESTERS`), ela já vem com o modo cooperativo e o atraso ligados, para quem nunca mexeu nas opções; quem
+  quiser desliga em Configurações. **Sem o parâmetro sai a do público, com os dois desligados.** A dos testadores nunca é promovida para
+  todos: a do público é outra, com número maior. Uma correção urgente para o público sai da tag `v1.168`, não da `main`, que já tem este código.
 - **Desligar para todos sem versão nova:** `"cooperativo": {"ligado": false}` no `regras.json` (some a
   opção e param os envios).
 - No registro de testes: `coop_passage`, `coop_send` e `coop_option`. Nas quatro viagens gravadas, a hora
@@ -3163,6 +3167,7 @@ instalam por cima, e cada pessoa teria que desinstalar o app.
 
 ```bash
 ./gradlew assembleRelease            # app/build/outputs/apk/release/app-release.apk
+./gradlew -Ptestadores bundleRelease # a versão dos convidados do teste interno da Play; nunca promover para todos
 cp app/build/outputs/apk/release/app-release.apk metro-ceara.apk
 gh release create vX.Y metro-ceara.apk --notes-file notas.md
 ```

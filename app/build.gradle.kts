@@ -26,6 +26,10 @@ android {
         targetSdk = 36
         versionCode = 170
         versionName = "1.169"
+        // Versao dos convidados do teste interno da Play (30/12/2026): modo cooperativo e atraso
+        // na tela inicial ja ligados. So com -Ptestadores; sem isso sai a do publico, com os dois
+        // desligados. A dos testadores nunca e promovida para todos.
+        buildConfigField("boolean", "TESTERS", providers.gradleProperty("testadores").isPresent.toString())
     }
 
     signingConfigs {

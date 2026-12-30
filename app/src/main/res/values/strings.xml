@@ -559,7 +559,7 @@
     <string name="settings_news_all_desc">Também as outras notícias do site do Metrofor dos últimos 7 dias, na tela inicial. Tocar abre a notícia.</string>
     <string name="about_copy_link">Copiar link</string>
     <string name="about_privacy_title">Privacidade</string>
-    <string name="about_privacy">Sem anúncios, sem cadastro e sem rastreadores. A posição do GPS é usada só no celular, para achar a estação mais perto e avisar a hora de descer, e nunca sai sem você mandar. Se você ligar o modo cooperativo, o app envia só as estações por onde o metrô passou e a hora.</string>
+    <string name="about_privacy">Sem anúncios, sem cadastro e sem rastreadores. A posição do GPS é usada só no celular, para achar a estação mais perto e avisar a hora de descer, e nunca sai sem você mandar. Com o modo cooperativo ligado, o app envia só as estações por onde o metrô passou e a hora.</string>
     <string name="about_privacy_link">Política de privacidade</string>
     <string name="about_link_copied">Link copiado</string>
     <string name="about_share_title">Compartilhe o app</string>
@@ -1083,6 +1083,7 @@
     <string name="delay_sheet_ok">Entendi</string>
     <string name="coop_title">Ajudar quem está esperando</string>
     <string name="coop_desc">Quando você está no metrô, o app envia as estações por onde ele passou e a hora. A posição do GPS nunca sai do celular. Em teste, só na Linha Sul: ainda não aparece para os outros passageiros.</string>
+    <string name="coop_desc_testers">Quando você está no metrô, o app envia as estações por onde ele passou e a hora. A posição do GPS nunca sai do celular. Em teste, só na Linha Sul: só os outros testadores veem o atraso.</string>
     <string name="coop_last">Último envio: %1$s</string>
     <string name="coop_never">Nada enviado ainda.</string>
     <string name="coop_pending">Há estações esperando a internet voltar.</string>

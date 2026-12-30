@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import io.github.giova.metroceara.BuildConfig
 import io.github.giova.metroceara.R
 import io.github.giova.metroceara.data.Regras
 import io.github.giova.metroceara.trip.Cooperative
@@ -46,7 +47,8 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * Configurações › Modo cooperativo (29/12/2026): vem desligado, e ligar sempre passa pela
+ * Configurações › Modo cooperativo (29/12/2026): vem desligado (ligado na
+ * versão dos testadores), e ligar sempre passa pela
  * folha que diz o que sai do celular. Some quando o regras.json desliga o envio.
  */
 @Composable
@@ -56,7 +58,7 @@ fun CooperativeSection() {
     val coop by Cooperative.state.collectAsState()
     var explaining by remember { mutableStateOf(false) }
     SectionTitle(R.string.settings_section_coop)
-    SettingSwitch(R.string.coop_title, R.string.coop_desc, checked = coop.on) {
+    SettingSwitch(R.string.coop_title, if (BuildConfig.TESTERS) R.string.coop_desc_testers else R.string.coop_desc, checked = coop.on) {
         if (it) explaining = true else Cooperative.setOn(context, false)
     }
     if (coop.on) {

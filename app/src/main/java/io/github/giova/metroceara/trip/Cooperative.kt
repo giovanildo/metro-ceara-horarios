@@ -3,6 +3,7 @@ package io.github.giova.metroceara.trip
 import android.content.Context
 import android.os.SystemClock
 import androidx.core.content.edit
+import io.github.giova.metroceara.BuildConfig
 import io.github.giova.metroceara.data.DevLog
 import io.github.giova.metroceara.data.MetroPassage
 import io.github.giova.metroceara.data.Regras
@@ -154,7 +155,8 @@ object Cooperative {
     private fun publish(context: Context, error: String? = _state.value.error) {
         val p = prefs(context)
         _state.value = State(
-            on = p.getBoolean(KEY_ON, false),
+            // Quem nunca mexeu: desligado para o público, ligado para os convidados do teste.
+            on = p.getBoolean(KEY_ON, BuildConfig.TESTERS),
             pending = queue(context).size, lastOkMillis = p.getLong(KEY_LAST_OK, 0), error = error,
         )
     }

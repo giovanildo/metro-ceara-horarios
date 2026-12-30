@@ -3,6 +3,7 @@ package io.github.giova.metroceara.data
 import android.content.Context
 import android.os.Build
 import androidx.core.content.edit
+import io.github.giova.metroceara.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -122,7 +123,7 @@ object DevLog {
         ignoreGps = prefs.getBoolean(KEY_IGNORE_GPS, false)
         _ignoreGpsFlow.value = ignoreGps
         _showSource.value = prefs.getBoolean(KEY_SHOW_SOURCE, false)
-        _showDelays.value = prefs.getBoolean(KEY_SHOW_DELAYS, false)
+        _showDelays.value = prefs.getBoolean(KEY_SHOW_DELAYS, BuildConfig.TESTERS)
         _motionCount.value = prefs.getInt(KEY_MOTION_TRIPS, 0) to prefs.getInt(KEY_MOTION_TUNNEL, 0)
     }
 
