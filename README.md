@@ -2570,8 +2570,8 @@ passageiros ainda não veem nada: a meta é a hora provável de chegada para que
     pessoa. Como a tabela dá tempo demais em alguns trechos, o metrô pode chegar antes do que ele sugere. Levar o atraso até a
     estação da pessoa com os [tempos medidos](app/src/main/java/io/github/giova/metroceara/data/MeasuredTimes.kt) foi estudado e adiado
     (30/12/2026): são poucas viagens, de um celular só, e a manhã é mais lenta. Os testes em campo decidem.
-  - **Não ligar `mostrar_atraso` para a 1.169.** Se a conta mudar, a versão nova usa outra chave: esta vale para toda versão que a lê.
-- **A 1.169 é só dos testadores (30/12/2026):** 5 a 10 convidados no teste interno da Play, onde deve ficar bastante tempo. Gerada com
+  - **Não ligar `mostrar_atraso` para a 1.169 nem para a 1.170.** Se a conta mudar, a versão nova usa outra chave: esta vale para toda versão que a lê.
+- **A 1.170 é só dos testadores (30/12/2026; a 1.169 não saiu, porque a Play já tinha recebido o código 170):** 5 a 10 convidados no teste interno da Play, onde deve ficar bastante tempo. Gerada com
   `-Ptestadores` (`BuildConfig.TESTERS`), ela já vem com o modo cooperativo e o atraso ligados, para quem nunca mexeu nas opções; quem
   quiser desliga em Configurações. **Sem o parâmetro sai a do público, com os dois desligados.** A dos testadores nunca é promovida para
   todos: a do público é outra, com número maior. Uma correção urgente para o público sai da tag `v1.168`, não da `main`, que já tem este código.
@@ -2581,7 +2581,7 @@ passageiros ainda não veem nada: a meta é a hora provável de chegada para que
   enviada erra 4 s (mediana de 112; `MetroPassageTest`).
 - **Privacidade (1.169):** a [política](docs/privacidade.html#cooperativo), a tela Sobre, a página e a ficha da loja
   já dizem o que sai do celular. A política tem de estar no ar antes da versão, **inclusive no teste interno da Play**, que é por onde a
-  1.169 começa. No **lançamento para todos**, falta trocar no Play Console
+  1.170 começa. No **lançamento para todos**, falta trocar no Play Console
   a Segurança dos dados para "coleta localização exata, opcional" junto com o envio (respostas prontas em
   [`loja.md`](tools/play/loja.md)).
 

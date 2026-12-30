@@ -24,8 +24,8 @@ android {
         // fica em 36 de proposito: subir o targetSdk muda comportamento em
         // tempo de execucao, e o app ainda nao foi testado em aparelho.
         targetSdk = 36
-        versionCode = 170
-        versionName = "1.169"
+        versionCode = 171
+        versionName = "1.170"
         // Versao dos convidados do teste interno da Play (30/12/2026): modo cooperativo e atraso
         // na tela inicial ja ligados. So com -Ptestadores; sem isso sai a do publico, com os dois
         // desligados. A dos testadores nunca e promovida para todos.
