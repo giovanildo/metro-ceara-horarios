@@ -1,6 +1,7 @@
 package io.github.giova.metroceara.ui
 
 import io.github.giova.metroceara.data.DayEnd
+import io.github.giova.metroceara.data.DelayNote
 import io.github.giova.metroceara.data.Departure
 import io.github.giova.metroceara.data.Station
 
@@ -16,6 +17,8 @@ data class HomeDeparture(
     val published: Boolean = true,
     /** A próxima estação do sentido, de referência; `null` se a próxima já é o terminal. */
     val via: String? = null,
+    /** O que um passageiro mediu deste metrô; `null` = ninguém mediu, ou há dúvida. */
+    val delay: DelayNote? = null,
 )
 
 /**

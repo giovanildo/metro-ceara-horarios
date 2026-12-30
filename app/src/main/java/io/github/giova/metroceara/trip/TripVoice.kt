@@ -48,6 +48,12 @@ internal class TripVoice(context: Context) : TextToSpeech.OnInitListener {
         tts.speak(text, TextToSpeech.QUEUE_ADD, null, "aviso-${nextId++}")
     }
 
+    /** Cala já o que estiver falando ou na fila. */
+    fun stop() {
+        pending.clear()
+        tts.stop()
+    }
+
     fun shutdown() {
         tts.stop()
         tts.shutdown()

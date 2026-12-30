@@ -73,9 +73,9 @@
             </intent-filter>
         </receiver>
 
-        <!-- Modo alarme: o aviso antes de descer, "Ainda não cheguei", cancelar, reinício e horário exato liberado. -->
+        <!-- O aviso de descer no relógio do sistema, "Ainda não cheguei", reinício e horário exato liberado. -->
         <receiver
-            android:name=".trip.ArrivalAlarmReceiver"
+            android:name=".trip.TripAlarmReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -122,12 +122,6 @@
         <!-- O ↻ do widget: uma localização, por poucos segundos. -->
         <service
             android:name=".widget.WidgetLocateService"
-            android:exported="false"
-            android:foregroundServiceType="location" />
-
-        <!-- Modo alarme: os sensores só até perceber a partida do metrô. -->
-        <service
-            android:name=".trip.ArrivalAlarmService"
             android:exported="false"
             android:foregroundServiceType="location" />
 

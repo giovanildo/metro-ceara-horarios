@@ -331,6 +331,19 @@ class TripEstimator(
      * recebe o tipo (`station`, `delay`, `ignored`) e os campos. Nulo = não anota.
      */
     var onDecision: ((String, List<Pair<String, Any?>>) -> Unit)? = null
+    /**
+     * O metrô parou numa estação (índice), a que horas (minutos) e quem viu: só a primeira
+     * leitura do satélite ou do Wi-Fi em cada uma, já corrigida para a parada
+     * ([PassageCollector]). A primeira estação vista não conta: a pessoa podia já estar nela.
+     */
+    var onPassage: ((Int, Double, TripFix) -> Unit)? = null
+    private var firstStation: Int? = null
+
+    private fun notePassage(i: Int, atMinutes: Double, fix: TripFix) {
+        val first = firstStation ?: i.also { firstStation = it }
+        if (i > first && kotlin.math.abs(atMinutes - plan.stops[i].expected) <= MAX_DELAY_MINUTES) onPassage?.invoke(i, atMinutes, fix)
+    }
+
     /** Estação e atraso da última anotação, para anotar só quando mudam. */
     private var notedIndex = -1
     private var notedDelay = 0.0
@@ -461,6 +474,7 @@ class TripEstimator(
         // Vale a chegada: o tempo parado na plataforma não é atraso. Na origem é
         // o contrário: chegar cedo não é adiantamento (o trem ainda vai passar) e
         // continuar lá depois do horário é atraso da partida.
+        if (firstStation == null) firstStation = nearest
         if (nearest == 0) {
             updateDelay((nowMinutes - plan.stops[0].scheduled).coerceAtLeast(0.0))
         } else if (arriving) {
@@ -468,6 +482,7 @@ class TripEstimator(
             val stop = plan.stops[nearest]
             val lead = if (fromNetwork) 0.0 else stop.timing?.gpsLeadMinutes(distance) ?: 0.0
             updateDelay(nowMinutes + lead - stop.expected)
+            if (!fromNetwork) notePassage(nearest, nowMinutes + lead, TripFix.GPS)
         }
         noteChange(src, nowMinutes, "dist_m" to distance.roundToInt(), "acc" to accuracyMeters.roundToInt())
     }
@@ -533,10 +548,13 @@ class TripEstimator(
         lastWifi = nowMinutes
         wifiIndex = i
         val stop = plan.stops[i]
+        if (firstStation == null) firstStation = i
         if (i == 0) {
             updateDelay((nowMinutes - WIFI_LAG_MINUTES - stop.scheduled).coerceAtLeast(0.0))
         } else if (arriving) {
-            updateDelay(nowMinutes + (stop.timing?.wifiLeadMinutes ?: -WIFI_LAG_MINUTES) - stop.expected)
+            val at = nowMinutes + (stop.timing?.wifiLeadMinutes ?: -WIFI_LAG_MINUTES)
+            updateDelay(at - stop.expected)
+            notePassage(i, at, TripFix.WIFI)
         }
         noteChange("wifi", nowMinutes)
     }
@@ -561,6 +579,14 @@ class TripEstimator(
             val late = nowMinutes - plan.stops[i].expected - WIFI_STALL_MINUTES
             if (late > delay) updateDelay(late)
         }
+    }
+
+    /** Volta de onde parou, quando o Android fechou o app no meio da viagem ([TripBackup]). */
+    fun resumeFrom(savedIndex: Int, savedDelay: Double) {
+        index = savedIndex.coerceIn(-1, plan.stops.lastIndex)
+        seenAtStation = index >= 0
+        updateDelay(savedDelay)
+        if (index >= 1) departedAt = plan.stops[0].scheduled + delay
     }
 
     private fun updateDelay(measured: Double) {

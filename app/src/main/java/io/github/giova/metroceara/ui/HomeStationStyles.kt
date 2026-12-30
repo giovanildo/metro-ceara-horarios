@@ -35,6 +35,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.giova.metroceara.R
+import io.github.giova.metroceara.data.DelayNote
 import io.github.giova.metroceara.data.HomeStyle
 import io.github.giova.metroceara.data.RecentTrip
 import io.github.giova.metroceara.data.Station
@@ -85,6 +86,7 @@ internal fun StyledDepartures(styled: StationStyle, station: Station, hereLabel:
             HomeStyle.PHRASES -> PhrasesStyle(view)
             HomeStyle.CLASSIC -> departures.forEach { SentidoRow(view, it, showVia = false, leaves = false) }
         }
+        DelaySource(departures)
         if (toggle != null) {
             CollapseToggle(
                 title = tripsTitle,
@@ -138,7 +140,10 @@ private fun OtherLink(hasTrips: Boolean, onClick: () -> Unit) {
 @Composable
 private fun leaveLabel(minutes: Int) = stringResource(R.string.station_leaves, relativeLabel(minutes))
 
-/** "em 5 min" grande e a hora embaixo; sem partida, o motivo. */
+/** O próximo metrô deste sentido se adiantou ou já passou: o horário da tabela, sem "sai em X min". */
+private val HomeDeparture.hidesCountdown: Boolean get() = delay?.hidesCountdown == true
+
+/** "em 5 min" grande e a hora embaixo; adiantado, a hora no lugar da contagem; sem partida, o motivo. */
 @Composable
 private fun TimeColumn(view: StyleView, item: HomeDeparture, leaves: Boolean, modifier: Modifier = Modifier) {
     val departure = item.departure
@@ -153,16 +158,21 @@ private fun TimeColumn(view: StyleView, item: HomeDeparture, leaves: Boolean, mo
     }
     Column(horizontalAlignment = if (bigText()) Alignment.Start else Alignment.End, modifier = modifier) {
         val left = minutesUntil(departure, view.now)
+        val time = formatTime(departure.minutes)
         Text(
-            text = if (leaves) leaveLabel(left) else relativeLabel(left),
+            text = if (item.hidesCountdown) time else if (leaves) leaveLabel(left) else relativeLabel(left),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
         )
-        Text(
-            text = formatTime(departure.minutes),
-            style = MaterialTheme.typography.bodySmall,
-            color = LocalContentColor.current.copy(alpha = 0.75f),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (!item.hidesCountdown) Text(
+                text = time,
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalContentColor.current.copy(alpha = 0.75f),
+            )
+            // A do metrô anterior, que ainda deve vir, fica no aviso dele ([DelayLine]).
+            item.delay?.takeIf { it.kind != DelayNote.Kind.STILL_COMING }?.let { DelayBadge(it) }
+        }
     }
 }
 
@@ -226,6 +236,7 @@ private fun SentidoRow(view: StyleView, item: HomeDeparture, showVia: Boolean, l
         }
     }
     DayEndLine(item)
+    DelayLine(item)
 }
 
 /** Integração e trecho a pé, quando houver, em minúsculas para entrar no meio da frase. */
@@ -316,6 +327,7 @@ private fun RailEnd(view: StyleView, item: HomeDeparture) {
             }
         }
         DayEndLine(item)
+        DelayLine(item)
     }
 }
 
@@ -388,6 +400,7 @@ private fun SideCard(view: StyleView, item: HomeDeparture, modifier: Modifier) {
             if (trip == null) ViaLine(item, MaterialTheme.typography.titleSmall)
             Spacer(Modifier.size(6.dp))
             TimeColumn(view, item, leaves = true, modifier = Modifier.fillMaxWidth())
+            DelayLine(item)
             view.tripsOn(item).forEach {
                 HorizontalDivider(color = content.copy(alpha = 0.25f), modifier = Modifier.padding(vertical = 7.dp))
                 Text(tripInRow(view, it, item, short = true), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
@@ -412,6 +425,7 @@ private fun AskFirstStyle(view: StyleView, onAsk: () -> Unit) {
     }
     view.trips.forEach { trip ->
         val (leaves, arrives) = trip.times!!
+        val hides = view.departures.any { it.directionId == trip.directionId && view.isNext(trip, it) && it.hidesCountdown }
         Surface(
             shape = RoundedCornerShape(12.dp),
             color = background,
@@ -422,7 +436,10 @@ private fun AskFirstStyle(view: StyleView, onAsk: () -> Unit) {
                 Column(Modifier.weight(1f).padding(end = 10.dp)) {
                     Text(trip.row.destination, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        text = listOfNotNull(leaveLabel(leaves - view.now), tripNotes(trip)).joinToString(" · "),
+                        text = listOfNotNull(
+                            if (hides) stringResource(R.string.station_vehicle_at, view.vehicleTitle, formatTime(leaves)) else leaveLabel(leaves - view.now),
+                            tripNotes(trip),
+                        ).joinToString(" · "),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -455,7 +472,7 @@ private fun PhrasesStyle(view: StyleView) {
         ) {
             Column(Modifier.padding(horizontal = 13.dp, vertical = 11.dp)) {
                 if (departure != null) {
-                    Text(leaveLabel(minutesUntil(departure, view.now)), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(if (item.hidesCountdown) formatTime(departure.minutes) else leaveLabel(minutesUntil(departure, view.now)), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 }
                 Text(
                     text = stringResource(R.string.direction_label) + " " + item.headsign,
@@ -475,6 +492,7 @@ private fun PhrasesStyle(view: StyleView) {
                     )
                 }
                 DayEndLine(item)
+                DelayLine(item, badge = true)
             }
         }
     }

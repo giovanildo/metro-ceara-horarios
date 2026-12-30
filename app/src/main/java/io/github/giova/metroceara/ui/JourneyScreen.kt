@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.AlertDialog
@@ -72,7 +71,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.giova.metroceara.R
-import io.github.giova.metroceara.data.ArrivalAlarm
 import io.github.giova.metroceara.data.Departure
 import io.github.giova.metroceara.data.JourneyPlanner.plainName
 import io.github.giova.metroceara.data.Landmark
@@ -85,6 +83,7 @@ import io.github.giova.metroceara.data.Stop
 import io.github.giova.metroceara.data.formatTime
 import io.github.giova.metroceara.data.nowMinutes
 import io.github.giova.metroceara.data.vehicleName
+import io.github.giova.metroceara.trip.ActiveTrip
 import io.github.giova.metroceara.ui.theme.routeColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -147,7 +146,9 @@ fun JourneyScreen(
     onRepeat: (Station, JourneyLine, Stop, RouteView?) -> Unit,
     onBack: () -> Unit,
     /** Modo alarme: avisar antes de descer, sem acompanhar a viagem. */
-    alarm: AlarmOffer? = null,
+    /** O aviso já ligado, para dizer isso no roteiro dele em vez de oferecer de novo. */
+    activeTrip: ActiveTrip? = null,
+    onSeeTrip: () -> Unit = {},
     /** Destino já escolhido (linha, estação): vindo do aviso da hora de sair, abre o roteiro direto. */
     initialDestination: Pair<String, String>? = null,
     /** Casa e Trabalho, no topo da lista de destinos. */
@@ -351,8 +352,8 @@ fun JourneyScreen(
                     nextDay = remember { nextDay(from, RoutePoint(line.routeId, stop.id)) },
                     canStartTrip = canStartTrip(from),
                     onStartTrip = { onStartTrip(from, it, landmark?.name) },
-                    alarm = alarm,
-                    onAlarm = { alarm?.onStart?.invoke(from, it) },
+                    activeTrip = activeTrip,
+                    onSeeTrip = onSeeTrip,
                     destination = line to stop,
                     onRepeat = { view -> onRepeat(from, line, stop, view) },
                     onSwap = if (landmark != null) null else ({
@@ -668,8 +669,8 @@ private fun JourneyResultSheet(
     nextDay: NextDay,
     canStartTrip: Boolean,
     onStartTrip: (RouteView) -> Unit,
-    alarm: AlarmOffer?,
-    onAlarm: (RouteView) -> Unit,
+    activeTrip: ActiveTrip?,
+    onSeeTrip: () -> Unit,
     destination: Pair<JourneyLine, Stop>,
     onRepeat: (RouteView?) -> Unit,
     onSwap: (() -> Unit)? = null,
@@ -789,13 +790,20 @@ private fun JourneyResultSheet(
                     // Saindo agora, o roteiro vira viagem; no horário escolhido, lembrete.
                     // Só hoje: o outro dia abre sem hora escolhida (no Natal, já no sábado).
                     if (time == null && !tomorrow && canStartTrip) {
-                        Button(onClick = { onStartTrip(option) }, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Filled.Navigation, contentDescription = null)
-                            Text(stringResource(R.string.journey_start), modifier = Modifier.padding(start = 8.dp))
+                        if (activeTrip?.isFor(option) == true) {
+                            Text(
+                                stringResource(R.string.trip_card_title, destinationName),
+                                style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
+                            )
+                            TextButton(onClick = onSeeTrip) { Text(stringResource(R.string.trip_see_route)) }
+                        } else {
+                            Button(onClick = { onStartTrip(option) }, modifier = Modifier.fillMaxWidth()) {
+                                Icon(Icons.Filled.Alarm, contentDescription = null)
+                                Text(stringResource(R.string.journey_start), modifier = Modifier.padding(start = 8.dp))
+                            }
+                            Text(stringResource(R.string.journey_trip_hint), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Text(stringResource(R.string.journey_trip_hint), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        alarm?.let { AlarmButton(it, option) { onAlarm(option) } }
                     } else if (!laterDay && (tomorrow || first.departure >= nowMinutes())) {
                         val leg = option.itinerary.legs.first()
                         val leave = LeaveReminder(
@@ -933,56 +941,10 @@ fun JourneySearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
 private fun plainText(text: String): String =
     java.text.Normalizer.normalize(text.trim(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()
 
-/** O modo alarme na tela Sua viagem: o mínimo do trecho, o alarme marcado e as ações. */
-class AlarmOffer(
-    val minMinutes: Int,
-    val active: ArrivalAlarm?,
-    val onStart: (Station, RouteView) -> Unit,
-    val onCancel: () -> Unit,
-    /** "Conferir agora": liga os sensores um pouco para acertar o aviso. */
-    val onCheck: () -> Unit = {},
-)
-
-/**
- * "Avisar antes de descer em X": X é onde a pessoa desce primeiro (a estação de
- * integração, num roteiro com troca). Só em trecho longo; com o alarme já marcado
- * para este trecho, diz isso e deixa cancelar.
- */
-@Composable
-private fun AlarmButton(offer: AlarmOffer, option: RouteView, onStart: () -> Unit) {
-    val leg = option.itinerary.legs.first()
-    val target = option.legs.first().toName
-    val active = offer.active?.takeIf {
-        it.routeId == leg.routeId && it.stops.first().stopId == leg.fromStop && it.target.stopId == leg.toStop &&
-            (it.measuring || (it.fireAt ?: 0L) > System.currentTimeMillis())
-    }
-    if (active != null) {
-        val text = when {
-            active.measuring -> R.string.journey_alarm_measuring
-            active.checking -> R.string.journey_alarm_checking
-            else -> R.string.journey_alarm_set
-        }
-        Text(
-            text = stringResource(text, target),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        Row {
-            if (!active.measuring && !active.checking && active.snoozes == 0) {
-                TextButton(onClick = offer.onCheck) { Text(stringResource(R.string.alarm_check_now)) }
-            }
-            TextButton(onClick = offer.onCancel) { Text(stringResource(R.string.alarm_cancel)) }
-        }
-        return
-    }
-    if (leg.arrival - leg.departure < offer.minMinutes) return
-    OutlinedButton(onClick = onStart, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        Icon(Icons.Filled.Alarm, contentDescription = null)
-        Text(stringResource(R.string.journey_alarm, target), modifier = Modifier.padding(start = 8.dp))
-    }
-    Text(
-        stringResource(R.string.journey_alarm_hint), style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+/** O aviso ligado é o deste roteiro: a mesma partida e o mesmo destino. */
+private fun ActiveTrip.isFor(view: RouteView): Boolean {
+    val legs = view.itinerary.legs
+    val from = plan.journey?.legs?.first()?.fromStop ?: plan.origin.stopId
+    val to = plan.journey?.destStopId ?: plan.destination.stopId
+    return !arrived && from == legs.first().fromStop && to == legs.last().toStop
 }

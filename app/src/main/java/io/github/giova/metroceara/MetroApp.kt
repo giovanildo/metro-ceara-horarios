@@ -19,7 +19,9 @@ class MetroApp : Application() {
                 .getOrNull()?.takeIf { it.startsWith("http") }
         }
         DevLog.init(this)
+        io.github.giova.metroceara.trip.Cooperative.init(this)
         TripLog.init(this)
+        runCatching { io.github.giova.metroceara.trip.TripTracker.migrate(this) }
         Regras.init(this)
         DevLog.log("app_start", *DevLog.deviceInfo(this))
         // Liga/desliga de GPS, dados, Wi-Fi, bateria e tela, no registro de testes.

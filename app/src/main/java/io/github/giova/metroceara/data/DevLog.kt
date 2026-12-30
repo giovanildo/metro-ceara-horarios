@@ -99,6 +99,10 @@ object DevLog {
     private val _showSource = MutableStateFlow(false)
     val showSource: StateFlow<Boolean> = _showSource.asStateFlow()
 
+    /** Mostra na tela inicial o atraso medido por outros passageiros ([DelayNotes]), em teste. */
+    private val _showDelays = MutableStateFlow(false)
+    val showDelays: StateFlow<Boolean> = _showDelays.asStateFlow()
+
     fun init(context: Context) {
         val app = context.applicationContext
         appContext = app
@@ -118,6 +122,7 @@ object DevLog {
         ignoreGps = prefs.getBoolean(KEY_IGNORE_GPS, false)
         _ignoreGpsFlow.value = ignoreGps
         _showSource.value = prefs.getBoolean(KEY_SHOW_SOURCE, false)
+        _showDelays.value = prefs.getBoolean(KEY_SHOW_DELAYS, false)
         _motionCount.value = prefs.getInt(KEY_MOTION_TRIPS, 0) to prefs.getInt(KEY_MOTION_TUNNEL, 0)
     }
 
@@ -188,6 +193,12 @@ object DevLog {
         prefs(context).edit { putBoolean(KEY_SHOW_SOURCE, on) }
         _showSource.value = on
         log("show_source_option", "on" to on)
+    }
+
+    fun setShowDelays(context: Context, on: Boolean) {
+        prefs(context).edit { putBoolean(KEY_SHOW_DELAYS, on) }
+        _showDelays.value = on
+        log("show_delays_option", "on" to on)
     }
 
     fun unlock(context: Context) {
@@ -345,6 +356,7 @@ object DevLog {
     private const val KEY_WIFI_QUICK = "wifi_quick"
     private const val KEY_IGNORE_GPS = "ignore_gps"
     private const val KEY_SHOW_SOURCE = "show_source"
+    private const val KEY_SHOW_DELAYS = "show_delays"
     private const val KEY_SENSORS_LOGGED = "sensors_logged"
     private const val KEY_MOTION_TRIPS = "motion_trips"
     private const val KEY_MOTION_TUNNEL = "motion_tunnel"

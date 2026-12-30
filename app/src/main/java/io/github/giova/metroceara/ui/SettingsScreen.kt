@@ -140,7 +140,7 @@ fun SettingsScreen(
                 description = R.string.settings_belongings_desc,
                 checked = settings.remindBelongings,
             ) { onChange(settings.copy(remindBelongings = it)) }
-            // Som do aviso do modo alarme (05/12/2026): discreto por padrão.
+            // Som do aviso de descer (05/12/2026): discreto por padrão.
             Text(
                 text = stringResource(R.string.settings_alarm_sound),
                 style = MaterialTheme.typography.bodyLarge,
@@ -169,6 +169,11 @@ fun SettingsScreen(
                     }
                 }
             }
+            SettingSlider(
+                title = R.string.settings_alarm_snooze,
+                description = R.string.settings_alarm_snooze_desc,
+                value = settings.alarmSnoozeMinutes, range = 1..5, step = 1, format = { "$it min" },
+            ) { onChange(settings.copy(alarmSnoozeMinutes = it)) }
             // Notícias do Metrofor: o padrão é só a que muda o horário; a outra opção traz as demais.
             SectionTitle(R.string.settings_news)
             listOf(
@@ -230,6 +235,8 @@ fun SettingsScreen(
                 value = settings.transferExtraMinutes, range = 0..10, step = 1, format = { "$it min" },
             ) { onChange(settings.copy(transferExtraMinutes = it)) }
 
+            CooperativeSection()
+
             SectionTitle(R.string.settings_section_data)
             // As viagens recentes de "Planeje sua viagem": só neste celular, com um toque para apagar.
             Row(
@@ -281,15 +288,14 @@ fun SettingsScreen(
     }
 }
 
-/** As quatro telas dos Ajustes finos: cada uma com até 7 valores que já vêm bons. */
+/** As três telas dos Ajustes finos: cada uma com até 7 valores que já vêm bons. */
 enum class FinePage(val title: Int, val subtitle: Int, val icon: ImageVector) {
-    ALARM(R.string.fine_alarm, R.string.fine_alarm_sub, Icons.Outlined.Alarm),
     TRIP(R.string.fine_trip, R.string.fine_trip_sub, Icons.Outlined.Train),
     SCREENS(R.string.fine_screens, R.string.fine_screens_sub, Icons.Outlined.Place),
     SENSORS(R.string.fine_sensors, R.string.fine_sensors_sub, Icons.Outlined.Wifi),
 }
 
-/** Ajustes finos: a lista das quatro telas ([FinePage]) e Restaurar padrões. */
+/** Ajustes finos: a lista das três telas ([FinePage]) e Restaurar padrões. */
 @Composable
 fun FineSettingsScreen(
     onOpen: (FinePage) -> Unit,
@@ -344,7 +350,6 @@ fun FineSettingsPage(
         Text(
             text = stringResource(
                 when (page) {
-                    FinePage.ALARM -> R.string.fine_alarm_intro
                     FinePage.TRIP -> R.string.fine_trip_intro
                     FinePage.SCREENS -> R.string.fine_screens_intro
                     FinePage.SENSORS -> R.string.settings_sensors_desc
@@ -354,46 +359,12 @@ fun FineSettingsPage(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         when (page) {
-            FinePage.ALARM -> {
-                SettingSlider(
-                    title = R.string.settings_alarm_min_trip,
-                    description = R.string.settings_alarm_min_trip_desc,
-                    value = settings.alarmMinTripMinutes, range = 5..40, step = 5, format = { "$it min" },
-                ) { onChange(settings.copy(alarmMinTripMinutes = it)) }
+            FinePage.TRIP -> {
                 SettingSlider(
                     title = R.string.settings_alarm_margin,
                     description = R.string.settings_alarm_margin_desc,
                     value = settings.alarmMarginMinutes, range = 1..10, step = 1, format = { "$it min" },
                 ) { onChange(settings.copy(alarmMarginMinutes = it)) }
-                SettingSlider(
-                    title = R.string.settings_alarm_stations,
-                    description = R.string.settings_alarm_stations_desc,
-                    value = settings.alarmMarginStations, range = 1..5, step = 1,
-                    format = { if (it == 1) "1 estação" else "$it estações" },
-                ) { onChange(settings.copy(alarmMarginStations = it)) }
-                SettingSlider(
-                    title = R.string.settings_alarm_measure,
-                    description = R.string.settings_alarm_measure_desc,
-                    value = settings.alarmMeasureMinutes, range = 5..30, step = 5, format = { "$it min" },
-                ) { onChange(settings.copy(alarmMeasureMinutes = it)) }
-                SettingSlider(
-                    title = R.string.settings_alarm_check,
-                    description = R.string.settings_alarm_check_desc,
-                    value = settings.alarmCheckMinutes, range = 0..15, step = 1,
-                    format = { if (it == 0) "desligada" else "$it min" },
-                ) { onChange(settings.copy(alarmCheckMinutes = it)) }
-                SettingSlider(
-                    title = R.string.settings_alarm_check_window,
-                    description = R.string.settings_alarm_check_window_desc,
-                    value = settings.alarmCheckWindowMinutes, range = 1..5, step = 1, format = { "$it min" },
-                ) { onChange(settings.copy(alarmCheckWindowMinutes = it)) }
-                SettingSlider(
-                    title = R.string.settings_alarm_snooze,
-                    description = R.string.settings_alarm_snooze_desc,
-                    value = settings.alarmSnoozeMinutes, range = 1..5, step = 1, format = { "$it min" },
-                ) { onChange(settings.copy(alarmSnoozeMinutes = it)) }
-            }
-            FinePage.TRIP -> {
                 SettingSlider(
                     title = R.string.settings_seated,
                     description = R.string.settings_seated_desc,
@@ -405,7 +376,7 @@ fun FineSettingsPage(
                     description = R.string.settings_trip_warn_desc,
                     value = settings.tripWarnMeters, range = 500..3_000, step = 250, format = ::formatMeters,
                 ) {
-                    // O aviso nunca passa do limite em que o modo viagem some.
+                    // O aviso nunca passa do limite em que o botão some.
                     onChange(settings.copy(tripWarnMeters = it, tripMaxMeters = maxOf(settings.tripMaxMeters, it)))
                 }
                 SettingSlider(
@@ -467,17 +438,12 @@ fun FineSettingsPage(
                 ) { onChange(settings.copy(longGapMinutes = it)) }
             }
             FinePage.SENSORS -> {
-                // Sensores (04/12/2026): o que o modo viagem e o modo alarme usam além do GPS.
+                // Sensores (04/12/2026): o que a viagem usa além do GPS.
                 SettingSwitch(
                     title = R.string.settings_station_wifi,
                     description = R.string.settings_station_wifi_desc,
                     checked = settings.useStationWifi,
                 ) { onChange(settings.copy(useStationWifi = it)) }
-                SettingSwitch(
-                    title = R.string.settings_motion,
-                    description = R.string.settings_motion_desc,
-                    checked = settings.useMotion,
-                ) { onChange(settings.copy(useMotion = it)) }
                 SettingSlider(
                     title = R.string.settings_home_gps,
                     description = R.string.settings_home_gps_desc,
@@ -560,7 +526,7 @@ private fun TripLogSection() {
 }
 
 @Composable
-private fun SectionTitle(text: Int) {
+internal fun SectionTitle(text: Int) {
     Text(
         text = stringResource(text),
         style = MaterialTheme.typography.titleMedium,
@@ -571,7 +537,7 @@ private fun SectionTitle(text: Int) {
 
 /** Um ajuste de ligar e desligar, com explicação curta. */
 @Composable
-private fun SettingSwitch(title: Int, description: Int, checked: Boolean, onChecked: (Boolean) -> Unit) {
+internal fun SettingSwitch(title: Int, description: Int, checked: Boolean, onChecked: (Boolean) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         // A linha inteira é a chave: o leitor de tela diz o nome junto de "ativado".
         Row(

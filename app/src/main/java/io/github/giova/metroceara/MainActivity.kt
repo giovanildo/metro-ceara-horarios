@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import io.github.giova.metroceara.data.DevLog
 import io.github.giova.metroceara.data.AppSettings
 import io.github.giova.metroceara.data.SettingsStore
+import io.github.giova.metroceara.trip.TripTracker
 import io.github.giova.metroceara.ui.AppRoot
 import io.github.giova.metroceara.ui.theme.MetroCearaTheme
 
@@ -28,6 +29,7 @@ class MainActivity : ComponentActivity() {
         openFromWidget(intent)
         openFromLeave(intent)
         openFromAlert(intent)
+        openTripRoute(intent)
         setContent {
             val settings by SettingsStore.flow(this).collectAsState()
             val current = settings ?: AppSettings()
@@ -54,6 +56,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         DevLog.log("app_visible", "on" to true)
+        // O que ficou na fila por falta de internet sai quando a pessoa volta ao app.
+        io.github.giova.metroceara.trip.Cooperative.flush(this)
     }
 
     override fun onStop() {
@@ -66,11 +70,14 @@ class MainActivity : ComponentActivity() {
         openFromWidget(intent)
         openFromLeave(intent)
         openFromAlert(intent)
+        openTripRoute(intent)
     }
 
     companion object {
         /** O dia ("AAAA-MM-DD") da notificação de operação especial. */
         const val EXTRA_SPECIAL_DAY = "special_day"
+        /** "Ver o trajeto", na notificação da viagem. */
+        const val EXTRA_TRIP_ROUTE = "trip_route"
         const val EXTRA_LEAVE_STOP = "leave_stop"
         const val EXTRA_LEAVE_ROUTE = "leave_route"
         const val EXTRA_LEAVE_DEST_STOP = "leave_dest_stop"
@@ -78,7 +85,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Toque no aviso da hora de sair: com destino ("Iniciar modo viagem"), abre o
+     * Toque no aviso da hora de sair: com destino ("Me avise a hora de descer"), abre o
      * roteiro já calculado; sem destino, a tela da estação.
      */
     private fun openFromLeave(intent: Intent?) {
@@ -98,6 +105,12 @@ class MainActivity : ComponentActivity() {
     private fun openFromAlert(intent: Intent?) {
         SpecialDayRequest.value = intent?.getStringExtra(EXTRA_SPECIAL_DAY) ?: return
         intent.removeExtra(EXTRA_SPECIAL_DAY)
+    }
+
+    private fun openTripRoute(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_TRIP_ROUTE, false) != true) return
+        TripTracker.setExpanded(this, true)
+        intent.removeExtra(EXTRA_TRIP_ROUTE)
     }
 
     /** Toque no widget: abre a tela da estação dele. */

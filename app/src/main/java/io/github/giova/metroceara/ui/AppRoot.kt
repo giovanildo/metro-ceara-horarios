@@ -59,13 +59,16 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.giova.metroceara.R
 import java.util.UUID
-import io.github.giova.metroceara.trip.ArrivalAlarmService
-import io.github.giova.metroceara.trip.ArrivalAlarmReceiver
 import io.github.giova.metroceara.data.dateOf
 import io.github.giova.metroceara.data.millisAt
-import io.github.giova.metroceara.data.ArrivalAlarmStore
-import io.github.giova.metroceara.data.ArrivalAlarmMath
-import io.github.giova.metroceara.data.ArrivalAlarm
+import io.github.giova.metroceara.data.MetroPassage
+import io.github.giova.metroceara.data.OpenChain
+import io.github.giova.metroceara.data.PassageCollector
+import io.github.giova.metroceara.data.SecondLook
+import io.github.giova.metroceara.data.StationVisit
+import io.github.giova.metroceara.data.StationVisits
+import io.github.giova.metroceara.trip.Cooperative
+import io.github.giova.metroceara.trip.LiveDelays
 import io.github.giova.metroceara.data.Direction
 import io.github.giova.metroceara.data.Stop
 import io.github.giova.metroceara.data.TripPlan
@@ -158,6 +161,14 @@ private const val HOME_GPS_MIN_METERS = 30f
 private const val USER_POSITION_MAX_AGE_MILLIS = 10L * 60 * 1000
 /** Com o Planeje sua viagem aberto, de quanto em quanto lê as redes já buscadas pelo Android (grátis). */
 private const val WIFI_HERE_READ_MILLIS = 10_000L
+/** Segunda olhada: de quanto em quanto o app guarda a estação em que a pessoa está. */
+private const val VISIT_READ_MILLIS = 5_000L
+/** Só vale o que foi visto há até isto: a tela pode mostrar a estação de antes. */
+private const val VISIT_FRESH_MILLIS = 30_000L
+/** Pelo GPS, até aqui a pessoa está na estação. */
+private const val VISIT_MAX_METERS = 150.0
+/** "Onde você vai descer?": no máximo tantos destinos prontos. */
+private const val ALARM_TARGETS_MAX = 4
 /** Por quanto tempo o Wi-Fi da estação, depois de visto, segura o GPS na tela inicial. */
 private const val HOME_WIFI_HOLD_MILLIS = 60_000L
 /** De quanto em quanto tempo o app aberto olha as redes para aprender as da estação. */
@@ -496,6 +507,31 @@ fun AppRoot() {
         }
     }
 
+    // Modo cooperativo com o app só aberto: duas estações da Linha Sul vistas pelo Wi-Fi, num
+    // tempo que o metrô faz, dizem que a pessoa está nele e em que sentido ([OpenChain]).
+    fun noteOpenPassage(stopName: String) {
+        // Com a viagem acompanhada, é o serviço que mede.
+        if (!Cooperative.enabled || TripTracker.active.value != null) return
+        val line = repo.routes().firstOrNull { it.name in PassageCollector.LINES } ?: return
+        val direction = repo.directions(line.id).firstOrNull() ?: return
+        val names = repo.stops(line.id, direction.id).map { JourneyPlanner.plainName(it.name) }
+        val station = JourneyPlanner.plainName(stopName)
+        if (station !in names) return
+        val at = System.currentTimeMillis()
+        val chain = StationVisits.chain(context, at)
+        if (chain == null) {
+            StationVisits.saveChain(context, OpenChain(StationVisit(station, at)))
+            return
+        }
+        val (next, step) = chain.next(station, at, names, PassageCollector::newCode)
+        StationVisits.saveChain(context, next)
+        val code = next.trip ?: return
+        if (step == null) return
+        // O sentido é o nome da última estação para aquele lado.
+        val headsign = if (step > 0) names.last() else names.first()
+        Cooperative.send(context, MetroPassage(code, line.name, headsign, station, at, "abertura"))
+    }
+
     // Wi-Fi da estação na tela inicial, com o app na tela e a estação vindo da
     // posição (não a fixada): uma busca ao abrir e a leitura de graça a cada 10 s.
     // Ao sair da estação a rede some e, passado [HOME_WIFI_HOLD_MILLIS], o GPS volta.
@@ -509,6 +545,7 @@ fun AppRoot() {
             val seen = withContext(Dispatchers.IO) { wifiHomeState(stations) }
             if (seen != null) {
                 homeWifiAt = android.os.SystemClock.elapsedRealtime()
+                withContext(Dispatchers.IO) { noteOpenPassage(seen.station.stopName) }
                 val current = homeState as? HomeStation.Nearby
                 if (current?.byWifi != true || current.station.stopId != seen.station.stopId) {
                     DevLog.log("home_wifi", "trigger" to "follow", "station" to seen.station.stopName)
@@ -558,12 +595,13 @@ fun AppRoot() {
     var tripChoice by remember { mutableStateOf<Pair<TripPlan, TripPlan>?>(null) }
 
     val activeTrip by TripTracker.active.collectAsState()
-    // A viagem segue, mas a pessoa foi usar outra parte do app (faixa no topo).
-    var tripMinimized by remember { mutableStateOf(false) }
-    LaunchedEffect(activeTrip != null) { tripMinimized = false }
+    // O trajeto aberto (o trilho) ou recolhido (o app livre), como a pessoa deixou da última vez.
+    val tripExpanded by TripTracker.expanded(context).collectAsState()
+    // O Android fechou o app no caminho: a viagem continua de onde parou.
+    LaunchedEffect(Unit) { if (locationSource.hasPermission()) TripTracker.resume(context, settings.tripGiveUpMinutes) }
 
-    // Redes METROFOR que nenhuma tabela conhece, com o app na tela e fora do modo viagem:
-    // com o GPS bom colado numa estação, o app aprende sozinho (como no modo viagem), sem
+    // Redes METROFOR que nenhuma tabela conhece, com o app na tela e fora de viagem:
+    // com o GPS bom colado numa estação, o app aprende sozinho (como na viagem), sem
     // perguntar nada. A pergunta da estação e o convite para enviar saíram em 18/12/2026.
     val wifiLearnOn = visible && activeTrip == null && settings.useStationWifi && wifiTable != null &&
         locationSource.hasPermission()
@@ -591,8 +629,7 @@ fun AppRoot() {
         }
     }
     val tripArrival by TripTracker.arrival.collectAsState()
-    val tripSound by TripTracker.soundEnabled(context).collectAsState()
-    val tripStationAlerts by TripTracker.stationAlerts(context).collectAsState()
+    val tripVoice by TripTracker.voice(context).collectAsState()
     var pendingTrip by remember { mutableStateOf<TripPlan?>(null) }
     var tripMessage by remember { mutableStateOf<String?>(null) }
     val tripPermissionLauncher = rememberLauncherForActivityResult(
@@ -610,41 +647,10 @@ fun AppRoot() {
         }
     }
 
-    // "Alarmes e lembretes": a rotina e o modo alarme pedem, para o aviso vir no minuto certo.
+    // "Alarmes e lembretes": a rotina pede, para o aviso vir no minuto certo.
     var askExactForRoutine by remember { mutableStateOf(false) }
-    val arrivalAlarm by ArrivalAlarmStore.flow(context).collectAsState()
-    var pendingAlarm by remember { mutableStateOf<ArrivalAlarm?>(null) }
-    // Ficou "medindo" sem o serviço (app fechado à força, celular reiniciado): retoma.
-    // Se o tempo de medir já passou, o serviço marca o aviso pela tabela.
-    LaunchedEffect(arrivalAlarm?.id) {
-        arrivalAlarm?.takeIf { it.measuring }?.let { runCatching { ArrivalAlarmService.start(context, it) } }
-    }
-    // Sem localização o alarme ainda vale: fica pela tabela.
-    val alarmPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) {
-        val alarm = pendingAlarm
-        pendingAlarm = null
-        if (alarm != null) {
-            ArrivalAlarmReceiver.cancel(context)
-            ArrivalAlarmService.start(context, alarm)
-        }
-    }
 
-    // Modo viagem e modo alarme nunca juntos (pedido de 10/12/2026: os dois na mesma
-    // viagem confundem o teste e o aviso). Ligar um com o outro ativo pergunta antes de trocar.
-    var modeSwap by remember { mutableStateOf<Pair<Boolean, () -> Unit>?>(null) }
-
-    // [swapped]: o outro modo acabou de ser desligado (o estado lido aqui ainda pode não ter mudado).
-    fun launchTrip(plan: TripPlan, swapped: Boolean = false) {
-        if (!swapped && arrivalAlarm != null) {
-            modeSwap = true to {
-                DevLog.log("mode_swap", "to" to "trip")
-                ArrivalAlarmReceiver.cancel(context)
-                launchTrip(plan, swapped = true)
-            }
-            return
-        }
+    fun launchTrip(plan: TripPlan) {
         val needed = buildList {
             addAll(LocationSource.PERMISSIONS)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
@@ -686,7 +692,7 @@ fun AppRoot() {
         val next = repo.nextTrip(origin.id, routeId, direction.id, earliest)?.second
         // O metrô que a pessoa escolheu; se já passou (tela aberta há tempo), o próximo.
         val accepted = if (delayed) nowMinutes() - settings.delayedTrainMinutes else earliest
-        val times = if (chosen.departure >= accepted) repo.tripTimes(chosen.tripId, routeId) else next
+        val times = if (chosen.departure >= accepted) repo.current(chosen)?.let { repo.tripTimes(it.tripId, routeId) } else next
         val direct = times
             ?.let { leg(routeId, direction.id, origin.id, destination.id, it) }
             ?.takeIf { it.size >= 2 }
@@ -721,49 +727,46 @@ fun AppRoot() {
         if (seated == null) confirmAndLaunch(direct) else tripChoice = direct to seated
     }
 
-    // Modo alarme (03/12/2026): avisar antes de descer, sem acompanhar a viagem.
-    // Mede a partida com os sensores e marca o aviso; um trecho por vez.
-    fun startArrivalAlarm(origin: Station, view: RouteView, swapped: Boolean = false) {
-        if (!swapped && activeTrip != null) {
-            modeSwap = false to {
-                DevLog.log("mode_swap", "to" to "alarm")
-                TripTracker.stop(context)
-                startArrivalAlarm(origin, view, swapped = true)
+    // A estação em que a pessoa está agora mesmo: o Wi-Fi visto há pouco ou o GPS colado nela.
+    // O que ficou na tela de antes não vale: ela pode ter reaberto o app noutra estação.
+    fun stationNow(): Station? {
+        val near = homeState as? HomeStation.Nearby ?: return null
+        val elapsed = android.os.SystemClock.elapsedRealtime()
+        val here = if (near.byWifi) elapsed - homeWifiAt <= VISIT_FRESH_MILLIS
+        else near.distanceMeters <= VISIT_MAX_METERS && shownFix?.let { elapsed - it.measuredAtMillis <= VISIT_FRESH_MILLIS } == true
+        return near.station.takeIf { here }
+    }
+
+    // Segunda olhada (29/12/2026): abriu o app de novo na mesma estação em menos de 20 min,
+    // está esperando o metrô. Pergunta uma vez se quer o aviso de descer.
+    var alarmQuestion by remember { mutableStateOf<Station?>(null) }
+    /** "Onde você vai descer?" aberta, saindo daqui. */
+    var alarmTargetsFrom by remember { mutableStateOf<Station?>(null) }
+    LaunchedEffect(visible) {
+        if (!visible) return@LaunchedEffect
+        val previous = StationVisits.last(context, System.currentTimeMillis())
+        var looked = false
+        while (true) {
+            stationNow()?.let { station ->
+                val at = System.currentTimeMillis()
+                val name = JourneyPlanner.plainName(station.stopName)
+                if (!looked) {
+                    looked = true
+                    val free = TripTracker.active.value == null
+                    if (free && SecondLook.asks(previous, name, at, StationVisits.dismissedDay(context), dateOf())) {
+                        DevLog.log("second_look", "station" to name, "gap_s" to (at - (previous?.at ?: at)) / 1000)
+                        alarmQuestion = station
+                    } else if (alarmQuestion?.stopId != station.stopId) {
+                        alarmQuestion = null
+                    }
+                } else if (alarmQuestion?.let { JourneyPlanner.plainName(it.stopName) != name } == true) {
+                    // Andou com a pergunta na tela: o aviso sai de onde a pessoa está agora.
+                    alarmQuestion = station
+                }
+                StationVisits.record(context, StationVisit(name, at))
             }
-            return
+            delay(VISIT_READ_MILLIS)
         }
-        val first = view.itinerary.legs.first()
-        val route = repo.route(first.routeId) ?: return
-        val stops = leg(first.routeId, first.directionId, first.fromStop, first.toStop, repo.tripTimes(first.tripId, first.routeId))
-            ?.takeIf { it.size >= 2 }
-            ?.map { it.copy(name = JourneyPlanner.plainName(it.name)) }
-        if (stops == null) {
-            tripMessage = context.getString(R.string.trip_no_trip_today)
-            return
-        }
-        val now = System.currentTimeMillis()
-        val day = dateOf()
-        pendingAlarm = ArrivalAlarm(
-            id = UUID.randomUUID().toString(),
-            date = day,
-            routeId = first.routeId,
-            routeName = route.name,
-            headsign = repo.directions(first.routeId).firstOrNull { it.id == first.directionId }?.headsign.orEmpty(),
-            stops = stops,
-            transfer = view.itinerary.legs.size > 1,
-            alertIndex = ArrivalAlarmMath.alertIndex(stops, settings.alarmMarginStations, settings.alarmMarginMinutes),
-            pressedAt = now,
-            measureUntil = maxOf(now, millisAt(day, stops.first().scheduled)) + settings.alarmMeasureMinutes * 60_000L,
-        )
-        DevLog.log("alarm_press", "from" to origin.stopName, "to" to stops.last().name, "dep" to formatTime(stops.first().scheduled))
-        // Sem "Alarmes e lembretes" o Android pode atrasar o aviso em vários minutos.
-        if (!LeaveScheduler.canExact(context)) askExactForRoutine = true
-        alarmPermissionLauncher.launch(
-            buildList {
-                addAll(LocationSource.PERMISSIONS)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
-            }.toTypedArray(),
-        )
     }
 
     // A estação mais perto fica guardada para o widget (quando não há estação
@@ -784,7 +787,7 @@ fun AppRoot() {
     // destaque) ou de uma estação (saindo dela).
     var journeyOpen by remember { mutableStateOf(false) }
 
-    // Wi-Fi das estações para liberar o modo viagem, só com o Planeje sua viagem
+    // Wi-Fi das estações para liberar o aviso de descer, só com o Planeje sua viagem
     // aberto e o app na tela: uma busca ao abrir e, enquanto aberto, a leitura (de
     // graça) das redes que o Android já buscou a cada 10 s. Fora dele, nada; o toque
     // em Iniciar lê uma vez ([confirmAndLaunch]).
@@ -911,7 +914,7 @@ fun AppRoot() {
         repo.routes().filter { Regras.current.stopped(today, it.name) }.map { it.id }.toSet()
     }
 
-    // Domingo sem operação anunciada: sem modo viagem e sem roteiro (nenhum horário
+    // Domingo sem operação anunciada: sem aviso de descer e sem roteiro (nenhum horário
     // na tela), só o aviso com a hora em que o metrô volta na segunda.
     // [repo] é refeito quando chega um aviso novo, que pode dizer que hoje tem metrô.
     val sundayOff = remember(now, today, repo) { isSundayWithoutService() }
@@ -1227,6 +1230,25 @@ fun AppRoot() {
         return planJourney(origin, RoutePoint(t.destRoute, t.destStop), from).options.firstOrNull()?.itinerary
     }
 
+    /** Os destinos prováveis do aviso saindo de [origin]: Trabalho, Casa e as viagens recentes dali. */
+    fun alarmTargets(origin: Station): List<AlarmTarget> {
+        val links = repo.transferLinks()
+        val saved = listOf(Place.WORK, Place.HOME).mapNotNull { p -> places?.get(p)?.let { (stop, route) -> p to RoutePoint(route, stop) } }
+        val recents = recentTrips.orEmpty().filter { isSameStation(it.originStop, origin.stopId, links) }
+            .map { null to RoutePoint(it.destRoute, it.destStop) }
+        // Parangaba é uma estação de cada linha: sai da que fica na linha do destino.
+        val name = JourneyPlanner.plainName(origin.stopName)
+        val here = repo.stations().filter { JourneyPlanner.plainName(it.stopName) == name && isSameStation(it.stopId, origin.stopId, links) }
+        return (saved + recents)
+            .filterNot { (_, point) -> isSameStation(point.stopId, origin.stopId, links) }
+            .distinctBy { (_, point) -> point.stopId }
+            .mapNotNull { (place, point) ->
+                val start = here.firstOrNull { it.routeId == point.routeId } ?: origin
+                planJourney(start, point, null).options.firstOrNull()?.let { AlarmTarget(start, it, place) }
+            }
+            .take(ALARM_TARGETS_MAX)
+    }
+
     // Saída e chegada de quem sai agora.
     fun recentTimesOf(t: RecentTrip, known: Itinerary? = recentPlanOf(t)): Pair<Int, Int>? {
         val plan = known ?: return null
@@ -1266,7 +1288,10 @@ fun AppRoot() {
         val direction = single?.let { leg -> repo.directions(leg.routeId).firstOrNull { it.id == leg.directionId } }
         val destination = single?.let { repo.stop(it.toStop) }
         if (single != null && direction != null && destination != null) {
-            startTrip(single.routeId, direction, Stop(origin.stopId, origin.stopName, seq = 0), destination, single, placeName,
+            // A estação do roteiro, e não a que a pessoa escolheu: Parangaba é uma em cada linha, e o GPS
+            // às vezes dá a da Nordeste para quem vai pela Sul (30/12/2026: "Não há mais viagens hoje").
+            val boarding = repo.stop(single.fromStop) ?: Stop(origin.stopId, origin.stopName, seq = 0)
+            startTrip(single.routeId, direction, boarding, destination, single, placeName,
                 delayed = view.maybeDelayed)
             return
         }
@@ -1276,21 +1301,6 @@ fun AppRoot() {
             return
         }
         confirmAndLaunch(plan)
-    }
-
-    modeSwap?.let { (toTrip, swap) ->
-        AlertDialog(
-            onDismissRequest = { modeSwap = null },
-            title = { Text(stringResource(if (toTrip) R.string.mode_swap_to_trip_title else R.string.mode_swap_to_alarm_title)) },
-            text = { Text(stringResource(if (toTrip) R.string.mode_swap_to_trip_text else R.string.mode_swap_to_alarm_text)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    modeSwap = null
-                    swap()
-                }) { Text(stringResource(if (toTrip) R.string.mode_swap_to_trip_ok else R.string.mode_swap_to_alarm_ok)) }
-            },
-            dismissButton = { TextButton(onClick = { modeSwap = null }) { Text(stringResource(R.string.cancel)) } },
-        )
     }
 
     tripChoice?.let { (direct, seated) ->
@@ -1572,6 +1582,9 @@ fun AppRoot() {
                 // Como os cartões da viagem: uma estação aberta (no começo, a mais perto)
                 // e as outras compactas; tocar numa compacta abre ela.
                 val expandedKey = expandedStation?.takeIf { key -> otherLines.any { it.first.stopId + it.first.routeId == key } }
+                val live = rememberLivePassages(
+                    listOfNotNull(homeState.station).plus(otherLines.map { it.first }).any { LiveDelays.covers(it.routeName) },
+                )
                 val styled = StationStyle(
                     style = layout.style,
                     hasPlaces = !places.isNullOrEmpty(),
@@ -1585,7 +1598,7 @@ fun AppRoot() {
                 HomeStationCard(
                     styled = styled,
                     state = homeState,
-                    departures = homeDepartures,
+                    departures = rememberDelays(repo, homeState.station, homeDepartures, live, now),
                     now = now,
                     compact = expandedKey != null,
                     onExpand = { expandedStation = null },
@@ -1604,7 +1617,7 @@ fun AppRoot() {
                     val nearby = homeState as HomeStation.Nearby
                     HomeStationCard(
                         state = HomeStation.Nearby(station, distance, nearby.userLat, nearby.userLon),
-                        departures = otherDepartures.getOrElse(i) { emptyList() },
+                        departures = rememberDelays(repo, station, otherDepartures.getOrElse(i) { emptyList() }, live, now),
                         now = now,
                         onUseLocation = {},
                         onOpenStation = ::openStation,
@@ -1777,9 +1790,50 @@ fun AppRoot() {
     // Desligável pelo regras.json (download_grade > mostrar_situacao); as notícias seguem.
     // Num dia sem metrô não há horário de hoje para explicar.
     val showStatus = !noService && Regras.current.showScheduleStatus && (staleSchedule || scheduleStatusIsWarning(repo.source))
+    // O aviso de descer ligado, ou a pergunta da segunda olhada.
+    // Com o trajeto recolhido, o aviso ligado aparece aqui; aberto, a tela é a do trilho.
+    val cardTrip = trip?.takeIf { !it.arrived && tripExpanded != true }
+    val question = alarmQuestion?.takeIf { trip == null && !noService }
+    val homeAlarm: (@Composable () -> Unit)? = if (cardTrip == null && question == null) null else ({
+        Column {
+            cardTrip?.let {
+                TripCard(it, voice = tripVoice == true, onOpen = { TripTracker.setExpanded(context, true) }, onStop = { TripTracker.stop(context) })
+            }
+            if (question != null) AlarmQuestionCard(
+                onYes = { alarmTargetsFrom = question },
+                onNo = {
+                    DevLog.log("second_look_no")
+                    StationVisits.dismiss(context, dateOf())
+                    alarmQuestion = null
+                },
+            )
+        }
+    })
     val homeHeader: (@Composable () -> Unit)? = if (!showStatus) null else ({
         ScheduleStatus(source = repo.source, syncing = scheduleSyncing)
     })
+    alarmTargetsFrom?.let { origin ->
+        val targets by produceState<List<AlarmTarget>?>(null, origin, places, recentTrips, repo) {
+            value = withContext(Dispatchers.IO) { alarmTargets(origin) }
+        }
+        AlarmTargetSheet(
+            from = JourneyPlanner.plainName(origin.stopName),
+            targets = targets,
+            onPick = { start, view ->
+                alarmTargetsFrom = null
+                alarmQuestion = null
+                startJourney(start, view, null)
+            },
+            onOther = {
+                alarmTargetsFrom = null
+                journeyFrom = origin
+                journeyDest = null
+                journeyLandmark = null
+                journeyOpen = true
+            },
+            onDismiss = { alarmTargetsFrom = null },
+        )
+    }
 
     // O WhatsApp da Super NINA, onde ela atende. Nada de DevLog aqui: o toque na
     // Nina não fica registrado em lugar nenhum.
@@ -1812,7 +1866,8 @@ fun AppRoot() {
     }
 
     // --------------------------------------------------------------- telas ----
-    val arrived = tripArrival?.takeIf { it.isRecent(System.currentTimeMillis()) }
+    // Em silêncio a viagem acaba em silêncio: o resumo da chegada é de quem deixou o trajeto aberto.
+    val arrived = tripArrival?.takeIf { tripExpanded == true && it.isRecent(System.currentTimeMillis()) }
     if (passAppOpen) {
         PassAppDialog(
             onDismiss = { passAppOpen = false },
@@ -1822,10 +1877,11 @@ fun AppRoot() {
             },
         )
     }
-    // Em viagem, a pessoa pode usar o resto do app: a faixa no topo leva de volta ao trilho.
-    val bannerTrip = trip?.takeIf { !it.arrived && tripMinimized && arrived == null }
+    // Fora do Início, que já tem o cartão, uma faixa no topo leva ao trajeto.
+    var onHome by remember { mutableStateOf(false) }
+    val bannerTrip = cardTrip?.takeIf { !onHome }
     Column(Modifier.fillMaxSize()) {
-        bannerTrip?.let { TripBanner(it, lineColorHex = repo.route(it.plan.routeId)?.colorHex.orEmpty(), onOpen = { tripMinimized = false }) }
+        bannerTrip?.let { TripBanner(it, lineColorHex = repo.route(it.plan.routeId)?.colorHex.orEmpty(), onOpen = { TripTracker.setExpanded(context, true) }) }
         Box(Modifier.weight(1f).then(if (bannerTrip != null) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
         when {
             // Chegou: o resumo, antes de voltar ao app.
@@ -1835,17 +1891,15 @@ fun AppRoot() {
                 onDone = { TripTracker.dismissArrival() },
             )
 
-            // Em viagem, o trilho; "Usar o app" deixa a viagem seguindo e mostra o resto.
-            trip != null && !trip.arrived && !tripMinimized -> TripRailScreen(
+            // O trajeto aberto; "Recolher" deixa a viagem seguindo e mostra o resto.
+            trip != null && !trip.arrived && tripExpanded == true -> TripRailScreen(
                 trip = trip,
                 lineColorHex = repo.route(trip.plan.routeId)?.colorHex.orEmpty(),
-                soundEnabled = tripSound ?: true,
-                onToggleSound = { TripTracker.setSoundEnabled(context, it) },
-                stationAlerts = tripStationAlerts ?: false,
-                onToggleStationAlerts = { TripTracker.setStationAlerts(context, it) },
+                voice = tripVoice == true,
+                onToggleVoice = { TripTracker.setVoice(context, it) },
                 onNina = ninaOpener(trip.plan.routeName),
                 onStop = { TripTracker.stop(context) },
-                onUseApp = { tripMinimized = true },
+                onCollapse = { TripTracker.setExpanded(context, false) },
             )
 
             firstTour -> FirstRunGuide(
@@ -2095,16 +2149,11 @@ fun AppRoot() {
                             val todayOff = sundayOff || listOf(o.routeId, t.routeId).any { it in stoppedRoutes || repo.offToday(it) }
                             NextDay(nextDayLabel(context, ahead), blocked = day !is ServiceDay.Forecast, todayOff = todayOff, ahead = ahead)
                         },
-                        // Modo viagem só com metrô hoje e perto o bastante da estação.
+                        // O aviso de descer só com metrô hoje e perto o bastante da estação.
                         canStartTrip = { !sundayOff && tripAllowedFrom(it.stopName, it.lat, it.lon) },
                         onStartTrip = ::startJourney,
-                        alarm = AlarmOffer(
-                            minMinutes = settings.alarmMinTripMinutes,
-                            active = arrivalAlarm,
-                            onStart = { origin, view -> startArrivalAlarm(origin, view) },
-                            onCancel = { ArrivalAlarmReceiver.cancel(context) },
-                            onCheck = { ArrivalAlarmService.check(context) },
-                        ),
+                        activeTrip = trip,
+                        onSeeTrip = { TripTracker.setExpanded(context, true) },
                         onRepeat = { origin, line, dest, view ->
                             // O trajeto vira rotina: chegar até a hora deste roteiro, de segunda a sexta.
                             routineEditing = Routine(
@@ -2274,6 +2323,8 @@ fun AppRoot() {
                 blocks = if (noService) listOf(HomeBlock.STATIONS) else homeBlocks(homeLayout),
                 block = { if (noService) noServiceView?.let { v -> NoServiceHome(v, homeLayout) } else HomeBlockContent(it, homeLayout) },
                 header = homeHeader,
+                alarm = homeAlarm,
+                onShown = { onHome = it },
             )
         }
         }

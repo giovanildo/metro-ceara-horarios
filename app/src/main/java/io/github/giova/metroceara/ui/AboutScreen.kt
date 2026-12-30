@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -52,6 +53,8 @@ import io.github.giova.metroceara.R
 import java.io.File
 import io.github.giova.metroceara.data.DevLog
 import io.github.giova.metroceara.data.DevLogCloud
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import io.github.giova.metroceara.data.ShareArrival
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -77,7 +80,7 @@ import androidx.compose.material3.Switch
 private const val REPO_URL = "https://github.com/giovanildo/metro-ceara-horarios"
 
 /** A política de privacidade: a Play Store exige o link também dentro do app. */
-private const val PRIVACY_URL = "https://metrocearahorarios.com.br/privacidade.html"
+internal const val PRIVACY_URL = "https://metrocearahorarios.com.br/privacidade.html"
 
 /** O site do Metrofor, onde estão os horários oficiais (pedido do dono em 21/12/2026). */
 private const val METROFOR_URL = "https://www.ce.gov.br/metrofor/"
@@ -274,6 +277,7 @@ private fun DevOptions() {
     val wifiQuickOn by DevLog.wifiQuickFlow.collectAsState()
     val ignoreGpsOn by DevLog.ignoreGpsFlow.collectAsState()
     val showSourceOn by DevLog.showSource.collectAsState()
+    val showDelaysOn by DevLog.showDelays.collectAsState()
     val motionCount by DevLog.motionCount.collectAsState()
     var refresh by remember { mutableIntStateOf(0) }
     val (bytes, days) = remember(refresh, logOn) { DevLog.stats() }
@@ -348,6 +352,17 @@ private fun DevOptions() {
                     )
                 }
                 Switch(checked = showSourceOn, onCheckedChange = { DevLog.setShowSource(context, it) })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.dev_show_delays), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = stringResource(R.string.dev_show_delays_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = showDelaysOn, onCheckedChange = { DevLog.setShowDelays(context, it) })
             }
             if (motionOn || motionCount.first > 0) {
                 Text(

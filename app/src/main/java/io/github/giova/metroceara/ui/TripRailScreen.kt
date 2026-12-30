@@ -31,18 +31,14 @@ import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.GpsOff
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocationOff
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Train
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -96,10 +92,12 @@ import io.github.giova.metroceara.trip.ActiveTrip
 import io.github.giova.metroceara.trip.TripArrival
 import io.github.giova.metroceara.ui.theme.onRouteColor
 import io.github.giova.metroceara.ui.theme.routeColor
+import kotlinx.coroutines.delay
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
 private const val SLIDE_MILLIS = 700
+private const val VOICE_NOTE_MILLIS = 5_000L
 private val RAIL_X = 39.dp
 private val TEXT_START = 68.dp
 
@@ -117,7 +115,7 @@ private class RailGeometry {
 }
 
 /**
- * O modo viagem: a tela inteira é o trilho. Quem está na viagem fica sempre na
+ * O trajeto da viagem, aberto: a tela inteira é o trilho. Quem está na viagem fica sempre na
  * mesma altura e as estações descem, do destino (em cima) para as que já
  * passaram. Só desliza quando a estação muda: a tela nunca diz mais do que o
  * estimador sabe. O voltar do celular só tira o app da frente; a viagem segue.
@@ -126,14 +124,12 @@ private class RailGeometry {
 fun TripRailScreen(
     trip: ActiveTrip,
     lineColorHex: String,
-    soundEnabled: Boolean,
-    onToggleSound: (Boolean) -> Unit,
-    stationAlerts: Boolean,
-    onToggleStationAlerts: (Boolean) -> Unit,
+    voice: Boolean,
+    onToggleVoice: (Boolean) -> Unit,
     onNina: (() -> Unit)?,
     onStop: () -> Unit,
-    /** Deixa a viagem seguindo e mostra o resto do app, com a faixa "Em viagem" no topo. */
-    onUseApp: () -> Unit,
+    /** Deixa a viagem seguindo em silêncio e mostra o resto do app. */
+    onCollapse: () -> Unit,
 ) {
     val plan = trip.plan
     val progress = trip.progress
@@ -146,10 +142,21 @@ fun TripRailScreen(
     val finalName = journey?.finalName ?: JourneyPlanner.plainName(plan.destination.name)
     val arrival = if (plan.transfer == null) progress.arrivalMinutes.roundToInt() else journey?.arrival ?: progress.arrivalMinutes.roundToInt()
     var confirmStop by remember { mutableStateOf(false) }
+    // O que a voz vai fazer, por alguns segundos depois de ligá-la.
+    var voiceNote by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(voiceNote) {
+        if (voiceNote != null) {
+            delay(VOICE_NOTE_MILLIS)
+            voiceNote = null
+        }
+    }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
-            RailHeader(trip, rail, finalName, arrival, soundEnabled, onToggleSound, stationAlerts, onToggleStationAlerts)
+            RailHeader(trip, rail, finalName, arrival, voice, onToggleVoice = {
+                voiceNote = if (it) R.string.trip_voice_on_note else null
+                onToggleVoice(it)
+            })
             if (trip.locationOff) {
                 LocationOffBanner()
             } else {
@@ -182,7 +189,17 @@ fun TripRailScreen(
 
             if (waiting) BoardingCard(trip)
 
-            // Com letra grande, "Encerrar viagem" desce em vez de ser espremido.
+            voiceNote?.let {
+                Surface(
+                    color = MaterialTheme.colorScheme.inverseSurface,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                ) {
+                    Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
+                }
+            }
+
+            // Com letra grande, "Encerrar" desce em vez de ser espremido.
             FlowRow(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -190,26 +207,16 @@ fun TripRailScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 if (onNina != null) NinaButton(onNina) else Spacer(Modifier.size(0.dp))
-                TextButton(onClick = onUseApp) { Text(stringResource(R.string.trip_use_app)) }
-                OutlinedButton(onClick = { confirmStop = true }) { Text(stringResource(R.string.trip_stop)) }
+                TextButton(onClick = onCollapse) {
+                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null)
+                    Text(stringResource(R.string.trip_collapse), modifier = Modifier.padding(start = 4.dp))
+                }
+                OutlinedButton(onClick = { confirmStop = true }) { Text(stringResource(R.string.trip_stop_short)) }
             }
         }
     }
 
-    if (confirmStop) {
-        AlertDialog(
-            onDismissRequest = { confirmStop = false },
-            title = { Text(stringResource(R.string.trip_stop_title)) },
-            text = { Text(stringResource(R.string.trip_stop_text)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmStop = false
-                    onStop()
-                }) { Text(stringResource(R.string.trip_stop_confirm)) }
-            },
-            dismissButton = { TextButton(onClick = { confirmStop = false }) { Text(stringResource(R.string.trip_stop_keep)) } },
-        )
-    }
+    if (confirmStop) StopTripDialog(onStop = onStop, onDismiss = { confirmStop = false })
 }
 
 @Composable
@@ -218,78 +225,60 @@ private fun RailHeader(
     rail: Rail,
     finalName: String,
     arrival: Int,
-    soundEnabled: Boolean,
-    onToggleSound: (Boolean) -> Unit,
-    stationAlerts: Boolean,
-    onToggleStationAlerts: (Boolean) -> Unit,
+    voice: Boolean,
+    onToggleVoice: (Boolean) -> Unit,
 ) {
     val plan = trip.plan
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    var menuOpen by remember { mutableStateOf(false) }
-    Row(
-        verticalAlignment = Alignment.Top,
-        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            val lines = (plan.journey?.legs?.map { it.routeName }?.distinct() ?: listOf(plan.routeName))
-                .joinToString(stringResource(R.string.trip_rail_then))
-            Text(
-                text = (if (plan.simulated) stringResource(R.string.trip_sim) + " · " + lines else lines) +
-                    " · " + stringResource(R.string.trip_experimental),
-                style = MaterialTheme.typography.bodySmall,
-                color = muted,
-            )
-            Text(
-                text = stringResource(R.string.trip_rail_to, finalName),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            val at = stringResource(R.string.trip_rail_arrives, formatTime(arrival))
-            Text(
-                text = if (rail.stationsLeft > 0) {
-                    at + " · " + pluralStringResource(
-                        R.plurals.trip_rail_left, rail.stationsLeft,
-                        pluralStringResource(R.plurals.trip_stations_left, rail.stationsLeft, rail.stationsLeft),
+    Column(modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)) {
+        val lines = (plan.journey?.legs?.map { it.routeName }?.distinct() ?: listOf(plan.routeName))
+            .joinToString(stringResource(R.string.trip_rail_then))
+        Text(
+            text = (if (plan.simulated) stringResource(R.string.trip_sim) + " · " + lines else lines) +
+                " · " + stringResource(R.string.trip_experimental),
+            style = MaterialTheme.typography.bodySmall,
+            color = muted,
+        )
+        Text(
+            text = stringResource(R.string.trip_rail_to, finalName),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+        )
+        val at = stringResource(R.string.trip_rail_arrives, formatTime(arrival))
+        Text(
+            text = if (rail.stationsLeft > 0) {
+                at + " · " + pluralStringResource(
+                    R.plurals.trip_rail_left, rail.stationsLeft,
+                    pluralStringResource(R.plurals.trip_stations_left, rail.stationsLeft, rail.stationsLeft),
+                )
+            } else {
+                at
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = muted,
+        )
+        plan.terminal?.takeIf { plan.viaTerminal }?.let {
+            Text(stringResource(R.string.trip_via_terminal, it.name), style = MaterialTheme.typography.bodySmall, color = muted)
+        }
+        // Com letra grande, um embaixo do outro.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(top = 10.dp),
+        ) {
+            FilterChip(
+                selected = voice,
+                onClick = { onToggleVoice(!voice) },
+                label = { Text(stringResource(if (voice) R.string.trip_voice_on else R.string.trip_voice_off)) },
+                leadingIcon = {
+                    Icon(
+                        if (voice) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                        contentDescription = null, modifier = Modifier.size(18.dp),
                     )
-                } else {
-                    at
                 },
-                style = MaterialTheme.typography.bodyMedium,
-                color = muted,
             )
-            plan.terminal?.takeIf { plan.viaTerminal }?.let {
-                Text(stringResource(R.string.trip_via_terminal, it.name), style = MaterialTheme.typography.bodySmall, color = muted)
-            }
             // Avisar alguém: "Estou no metrô…" (ou, ainda na plataforma, "Vou pegar…").
-            if (!plan.simulated) {
-                ShareArrivalButton(
-                    text = { shareTripText(trip) },
-                    modifier = Modifier.padding(top = 10.dp),
-                )
-            }
-        }
-        FilledTonalIconToggleButton(checked = soundEnabled, onCheckedChange = onToggleSound) {
-            Icon(
-                imageVector = if (soundEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
-                contentDescription = stringResource(if (soundEnabled) R.string.trip_sound_on else R.string.trip_sound_off),
-            )
-        }
-        Box {
-            IconButton(onClick = { menuOpen = true }) {
-                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.trip_rail_more_options))
-            }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.trip_station_alerts)) },
-                    onClick = {
-                        onToggleStationAlerts(!stationAlerts)
-                        menuOpen = false
-                    },
-                    trailingIcon = {
-                        if (stationAlerts) Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.trip_rail_on))
-                    },
-                )
-            }
+            if (!plan.simulated) ShareArrivalButton(text = { shareTripText(trip) }, modifier = Modifier)
         }
     }
 }

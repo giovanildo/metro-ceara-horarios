@@ -106,4 +106,20 @@ class RouterTest {
         val reach = Router(timetable, net) { l, _ -> l.baseMinutes }.reachable("2")
         assertEquals(setOf("2", "1", "3", "7"), reach)
     }
+
+    // Simulação de 29/12/2026: a grade do dia baixou com a pessoa escolhendo onde descer, e o
+    // mesmo número de viagem já era um metrô das 23:11, no outro sentido.
+    @Test
+    fun gradeTrocadaNoMeioDaEscolha() {
+        val leg = ItineraryLeg(sul, 0, "77", parangaba, benfica, 426, 434)
+        val today = listOf(
+            LegTrip("77", 1, 1391, 1399), LegTrip("12", 0, 404, 412), LegTrip("13", 0, 428, 436), LegTrip("14", 0, 445, 453),
+        )
+        assertEquals("13", today.matching(leg)?.tripId)
+        // O mesmo número na mesma hora continua valendo, mesmo com outro perto.
+        assertEquals("77", (today + LegTrip("77", 0, 426, 434)).matching(leg)?.tripId)
+        // Sem nenhum parecido, o próximo; nunca um que já saiu nem o outro sentido.
+        assertEquals("14", today.filter { it.tripId != "13" }.matching(leg)?.tripId)
+        assertNull(today.filter { it.departure < 420 || it.directionId == 1 }.matching(leg))
+    }
 }

@@ -33,6 +33,23 @@ data class ItineraryLeg(
     val arrival: Int,
 )
 
+/**
+ * O metrô de [leg] nesta grade. O número da viagem só vale na grade de onde ele veio: se a grade
+ * do dia baixa entre a escolha e o toque, o mesmo número pode ser outro metrô, até no outro
+ * sentido (na simulação de 29/12/2026, um das 23:11 às 7h da manhã). Por isso confere a hora; se
+ * não bate, fica com o de hora mais parecida no mesmo sentido ou, sem ele, com o próximo.
+ */
+fun List<LegTrip>.matching(leg: ItineraryLeg): LegTrip? {
+    val same = filter { it.directionId == leg.directionId }
+    return same.firstOrNull { it.tripId == leg.tripId && it.departure == leg.departure }
+        ?: same.filter { kotlin.math.abs(it.departure - leg.departure) <= SAME_TRIP_MINUTES }
+            .minByOrNull { kotlin.math.abs(it.departure - leg.departure) }
+        ?: same.filter { it.departure >= leg.departure }.minByOrNull { it.departure }
+}
+
+/** Até quanto a hora de um metrô muda de uma grade para a outra e ele ainda é o mesmo (18/12/2026: 5 min). */
+private const val SAME_TRIP_MINUTES = 5
+
 /** A troca de linha entre dois trechos. */
 data class ItineraryTransfer(
     val link: TransferLink,

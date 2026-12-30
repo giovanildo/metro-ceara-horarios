@@ -29,7 +29,9 @@ object JourneyPlanner {
         fun stopName(id: String) = plainName(repo.stop(id)?.name ?: id)
         fun headsign(routeId: String, direction: Int) =
             repo.directions(routeId).firstOrNull { it.id == direction }?.headsign.orEmpty()
-        val legs = itinerary.legs.map { leg ->
+        // Os trechos podem ter sido escolhidos antes de a grade do dia baixar.
+        val current = itinerary.legs.map { repo.current(it) ?: return null }
+        val legs = current.map { leg ->
             val route = repo.route(leg.routeId)
             JourneyLeg(route?.name.orEmpty(), route?.colorHex.orEmpty(), headsign(leg.routeId, leg.directionId),
                 stopName(leg.fromStop), stopName(leg.toStop), leg.departure, leg.arrival,
@@ -37,12 +39,12 @@ object JourneyPlanner {
                     repo.tripTimes(leg.tripId, leg.routeId)).orEmpty().map { LegStation(plainName(it.name), it.scheduled) },
                 routeId = leg.routeId, fromStop = leg.fromStop, toStop = leg.toStop)
         }
-        val first = itinerary.legs.first()
+        val first = current.first()
         val route = repo.route(first.routeId) ?: return null
         val stops = repo.tripStops(first.routeId, first.directionId, first.fromStop, first.toStop,
             repo.tripTimes(first.tripId, first.routeId))?.takeIf { it.size >= 2 }
             ?.map { it.copy(name = plainName(it.name)) } ?: return null
-        val last = itinerary.legs.last()
+        val last = current.last()
         val finalName = legs.last().toName
         val transfer = itinerary.transfers.firstOrNull()?.let { t ->
             val next = legs[1]

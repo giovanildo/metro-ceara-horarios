@@ -67,39 +67,24 @@ data class AppSettings(
     /** Na tela inicial, além do aviso de operação especial, as últimas notícias do Metrofor. */
     val allNews: Boolean = false,
     /**
-     * Modo alarme (03/12/2026): o botão "Avisar antes de descer" só aparece em
-     * trechos de pelo menos este tempo. Viagem curta não precisa de alarme.
+     * O aviso de descer toca [alertStationsBefore] estações antes ou este tempo antes, o
+     * que vier primeiro: no túnel as estações são coladas.
      */
-    val alarmMinTripMinutes: Int = 20,
-    /** O alarme toca este tempo antes da estação de descer, pela tabela ajustada... */
     val alarmMarginMinutes: Int = 4,
-    /** ...ou esta quantidade de estações antes, o que vier primeiro. */
-    val alarmMarginStations: Int = 2,
-    /** Por quanto tempo, depois da partida prevista, os sensores procuram a partida; depois vale a tabela. */
-    val alarmMeasureMinutes: Int = 15,
     /** "Ainda não cheguei": o alarme toca de novo depois deste tempo. */
     val alarmSnoozeMinutes: Int = 2,
     /**
-     * Som do aviso do modo alarme (05/12/2026): [ALARM_SOUND_SOFT] (som curto de
+     * Som do aviso de descer (05/12/2026): [ALARM_SOUND_SOFT] (som curto de
      * notificação, o padrão), [ALARM_SOUND_VIBRATE] (só vibra) ou [ALARM_SOUND_ALARM]
      * (o toque de alarme, que soa até no modo vibrar).
      */
     val alarmSound: Int = ALARM_SOUND_SOFT,
     /**
-     * Conferência (05/12/2026): este tempo antes do aviso, os sensores ligam de novo,
-     * veem onde o metrô está e acertam o aviso. 0 desliga (vale só a medida da partida).
-     */
-    val alarmCheckMinutes: Int = 8,
-    /** Por quanto tempo a conferência procura o metrô; sem achar, o aviso fica como estava. */
-    val alarmCheckWindowMinutes: Int = 3,
-    /**
-     * Sensores (04/12/2026): o modo viagem e o modo alarme reconhecem a estação pelas
+     * Sensores (04/12/2026): a viagem reconhece a estação pelas
      * redes Wi-Fi do Metrofor. Desligado, a viagem não usa as redes (o registro de testes,
      * se ligado, ainda as grava: dá para comparar o que o Wi-Fi teria dito).
      */
     val useStationWifi: Boolean = true,
-    /** O modo alarme percebe a partida pelo balanço do celular (acelerômetro). */
-    val useMotion: Boolean = true,
 ) {
     companion object {
         const val THEME_AUTO = 0
@@ -118,6 +103,7 @@ data class AppSettings(
             val newDefault = AppSettings().tripMaxMeters
             return if (!alreadyMigrated && saved == OLD_TRIP_MAX_METERS && warnMeters <= newDefault) newDefault else saved
         }
+
     }
 }
 
@@ -160,16 +146,10 @@ object SettingsStore {
             putInt("transfer_extra_min", settings.transferExtraMinutes)
             putInt("leave_before_min", settings.leaveBeforeMinutes)
             putBoolean("all_news", settings.allNews)
-            putInt("alarm_min_trip_min", settings.alarmMinTripMinutes)
             putInt("alarm_margin_min", settings.alarmMarginMinutes)
-            putInt("alarm_margin_stations", settings.alarmMarginStations)
-            putInt("alarm_measure_min", settings.alarmMeasureMinutes)
             putInt("alarm_snooze_min", settings.alarmSnoozeMinutes)
             putInt("alarm_sound", settings.alarmSound)
-            putInt("alarm_check_min", settings.alarmCheckMinutes)
-            putInt("alarm_check_window_min", settings.alarmCheckWindowMinutes)
             putBoolean("use_station_wifi", settings.useStationWifi)
-            putBoolean("use_motion", settings.useMotion)
         }
         state.value = settings
     }
@@ -210,16 +190,10 @@ object SettingsStore {
             transferExtraMinutes = p.getInt("transfer_extra_min", d.transferExtraMinutes),
             leaveBeforeMinutes = p.getInt("leave_before_min", d.leaveBeforeMinutes),
             allNews = p.getBoolean("all_news", d.allNews),
-            alarmMinTripMinutes = p.getInt("alarm_min_trip_min", d.alarmMinTripMinutes),
             alarmMarginMinutes = p.getInt("alarm_margin_min", d.alarmMarginMinutes),
-            alarmMarginStations = p.getInt("alarm_margin_stations", d.alarmMarginStations),
-            alarmMeasureMinutes = p.getInt("alarm_measure_min", d.alarmMeasureMinutes),
             alarmSnoozeMinutes = p.getInt("alarm_snooze_min", d.alarmSnoozeMinutes),
             alarmSound = p.getInt("alarm_sound", d.alarmSound).coerceIn(AppSettings.ALARM_SOUND_SOFT, AppSettings.ALARM_SOUND_ALARM),
-            alarmCheckMinutes = p.getInt("alarm_check_min", d.alarmCheckMinutes),
-            alarmCheckWindowMinutes = p.getInt("alarm_check_window_min", d.alarmCheckWindowMinutes),
             useStationWifi = p.getBoolean("use_station_wifi", d.useStationWifi),
-            useMotion = p.getBoolean("use_motion", d.useMotion),
         )
     }
 

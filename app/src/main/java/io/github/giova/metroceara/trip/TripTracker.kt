@@ -2,10 +2,14 @@ package io.github.giova.metroceara.trip
 
 import android.content.Context
 import android.content.Intent
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import io.github.giova.metroceara.data.AppSettings
 import io.github.giova.metroceara.data.DevLog
 import io.github.giova.metroceara.data.JourneyPlanner
+import io.github.giova.metroceara.data.SettingsStore
+import io.github.giova.metroceara.data.TripBackup
 import io.github.giova.metroceara.data.TripRail
 import io.github.giova.metroceara.data.TripPlan
 import io.github.giova.metroceara.data.TripProgress
@@ -72,7 +76,8 @@ data class TripArrival(
 
 /**
  * Ponte entre o [TripService] e a interface: o serviço publica o estado aqui,
- * as telas observam. Também guarda a preferência do aviso sonoro.
+ * as telas observam. Também guarda como a pessoa deixou a viagem da última vez: com o
+ * trajeto aberto ou recolhido, e com a voz ligada ou não.
  */
 object TripTracker {
 
@@ -83,14 +88,16 @@ object TripTracker {
     /** A última chegada, até a pessoa sair da tela de chegada ou começar outra viagem. */
     val arrival: StateFlow<TripArrival?> = _arrival.asStateFlow()
 
-    private val _soundEnabled = MutableStateFlow<Boolean?>(null)
-    private val _stationAlerts = MutableStateFlow<Boolean?>(null)
+    private val _voice = MutableStateFlow<Boolean?>(null)
+    private val _expanded = MutableStateFlow<Boolean?>(null)
 
     internal fun publish(trip: ActiveTrip?) {
         // Só na passagem para "chegou": depois disso o serviço ainda publica por alguns segundos.
         if (trip?.arrived == true && _active.value?.arrived != true) {
             _arrival.value = TripArrival.from(trip, nowMinutes(), System.currentTimeMillis())
         }
+        // A tabela disse que chegou e o Wi-Fi viu o metrô ainda na estação de antes.
+        if (trip?.arrived == false) _arrival.value = null
         _active.value = trip
     }
 
@@ -106,41 +113,84 @@ object TripTracker {
         ContextCompat.startForegroundService(context, intent)
     }
 
+    /** Havia uma viagem quando o Android fechou o app: continua de onde parou. */
+    fun resume(context: Context, giveUpMinutes: Int) {
+        if (_active.value != null) return
+        val saved = TripBackup.load(context) ?: return
+        if (!saved.isRunning(System.currentTimeMillis(), giveUpMinutes)) {
+            TripBackup.clear(context)
+            TripAlarmScheduler.schedule(context, null)
+            return
+        }
+        DevLog.log("trip_resume", "to" to saved.plan.destination.name, "index" to saved.index)
+        runCatching {
+            ContextCompat.startForegroundService(context, Intent(context, TripService::class.java).setAction(TripService.ACTION_RESUME))
+        }
+    }
+
     fun stop(context: Context) {
         context.startService(Intent(context, TripService::class.java).setAction(TripService.ACTION_STOP))
     }
 
-    /** Se o aviso de chegada toca som (o padrão) ou só aparece e vibra. */
-    fun soundEnabled(context: Context): StateFlow<Boolean?> {
-        if (_soundEnabled.value == null) _soundEnabled.value = prefs(context).getBoolean(KEY_SOUND, true)
-        return _soundEnabled
+    /** A voz: fala cada estação, o aviso e a chegada (desligada até a pessoa ligar). */
+    fun voice(context: Context): StateFlow<Boolean?> {
+        if (_voice.value == null) _voice.value = prefs(context).getBoolean(KEY_VOICE, false)
+        return _voice
     }
 
-    fun isSoundEnabled(context: Context): Boolean = soundEnabled(context).value ?: true
+    fun isVoiceEnabled(context: Context): Boolean = voice(context).value ?: false
 
-    fun setSoundEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit { putBoolean(KEY_SOUND, enabled) }
-        _soundEnabled.value = enabled
-        DevLog.log("trip_option", "option" to "sound", "on" to enabled)
+    fun setVoice(context: Context, enabled: Boolean) {
+        prefs(context).edit { putBoolean(KEY_VOICE, enabled) }
+        _voice.value = enabled
+        DevLog.log("trip_option", "option" to "voice", "on" to enabled)
     }
 
-    /** Se cada estação alcançada gera um aviso curto com som (desligado por padrão). */
-    fun stationAlerts(context: Context): StateFlow<Boolean?> {
-        if (_stationAlerts.value == null) _stationAlerts.value = prefs(context).getBoolean(KEY_STATION_ALERTS, false)
-        return _stationAlerts
+    /**
+     * O trajeto aberto (o trilho) ou recolhido (o app livre). Começa recolhido e lembra a
+     * última escolha; quem já usava a voz de cada estação começa com ele aberto.
+     */
+    fun expanded(context: Context): StateFlow<Boolean?> {
+        if (_expanded.value == null) _expanded.value = prefs(context).getBoolean(KEY_EXPANDED, isVoiceEnabled(context))
+        return _expanded
     }
 
-    fun isStationAlertsEnabled(context: Context): Boolean = stationAlerts(context).value ?: false
+    fun isExpanded(context: Context): Boolean = expanded(context).value ?: false
 
-    fun setStationAlerts(context: Context, enabled: Boolean) {
-        prefs(context).edit { putBoolean(KEY_STATION_ALERTS, enabled) }
-        _stationAlerts.value = enabled
-        DevLog.log("trip_option", "option" to "station_alerts", "on" to enabled)
+    fun setExpanded(context: Context, open: Boolean) {
+        prefs(context).edit { putBoolean(KEY_EXPANDED, open) }
+        _expanded.value = open
+        DevLog.log("trip_option", "option" to "expanded", "on" to open)
+    }
+
+    /**
+     * Uma vez, ao atualizar para a versão com um modo só (30/12/2026): quem tinha o som do
+     * modo viagem desligado fica com "Só vibrar", e o aviso marcado no modo alarme antigo,
+     * que não existe mais, sai da tela e do celular.
+     */
+    fun migrate(context: Context) {
+        val prefs = prefs(context)
+        if (prefs.contains(KEY_OLD_SOUND)) {
+            if (!prefs.getBoolean(KEY_OLD_SOUND, true)) {
+                SettingsStore.save(context, SettingsStore.get(context).copy(alarmSound = AppSettings.ALARM_SOUND_VIBRATE))
+            }
+            prefs.edit { remove(KEY_OLD_SOUND) }
+        }
+        val old = context.getSharedPreferences("metrofor_arrival_alarm", Context.MODE_PRIVATE)
+        if (old.all.isNotEmpty()) {
+            old.edit { clear() }
+            NotificationManagerCompat.from(context).apply {
+                cancel(3101)
+                cancel(3102)
+            }
+        }
     }
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences("metrofor_prefs", Context.MODE_PRIVATE)
 
-    private const val KEY_SOUND = "trip_alert_sound"
-    private const val KEY_STATION_ALERTS = "trip_station_alerts"
+    private const val KEY_OLD_SOUND = "trip_alert_sound"
+    /** A opção de antes, "Avisar cada estação (voz)": quem a ligou continua com a voz. */
+    private const val KEY_VOICE = "trip_station_alerts"
+    private const val KEY_EXPANDED = "trip_expanded"
 }

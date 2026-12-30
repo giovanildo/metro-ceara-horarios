@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Backup do Android até o 11 (fullBackupContent). Vai tudo, menos a marca da primeira
-     abertura (HomeLayoutStore.FIRST_RUN_PREFS): quem reinstala vê a apresentação de novo. -->
+     abertura (HomeLayoutStore.FIRST_RUN_PREFS), porque quem reinstala vê a apresentação de novo,
+     a fila do modo cooperativo (trip/Cooperative) e a última estação vista (data/StationVisits)
+     e a viagem em andamento (data/TripBackup). -->
 <full-backup-content>
     <exclude domain="sharedpref" path="metrofor_primeira_abertura.xml" />
+    <exclude domain="sharedpref" path="metrofor_coop.xml" />
+    <exclude domain="sharedpref" path="metrofor_visits.xml" />
+    <exclude domain="sharedpref" path="metrofor_trip.xml" />
 </full-backup-content>

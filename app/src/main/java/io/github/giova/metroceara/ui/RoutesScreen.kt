@@ -25,6 +25,10 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -85,8 +89,12 @@ fun RoutesScreen(
     block: @Composable (HomeBlock) -> Unit = {},
     /** Desenha um bloco da aba "Planeje sua viagem" (Trabalho e Casa sempre como atalhos). */
     routeBlock: @Composable (HomeBlock) -> Unit = block,
-    /** Por cima de tudo: o modo viagem em andamento e o aviso de horários antigos. */
+    /** Por cima de tudo: o aviso de horários antigos. */
     header: (@Composable () -> Unit)? = null,
+    /** Antes até dos avisos do Metrofor: o aviso de descer, para quem está na estação agora. */
+    alarm: (@Composable () -> Unit)? = null,
+    /** O Início apareceu ou saiu da tela: fora dele, a viagem em andamento fica numa faixa no topo. */
+    onShown: (Boolean) -> Unit = {},
     /** O que a lista do Mais abre. */
     menu: HomeMenuActions = HomeMenuActions(),
     /** Debaixo da busca e de Casa e Trabalho, em "Planeje sua viagem": as viagens recentes. */
@@ -96,6 +104,10 @@ fun RoutesScreen(
     /** Os avisos com "Desfazer" (o que a pessoa acabou de esconder). */
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
+    DisposableEffect(tab) {
+        onShown(tab == HomeTab.HOME)
+        onDispose { onShown(false) }
+    }
     var moreOpen by rememberSaveable { mutableStateOf(false) }
     if (moreOpen) HomeMoreSheet(actions = menu, onDismiss = { moreOpen = false })
     Scaffold(
@@ -144,7 +156,17 @@ fun RoutesScreen(
             }
         },
     ) { padding ->
+        val listState = rememberLazyListState()
+        // O aviso de descer entra por cima com a lista já na tela: sem isto, ela continua no
+        // bloco de antes e o cartão fica escondido acima. Quem já rolou a lista não é puxado.
+        LaunchedEffect(alarm != null, tab) {
+            if (alarm != null && tab == HomeTab.HOME) {
+                withFrameNanos { }
+                if (listState.firstVisibleItemIndex <= 1 && listState.firstVisibleItemScrollOffset < 40) listState.scrollToItem(0)
+            }
+        }
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -153,6 +175,7 @@ fun RoutesScreen(
         ) {
             when (tab) {
                 HomeTab.HOME -> {
+                    alarm?.let { a -> item(key = "alarme") { a() } }
                     // Os avisos do Metrofor, quando são o primeiro bloco, vêm antes de tudo.
                     val noticesFirst = blocks.firstOrNull() == HomeBlock.NOTICES
                     if (noticesFirst) item(key = HomeBlock.NOTICES.key) { block(HomeBlock.NOTICES) }

@@ -16,19 +16,6 @@ import kotlin.math.abs
  */
 class MeasuredTimesTest {
 
-    /** A tabela que vai no app (sem o leitor de JSON do Android, que não roda aqui). */
-    private val line = File("src/main/assets/regras.json").readText().substringAfter("\"tempos_medidos\"").let { block ->
-        fun number(key: String) = Regex("\"$key\": (-?[0-9.]+)").find(block)!!.groupValues[1].toDouble()
-        fun pairs(text: String) = Regex("\"([^\"]+ > [^\"]+)\": (-?[0-9.]+)").findAll(text)
-            .associate { it.groupValues[1] to it.groupValues[2].toDouble() }
-        MeasuredTimes.Line(
-            segments = pairs(block.substringAfter("\"trechos_min\"").substringBefore("}")),
-            gpsLeadSeconds = number("gps_antes_s"),
-            wifiLeadSeconds = number("wifi_antes_s"),
-            wifiExceptions = pairs(block.substringAfter("\"wifi_antes_excecoes_s\"").substringBefore("}")),
-        )
-    }
-    private val table = MeasuredTimes(mapOf("linha sul" to line))
 
     private fun stop(name: String, t: Int, under: Boolean = false) = TripStop(name, name, 0.0, 0.0, t, under)
     private fun plan(line: String, vararg stops: TripStop) = TripPlan("1", line, stops.last().name, stops.toList())
@@ -160,5 +147,22 @@ class MeasuredTimesTest {
             assertTrue(log, new.far.big() <= old.far.big())
             assertTrue(log, new.near.mean() < old.near.mean())
         }
+    }
+
+    companion object {
+        /** A tabela que vai no app (sem o leitor de JSON do Android, que não roda aqui). */
+        private val line = File("src/main/assets/regras.json").readText().substringAfter("\"tempos_medidos\"").let { block ->
+            fun number(key: String) = Regex("\"$key\": (-?[0-9.]+)").find(block)!!.groupValues[1].toDouble()
+            fun pairs(text: String) = Regex("\"([^\"]+ > [^\"]+)\": (-?[0-9.]+)").findAll(text)
+                .associate { it.groupValues[1] to it.groupValues[2].toDouble() }
+            MeasuredTimes.Line(
+                segments = pairs(block.substringAfter("\"trechos_min\"").substringBefore("}")),
+                gpsLeadSeconds = number("gps_antes_s"),
+                wifiLeadSeconds = number("wifi_antes_s"),
+                wifiExceptions = pairs(block.substringAfter("\"wifi_antes_excecoes_s\"").substringBefore("}")),
+            )
+        }
+        /** Usada também pelo [MetroPassageTest]. */
+        val table = MeasuredTimes(mapOf("linha sul" to line))
     }
 }

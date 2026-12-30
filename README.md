@@ -117,7 +117,7 @@ Metrofor em Do seu jeito). Ícone sem nome não serve para
 todo mundo, por isso cada botão diz o que faz; com letra grande, "Planeje sua
 viagem" quebra em duas linhas (com a Nina são cinco botões, e a letra da barra
 fica um pouco menor para continuar em duas linhas). A aba aberta volta depois de abrir uma linha.
-Durante o modo viagem, a barra e as abas dão lugar à tela do trilho; ao terminar
+Com o trajeto aberto, a barra e as abas dão lugar à tela do trilho; ao terminar
 ou encerrar a viagem, o app volta ao Início.
 
 ### Feriados e dias especiais
@@ -518,7 +518,7 @@ mesma tela saindo dali.
   segurar remove; **Configurações → Seus dados → Viagens recentes → Limpar** apaga todas.
   Só no aparelho (`data/RecentTrips.kt`, preferências `metrofor_recent_trips`;
   na lite, `localStorage` "recentes", com ✕ para remover).
-  - saindo agora: **Iniciar modo viagem** (perto da estação, até o limite das
+  - saindo agora: **Me avise a hora de descer** (perto da estação, até o limite das
     Configurações). O app acompanha o metrô da opção escolhida, não o próximo.
     Num trecho só, a viagem começa como sempre (com a oferta de ir sentado pelo
     terminal); com integração, o roteiro inteiro.
@@ -626,7 +626,7 @@ pessoa fica nas **Configurações → Como você se desloca**: o jeito de se des
 | Pico (6h–8h e 16h–19h) | +1 min | `pico.integracao_min` |
 | Pico máximo (17h–18h, Relatório de Demanda) | +2 min | `pico.maximo`, `pico.integracao_maximo_min` |
 
-**Na viagem (do começo ao fim, sozinha).** "Iniciar modo viagem" acompanha o
+**Na viagem (do começo ao fim, sozinha).** "Me avise a hora de descer" acompanha o
 roteiro inteiro, trecho por trecho, sem a pessoa tocar em nada
 ([`data/Journey.kt`](app/src/main/java/io/github/giova/metroceara/data/Journey.kt)
 e `TripService`):
@@ -721,26 +721,74 @@ regras, quando a estrela muda e quando outra estação é aberta, e de 30 em 30
 minutos, que é o mínimo do Android. A versão lite não tem widget, porque os
 navegadores não permitem.
 
-### Modo viagem
+### Aviso de descer e trajeto (modo único, 30/12/2026)
 
-**Experimental** (05/12/2026): o app avisa disso embaixo do botão "Iniciar
-modo viagem" ("Experimental, ainda em teste.") e no topo da tela do trilho
-("Linha Sul · experimental"). A lite, a página (inclusive o título do
-destaque) e o site também dizem
-"(experimental)" quando falam dele.
+**Em teste** (o topo do trajeto diz isso). Até a 1.168 havia dois modos: o **modo viagem**, de
+acessibilidade, com o trilho na tela, e o **modo alarme**, do dia a dia, que só avisava a hora de
+descer. Agora é uma coisa só, por decisão de quem faz o app: em "Sua viagem", saindo agora, o botão
+**Me avise a hora de descer**. Nas telas do passageiro não existe mais a palavra "modo"; no código e
+neste arquivo, "modo viagem" é a viagem com o trajeto aberto.
 
-O modo viagem começa pelo resultado da busca **"Para onde você vai?"**
-([acima](#para-onde-você-vai-roteiro-na-mesma-linha-ou-com-integração)): escolhido
-o destino e saindo agora, o botão **Iniciar modo viagem**. Quem está na estação
+- **Começa recolhido.** O app segue a viagem em silêncio e fica livre: no Início, o cartão "Aviso
+  ligado: X · Chega ~HH:MM" (`TripCard`), com **Ver o trajeto** e **Encerrar**; nas outras telas, a
+  faixa no topo (`TripBanner`). A notificação não faz som: "X · chega ~HH:MM / O metrô está 4 min
+  atrasado. Eu aviso antes de você descer."
+- **Ver o trajeto** abre o trilho da mesma viagem, sem reiniciar nada, e **Recolher** fecha. O voltar do
+  celular só tira o app da frente: se recolhesse, mudaria sem querer a escolha que fica lembrada.
+- **A voz é um toque à parte**, no topo do trajeto ("Voz desligada" / "Voz ligada"): fala cada estação.
+- **O app lembra as duas escolhas** para a próxima viagem (`TripTracker.isExpanded`, `isVoiceEnabled`).
+  Quem já usava a voz começa com o trajeto aberto; quem tinha desligado o som do aviso passa para "Só
+  vibrar" (`TripTracker.migrate`).
+- **Um motor só:** o [`TripService`](app/src/main/java/io/github/giova/metroceara/trip/TripService.kt)
+  sobre o `TripEstimator`. O `ArrivalAlarmService`, o detector de partida pelo acelerômetro e a
+  conferência antes do aviso saíram.
+
+**O aviso de descer** ([`data/TripAlert.kt`](app/src/main/java/io/github/giova/metroceara/data/TripAlert.kt),
+testes em `TripAlertTest`):
+
+- **Quando:** 2 estações antes **ou** 4 min antes da de descer, o que vier primeiro (Ajustes finos → Aviso
+  de descer). Em minutos porque no túnel as estações são coladas. Descendo já na próxima, avisa na
+  metade do trecho. Com o metrô atrasado ou adiantado, a hora vai junto.
+- **É o único som da viagem** com a voz desligada, e um em cada descida: numa integração, o texto é
+  "Desça às ~07:24. Depois, metrô às 07:30, sentido Iate. Eu continuo com você até Papicu.", e o app segue sozinho
+  no trecho seguinte. A volta no terminal e o metrô perdido saem sem som.
+- **Ok** tira o aviso da tela; **Ainda não cheguei** toca de novo em 2 min (Configurações → Avisos) ou assim que
+  o metrô for visto na estação de descer.
+- **O som** (Configurações → Avisos → "Som do aviso de descer"): **Discreto** (padrão: som curto e
+  vibração leve), **Só vibrar** ou **Alarme** (o toque de alarme, que soa mesmo no vibrar, para quem
+  cochila). O Android não deixa trocar o som de um canal depois de criado, então são três canais
+  (`arrival_alarm_soft`, `arrival_alarm_vibrate`, `arrival_alarm`).
+- **Se o Android fechar o app no caminho:** a viagem fica guardada ([`data/TripBackup.kt`](app/src/main/java/io/github/giova/metroceara/data/TripBackup.kt),
+  fora do backup) e o relógio do sistema, marcado para 30 s depois da hora prevista, dá o aviso
+  ([`trip/TripAlarmReceiver.kt`](app/src/main/java/io/github/giova/metroceara/trip/TripAlarmReceiver.kt)).
+  Reabrir o app volta a acompanhar. Para tocar no minuto certo o Android pede "Alarmes e lembretes".
+- **O fim:** 1 min depois de o GPS ou o Wi-Fi ver o metrô na estação de descer, sem som nem tela de
+  resumo. Se ninguém o vir lá, desiste 15 min depois da chegada prevista. Com a voz ligada, vale a
+  chegada falada e com resumo, como antes.
+- Nas quatro viagens gravadas, o aviso saiu de 0,3 a 0,5 min antes da parada na estação do aviso, inclusive com o app
+  fechado e reaberto no caminho. **Falta testar no metrô, e medir a bateria**, que agora trabalha a viagem toda.
+- **O metrô escolhido é conferido na hora do toque** (`ScheduleRepository.current`): o número da viagem só
+  vale na grade de onde veio, e a do dia pode baixar durante a escolha.
+- **A partida é a estação do roteiro**, e não a da busca (30/12/2026): Parangaba é uma estação em cada linha, e com o
+  GPS na da Nordeste o botão respondia "Não há mais viagens hoje neste sentido" para quem ia pela Sul.
+- **A pergunta da segunda olhada:** quem abre o app de novo na mesma estação de 1 a 20 min
+  depois está esperando. O Início pergunta "Quer que eu avise a hora de descer?" e a folha "Onde você
+  vai descer?" traz Trabalho, Casa e as viagens recentes dali (`SecondLook`, `AlarmPrompt.kt`), em viagens
+  de 10 min ou mais. "Agora
+  não" vale pelo resto do dia. "Na estação" = Wi-Fi dela ou GPS a até 150 m, visto há até 30 s. O app
+  guarda só a última estação e a hora, por 2 h (`metrofor_visits`, fora do backup).
+- No registro de testes: `trip_start`, `trip_option` (trajeto, voz), `trip_alert` (`by`: station, snooze,
+  arrived ou clock_only), `trip_snooze`, `trip_ack`, `trip_clock`, `trip_resume`, `trip_end`.
+
+O pedido sai do resultado da busca **"Para onde você vai?"**
+([acima](#para-onde-você-vai-roteiro-na-mesma-linha-ou-com-integração)). Quem está na estação
 de partida (até ~3 min a pé) vê também o metrô que **pode estar atrasado**: o
 que devia ter saído há mais que "Contar o trem que saiu há até" (2 min) e até
 "Mostrar o metrô ou VLT atrasado de até" (10 min), com a marca **"Pode estar
 atrasado"** e a explicação ao abrir; o "Próximo" continua aberto por padrão.
-Iniciado nele, o modo viagem segue esse metrô (sem oferecer ir sentado pelo
-terminal) e o atraso medido pelo GPS entra nos horários (11/11/2026: o das 15:14
-em Carlito Benevides atrasou, ainda estava na estação e tinha sumido da lista).
-A tela inicial e a lite não mudam. Durante a viagem, a
-tela inteira vira o **trilho** e um serviço em
+Iniciado nele, o app segue esse metrô (sem oferecer ir sentado pelo
+terminal) e o atraso medido pelo GPS entra nos horários.
+A tela inicial e a lite não mudam. O serviço em
 primeiro plano, com notificação fixa, segue a viagem com a tela desligada (o
 ícone pequeno das notificações é a silhueta do trem, `drawable/ic_notification.xml`:
 o Android só usa a forma, e o ícone do app, de fundo cheio, virava um quadrado).
@@ -767,16 +815,9 @@ estações · chegada ~H".
 - **Lugar buscado:** se o destino veio de "Buscar lugares", a estação final diz
   "desce aqui · para Mercado Central". Lugares nas outras estações não: a tela
   serve para bater o olho, e entre duas estações o app não sabe onde o metrô está.
-- **Na tela só fica o essencial:** o som do aviso de chegada (começa ligado),
-  o menu ⋮ com "Avisar cada estação", a Nina (rostinho e nome, só onde ela
-  atende; o toque não é registrado) e "Encerrar viagem", com confirmação. O
-  voltar do celular só tira o app da frente; a viagem continua.
-- **Usar o app** (03/12/2026): no rodapé, entre a Nina e
-  "Encerrar", deixa a viagem seguindo e mostra o resto do app, com uma faixa na
-  cor da linha no topo ("Em viagem até X · Próxima: Y · chega ~HH:MM", ou o metrô
-  a pegar na plataforma) e "Voltar ›" para o trilho (`TripBanner`). A chegada
-  aparece por cima de tudo.
-- **Ao chegar**, uma tela curta com o horário, o tempo de viagem e as estações
+- **Na tela só fica o essencial:** a voz, "Avisar alguém", a Nina (rostinho e nome, só onde ela
+  atende; o toque não é registrado), "Recolher" e "Encerrar", com confirmação.
+- **Ao chegar**, com a voz ligada, uma tela curta com o horário, o tempo de viagem e as estações
   (`TripArrival`). A saída é a do metrô que a pessoa pegou de fato (o horário
   da grade corrigido pelo atraso medido na primeira estação depois da origem),
   não a do planejado: em 10/11 ela pegou o metrô anterior ao escolhido e o
@@ -790,7 +831,7 @@ Por trás da tela, o serviço segue a viagem assim:
   em relação à grade. Quando o sinal some (dentro do trem, no trecho
   subterrâneo), a posição passa a sair **da tabela de horários**, corrigida
   por esse atraso. Há uma terceira fonte, **o Wi-Fi da estação** (abaixo, em "Wi-Fi,
-  modo alarme e o que foi testado em campo"). A tela e a notificação só avisam
+  aviso de descer e o que foi testado em campo"). A tela e a notificação só avisam
   quando a posição **não** foi confirmada ("posição estimada", "presumida pela
   tabela de horários"): desde a 1.164 (26/12/2026) não dizem mais "pelo GPS" nem
   "pelo Wi-Fi da estação", porque quem viaja quer saber se a estação está certa, não
@@ -874,19 +915,12 @@ Por trás da tela, o serviço segue a viagem assim:
   tabela de horários.", com o botão **Ligar**, que abre o ajuste de
   localização do celular (`ActiveTrip.locationOff`). O registro ganha
   `trip_location` (`on`).
-- **Aviso duas estações antes do destino**, com notificação e vibração:
-  "**Benfica: prepare-se para descer** · Faltam 2 estações." O
-  botão de alto-falante na tela da viagem liga ou desliga o **som**; com som,
-  o aviso usa um som curto de notificação e dois toques leves de vibração
-  (desde 05/12/2026; antes era o toque de alarme, que incomodava no fim da
-  viagem). O aviso de metrô perdido usa o mesmo som.
-- **Avisar cada estação (voz)**, opcional e desligado por padrão: a cada
+- **Voz em cada estação**, opcional e desligada por padrão: a cada
   estação alcançada, uma notificação curta e a voz do sistema (o "Conversão de
   texto em voz" do Android, em pt-BR) dizem o nome da estação ("Padre
   Cícero."). Quantas faltam só entra quando faltam 3 ("Porangabussu. Faltam 3
   estações para Parangaba."): em toda estação ficava repetitivo, e com 2 já vem
-  o aviso de descida. Com o som ligado, o aviso de duas estações antes
-  também é falado. A voz sai pelo canal de navegação: toca no fone e abaixa a
+  o aviso de descida, que também é falado. A voz sai pelo canal de navegação: toca no fone e abaixa a
   música. Sem voz pt-BR instalada no aparelho, fica só a notificação.
 - **Notificações para ler no relógio.** Os relógios que espelham as
   notificações do celular (Coros, Xiaomi, Amazfit, Galaxy Watch…) mostram só o
@@ -957,8 +991,7 @@ Por trás da tela, o serviço segue a viagem assim:
   viagem já diz onde a pessoa está.
 - **Lembrete dos pertences** (ligado por padrão; desliga nas Configurações): o
   aviso de descida termina com "Não esqueça seus pertences." e, na chegada, vem
-  "Você chegou a X. Confira se está levando tudo." — por notificação e, com o
-  som ligado, por voz. Não entra no aviso de cada estação, para não virar ruído.
+  "Você chegou a X. Confira se está levando tudo." — com a voz ligada. Não entra no aviso de cada estação, para não virar ruído.
 - A viagem **encerra sozinha ao chegar** — uns 8 s depois, só o tempo de a voz
   terminar de falar — e deixa na barra o aviso "Você chegou a X." (com o
   lembrete dos pertences, se ligado). Sem chegar, encerra 30 min depois da
@@ -1040,109 +1073,6 @@ hoje), que vale antes da da linha. Mudou o regulamento ou alguma estação tem
 regra própria: é só editar o arquivo e gerar uma versão nova. Ficam fora das
 Configurações de propósito — são regra do Metrofor, não preferência de quem usa
 o app.
-
-### Modo alarme: avisar antes de descer (03/12/2026)
-
-**Experimental** (05/12/2026), como o modo viagem: o texto embaixo de "Avisar
-antes de descer" começa com "Experimental, ainda em teste.", e a página de
-apresentação diz "(experimental)" no destaque dele.
-
-Dois propósitos diferentes, por decisão de quem faz o app: o **modo viagem** é
-de **acessibilidade**, para quem precisa acompanhar estação por estação, e por
-isso busca a maior precisão possível; o **modo alarme** é do **dia a dia**, para
-quem vai, por exemplo, de Maracanaú a José de Alencar e não quer ficar agoniado,
-sair apressado ou esquecer alguma coisa. Ele não acompanha a viagem.
-
-- **Onde:** em "Planeje sua viagem", saindo agora, debaixo de "Iniciar modo
-  viagem": **Avisar antes de descer em X**. X é onde a pessoa desce primeiro:
-  numa viagem com integração, a estação de troca (descer em Parangaba, por
-  exemplo); depois da troca, ela aperta de novo no trecho seguinte. Só aparece
-  em trecho de pelo menos 20 min (Configurações → Ajustes finos → Modo alarme → "Aparece a partir de").
-- **Um modo de cada vez** (10/12/2026): o modo alarme e o modo viagem nunca ficam
-  ligados juntos. Ligar um com o outro ativo pergunta antes ("O modo alarme está
-  ligado… Cancelar o alarme e iniciar" ou "Encerrar o modo viagem e usar o
-  alarme"); o registro de testes guarda `mode_swap`. Motivo: na viagem de 09/12 os
-  dois rodaram juntos e misturaram os avisos e o teste.
-- **O esforço fica no começo.** Ao apertar, os sensores ligam só até perceber
-  a partida do metrô (`ArrivalAlarmService`, com uma notificação "Percebendo a
-  partida…"):
-  - **GPS:** depois de visto na estação, mais de 200 m dela, em cima da linha e
-    mais rápido que a pé (velocidade do GPS ou calculada entre duas posições, a
-    maior: o GPS às vezes manda zero);
-  - **acelerômetro:** 20 s seguidos balançando como metrô andando (desvio da
-    força ≥ 0,3; nas viagens de campo, parado 0,03–0,15 e andando 0,4–0,9);
-  - **Wi-Fi do Metrofor**: a rede da estação some.
-
-  Dois deles juntos = partiu, na hora do primeiro sinal; andar a pé na
-  plataforma ou desistir e sair da estação não basta. Sozinhos e certos: o
-  Wi-Fi de outra estação do caminho, ou o GPS já longe (≥ 500 m), rápido e em
-  cima da linha (a pessoa apertou dentro do metrô: a posição vira o minuto da
-  tabela entre as duas estações). O microfone não entra. O acelerômetro e o
-  Wi-Fi podem ser desligados em **Configurações → Ajustes finos → Sensores e localização** (abaixo);
-  sem eles sobram o GPS (longe e rápido) e a tabela.
-- **Depois, só a tabela ajustada.** Não importa qual metrô da tabela a pessoa
-  pegou: vale a **hora real da partida + o tempo de percurso da tabela** (isso
-  tira a confusão do "metrô anterior"). O aviso fica marcado no relógio do
-  sistema e os sensores desligam; a notificação diz "Aviso marcado para ~10:56 ·
-  metrô 4 min atrasado · chega ~11:00". Sem perceber a partida até 15 min depois
-  do horário (Configurações), o aviso fica pela tabela, e a notificação diz isso.
-- **Conferência antes do aviso (05/12/2026).** O atraso medido na partida
-  deriva 3–4 min numa viagem longa (campo de 02/12). Por isso, **8 min antes do
-  aviso** (Configurações → Ajustes finos → Modo alarme → "Conferir antes do aviso"; 0 desliga) o
-  relógio do sistema liga os sensores de novo **por até 3 min** ("conferir por
-  até"). Aqui uma leitura basta, e o metrô pode estar parado: o **Wi-Fi de uma
-  estação do caminho** vale o horário dela, e a **posição do GPS** em cima da linha
-  (recente, ≤ 60 m de erro) vira o minuto da tabela; o acelerômetro não entra (não
-  diz onde). **O Wi-Fi vem primeiro** (desde 05/12/2026, 1.134): a conferência lê
-  as redes que o Android buscou nos últimos 10 s (de graça) e pede uma busca; o
-  **GPS só liga se nenhuma rede de estação aparecer em 20 s** (`WIFI_FIRST_MS`), ou
-  logo, se nenhuma estação do caminho depois da partida tem rede (VLT Nordeste) ou o
-  Wi-Fi das estações está desligado (`ArrivalAlarmMath.wifiFirst`). Na Linha Sul,
-  onde quase toda estação tem rede, isso poupa o GPS; no emulador, com a rede posta
-  na tabela como Porangabussu, a conferência acabou em 3 s sem ligar o GPS, e sem ela
-  o GPS ligou aos 20 s (evento `alarm_check_gps`) e achou o metrô em 1 s. Com o metrô achado, o aviso **adianta sempre**, mas só **atrasa** se
-  a diferença passar de 2 min (avisar cedo incomoda menos que passar da
-  estação), e a notificação passa a dizer "conferido às 10:52: metrô 6 min
-  atrasado". Sem achar, o aviso fica como estava. A conferência não é marcada se
-  cairia a menos de 3 min de agora, nem depois de um "Ainda não cheguei".
-  **Conferir agora**, na notificação do aviso marcado e em "Planeje sua
-  viagem", faz o mesmo na hora. A conferência automática liga o serviço com o
-  app fechado; o Android pode negar a localização nesse caso (restrição do
-  Android 11), e isso fica no registro de testes (`alarm_check` com `blocked`).
-  O toque em "Conferir agora" na notificação é uma das exceções que o Android
-  aceita. **Falta testar no metrô.**
-- **Margem:** 4 min antes da estação de descer **ou** 2 estações antes, o que
-  vier primeiro (Configurações). Em minutos porque as estações não têm o mesmo
-  espaçamento: no túnel são coladas, e uma via expressa ou veículos mais rápidos
-  mudariam tudo.
-- **O som do aviso** (05/12/2026, Configurações → Avisos → "Som do aviso de descida, no modo alarme"):
-  **Discreto** (padrão: som curto de notificação e dois toques leves; no modo
-  vibrar, só vibra), **Só vibrar** (sem som, três vibrações médias) ou
-  **Alarme** (o toque de alarme do celular, que soa mesmo no vibrar, para quem
-  cochila). Antes era sempre o alarme, que incomodava no metrô. O Android não
-  deixa trocar o som de um canal de notificação depois de criado, então são três
-  canais (`arrival_alarm_soft`, `arrival_alarm_vibrate` e o antigo `arrival_alarm`,
-  mantido para quem já tinha mexido nele) e o aviso escolhe pela configuração
-  (`alarmSound`); antes do Android 8 o som vai na própria notificação.
-- **O aviso:** com o som escolhido, "Prepare-se para descer em
-  Carlito Benevides · Faltam 2 estações · chega ~11:00. Não esqueça seus
-  pertences." (o lembrete de pertences segue a configuração do modo viagem).
-  **Ainda não cheguei** toca de novo em 2 min (Configurações) quantas vezes
-  precisar, até 30 min depois da chegada prevista; **Ok** encerra.
-- **Para o aviso vir no minuto certo** o Android pede "Alarmes e lembretes";
-  sem isso ele adiou o aviso em até 25 min no emulador. O app pede ao marcar o
-  alarme, com a mesma explicação do aviso da hora de sair.
-- Um alarme por vez; "Cancelar aviso" na notificação ou em "Planeje sua
-  viagem". Se o app for fechado à força medindo, ao abrir ele retoma (ou, passado
-  o tempo, marca pela tabela). Reinício do celular remarca o aviso.
-- No registro de testes: `alarm_press`, `alarm_measure`, `alarm_departed`
-  (como percebeu, atraso medido, hora do aviso), `alarm_fire`, `alarm_snooze`,
-  `alarm_done`, `alarm_cancel`.
-- Código: [`data/ArrivalAlarm.kt`](app/src/main/java/io/github/giova/metroceara/data/ArrivalAlarm.kt)
-  (margem, conta da hora, detector de partida; testes em `ArrivalAlarmTest`) e
-  [`trip/ArrivalAlarmService.kt`](app/src/main/java/io/github/giova/metroceara/trip/ArrivalAlarmService.kt)
-  (sensores, aviso, notificações). Testado no emulador (Chico da Silva →
-  Carlito Benevides, partida pelo GPS, aviso, soneca e Ok); falta no metrô.
 
 ### Compras e volumes grandes: o horário na tela da estação (1.121)
 
@@ -1609,29 +1539,27 @@ permitido, encolhe para uma linha no fim. Antes, quem tocava em "Agora não" no 
 notificações não tinha onde voltar atrás.
 
 **Mais → Configurações** abre o que muda o dia a dia em cinco seções (Aparência;
-Avisos — sair, destino, pertences e o som do aviso do modo alarme; Notícias do Metrofor;
+Avisos — sair, destino, pertences o som do aviso de descer e o "Ainda não cheguei"; Notícias do Metrofor;
 Como você se desloca; Seus dados — viagens recentes, registro de viagens e redes Wi-Fi
 aprendidas). O que quase ninguém mexe fica em **Ajustes finos**, no fim dela
-(`FineSettingsScreen`): uma lista com quatro telas curtas (`FinePage` →
-`FineSettingsPage`), cada uma com uma frase no topo e até 7 valores — **Modo alarme**
-(7), **Modo viagem** (6), **Telas e distâncias** (segunda estação, Bicicletar,
-caminhada, atrasado, próximo demora) e **Sensores e localização** (as duas chaves
-abaixo e o GPS da tela inicial) — e Restaurar padrões. Reorganizada em 08/12/2026
-(variante B das prévias): antes a seção Avisos tinha 13 ajustes, 7 deles do modo alarme. São as distâncias
+(`FineSettingsScreen`): uma lista com três telas curtas (`FinePage` →
+`FineSettingsPage`), cada uma com uma frase no topo e até 7 valores — **Aviso de descer**
+(7), **Telas e distâncias** (segunda estação, Bicicletar,
+caminhada, atrasado, próximo demora) e **Sensores e localização** (a chave
+abaixo e o GPS da tela inicial) — e Restaurar padrões. A página "Modo alarme" saiu em
+30/12/2026, com o modo único. São as distâncias
 e os tempos que antes eram fixos no código (`data/Settings.kt`; padrões entre
 parênteses):
 
-Em **Sensores e localização** (04/12/2026; até a 1.141 era a seção Sensores da viagem da tela principal), duas chaves ligadas por padrão, para
+Em **Sensores e localização** (04/12/2026; até a 1.141 era a seção Sensores da viagem da tela principal), uma chave ligada por padrão, para
 comparar em campo ou economizar bateria; o GPS fica sempre, porque sem ele não há
-viagem: **Wi-Fi das estações** (`useStationWifi`: o modo viagem e o modo alarme
-reconhecem a estação pelas redes do Metrofor, o Planeje sua viagem libera o modo
+viagem: **Wi-Fi das estações** (`useStationWifi`: a viagem
+reconhece a estação pelas redes do Metrofor, o Planeje sua viagem libera o modo
 viagem quando a rede da estação de partida está à vista, e a tela inicial e o ↻ do
 widget mostram a estação onde a pessoa está; desligado, nada disso usa as
 redes, mas o
 registro de testes, se ligado, ainda grava as redes, para comparar o que o Wi-Fi
-teria dito) e **Movimento do celular** (`useMotion`: o acelerômetro do modo alarme).
-`trip_start` e `alarm_measure` registram `use_wifi` (e `use_motion`) no registro de
-testes.
+teria dito). `trip_start` registra `use_wifi` no registro de testes.
 
 Na seção **Aparência**: **Tema** — "Como o celular" (padrão), "Claro" ou
 "Escuro"; os ícones da barra de status acompanham o tema do app — e **Cores do
@@ -1644,6 +1572,8 @@ próprias cores, em vermelho). Nas outras seções:
 | Bicicletar perto de você até | 3 km | 500 m – 5 km |
 | Bicicletar perto da estação até | 600 m | 200 m – 1,5 km |
 | Avisar antes do destino | 2 estações | 1 – 4 |
+| Avisar pelo menos | 4 min | 1 – 10 min |
+| "Ainda não cheguei" avisa de novo em | 2 min | 1 – 5 min |
 | Perguntar antes de começar a viagem a partir de | 1 km | 500 m – 3 km |
 | Esconder o modo viagem a partir de | 1 km | 1 – 10 km |
 | Somar a caminhada até a estação até | 3 km | 1 – 10 km |
@@ -2597,8 +2527,8 @@ estação. Agora:
   carregador. Sai no `log_on`, no começo de cada viagem e de cada alarme (`why`) e a
   cada mudança (`why` = o aviso do sistema, ou `net`).
 - **O que a pessoa viu e ouviu** (`trip/NoticeLog.kt`): `notice` (tipo, título e
-  texto de cada aviso da viagem e do modo alarme: `station`, `turnaround`,
-  `arrived`, `missed`, `alert`, `review`, `motion_goal`, `alarm_set`, `alarm_fire`;
+  texto de cada aviso da viagem: `station`, `turnaround`,
+  `arrived`, `missed`, `alert`, `review`, `motion_goal`;
   o mesmo texto repetido sai uma vez), `voice` (cada frase falada), `screen`
   (tela acesa, apagada, desbloqueada) e `app_visible` (app na tela ou não).
 - **Por que a viagem mudou** (`TripEstimator.onDecision`): `decision` com `kind` =
@@ -2611,7 +2541,39 @@ estação. Agora:
   estação do último Wi-Fi e a idade dele, idade do último satélite e a estação em
   que a grade com o atraso estaria.
 
-### Wi-Fi, modo alarme e o que foi testado em campo
+### Modo cooperativo (29/12/2026)
+
+Configurações → Modo cooperativo → **Ajudar quem está esperando**. Vem **desligado**; ligar passa por
+uma folha que diz o que sai do celular (`CooperativeSection.kt`). O app envia ao servidor
+(projeto Firebase `metro-ceara-cooperativo`, repositório à parte) as estações da **Linha Sul** por onde
+o metrô passou com a pessoa, o sentido, a hora, o horário da tabela e um código sorteado por viagem
+([`MetroPassage`](app/src/main/java/io/github/giova/metroceara/data/MetroPassage.kt),
+[`Cooperative`](app/src/main/java/io/github/giova/metroceara/trip/Cooperative.kt)). **Nunca** vão a posição
+do GPS, o código da rede Wi-Fi, a estação onde a pessoa começou ou algo que diga quem ela é. Os outros
+passageiros ainda não veem nada: a meta é a hora provável de chegada para quem espera.
+
+- **De onde vem a medida:** a viagem com aviso de descer (`gps`, `wifi`) ou só o app aberto (`abertura`,
+  `OpenChain`): duas estações vistas pelo Wi-Fi num tempo que o metrô faz. Uma estação só não envia
+  nada, porque pode ser alguém esperando. O que veio da tabela nunca é enviado.
+- **Sem internet**, espera numa fila por até 5 h e sai na próxima passagem ou quando a pessoa volta ao app;
+  desligar apaga a fila.
+- O servidor apaga as viagens em 7 dias e guarda só as médias de atraso por estação, tipo de dia e hora.
+- **Atraso na tela inicial (30/12/2026, em teste):** `+6 min`, `−3 min`, `no horário` ou `já passou` ao lado do horário do Metrofor, que nunca
+  muda, com o fato medido embaixo ("Passou em Raquel de Queiroz às 07:14, 6 min depois da tabela"). Adiantado ou já passado, o
+  horário da tabela entra no lugar do "sai em 15 min", que desmentia a etiqueta (`DelayNote.hidesCountdown`). **Desligado para o público:** aparece com
+  a opção "Mostrar atrasos medidos" (7 toques na versão), ou para todos com `"mostrar_atraso": true`. As regras, com testes, estão em
+  [`DelayNotes`](app/src/main/java/io/github/giova/metroceara/data/DelayNote.kt): na dúvida não mostra. Vale medida de até 10 min (6, se
+  atrasado) em que GPS e Wi-Fi concordam ou com dois celulares no mesmo metrô; mais de 8 min, só com dois. O pedido
+  ([`LiveDelays`](app/src/main/java/io/github/giova/metroceara/trip/LiveDelays.kt)) é igual para todos e não diz a estação da pessoa. No
+  registro de testes: `live_fetch` e `live_delay`.
+- **Desligar para todos sem versão nova:** `"cooperativo": {"ligado": false}` no `regras.json` (some a
+  opção e param os envios).
+- No registro de testes: `coop_passage`, `coop_send` e `coop_option`. Nas quatro viagens gravadas, a hora
+  enviada erra 4 s (mediana de 112; `MetroPassageTest`).
+- **Antes de publicar uma versão com isto:** atualizar a política de privacidade e a declaração de
+  dados da Play, que hoje dizem que o app não coleta nada.
+
+### Wi-Fi, aviso de descer e o que foi testado em campo
 
 De 27/11 a 04/12/2026 houve um APK de teste à parte (build `campo`, "Metrô Ceará
 teste", pacote `io.github.giova.metroceara.teste`), com as permissões que o app da
@@ -2689,7 +2651,7 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
     passa a valer neste celular com **5 visitas** à mesma estação (buscas a menos de
     20 min uma da outra são a mesma visita) e nenhuma outra estação com metade
     disso ou mais. `StationWifi.load` soma as aprendidas em tudo que usa a tabela
-    (modo viagem, modo alarme, tela inicial, widget). Até 300 redes guardadas;
+    (viagem, tela inicial, widget). Até 300 redes guardadas;
     segue a chave Wi-Fi das estações. Evento `wifi_learn` no registro de testes.
     **Também com o app aberto na estação** (05/12/2026): a tela inicial olha as
     redes METROFOR a cada 5 s; com a posição boa (≤ 30 m, medida há até 15 s) a até
@@ -2751,9 +2713,8 @@ nenhuma. O registro de testes continua só para o desenvolvedor (7 toques).
     do aparelho. Nenhuma outra estação pode ter metade disso ou mais. O
     espelho publica o `regras.json` e os celulares recebem sem versão nova
     (`Regras.wifiStations`).
-- **Modo alarme** (03/12/2026): o aviso antes de descer, sem acompanhar a viagem
-  (ver "Modo alarme" acima). Ele também usa o Wi-Fi do Metrofor para perceber a
-  partida.
+- **Modo alarme** (03 a 30/12/2026): o aviso antes de descer; juntado ao modo viagem (ver "Aviso de
+  descer e trajeto" acima).
 - **Bluetooth:** testado em 27/11/2026 (busca BLE, evento `ble`) e retirado: em
   Benfica e na volta para Carlito não apareceu nenhum aparelho característico das
   estações, só celulares de passageiros, e a busca parava com a tela apagada.

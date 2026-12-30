@@ -1149,6 +1149,10 @@
     "Vila Pery": ["1fbf8c2a", "229d2a04"],
     "Virgílio Távora": ["44d8a87f", "edc587a9"]
   },
+  "cooperativo": {
+    "ligado": true,
+    "mostrar_atraso": false
+  },
   "tempos_medidos": {
     "_sobre": "Tempo real entre as estações, em minutos, de parada a parada. Só o modo viagem usa, para prever a chegada; os horários das estações não mudam. Trecho que não está aqui segue pela grade. Apagar este bloco inteiro desliga, sem versão nova. gps_antes_s: segundos até parar quando o GPS vê o metrô a 300 m. wifi_antes_s: segundos entre a rede da estação aparecer e o metrô parar (negativo: aparece depois).",
     "_fonte": "Mediana de 9 a 12 corridas por trecho, medidas com GPS entre 14/10 e 23/12/2026 (registros do app e do Coleta de Dados), sem o trecho da pane de 23/12. Fora: túnel (poucas viagens) e VLT (nenhuma). Conta em pessoal-kb, projetos/metro-ceara/analises/tempos-reais-2026-12.",

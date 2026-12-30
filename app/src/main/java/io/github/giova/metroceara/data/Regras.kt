@@ -187,6 +187,10 @@ class Regras(
     val wifiStations: Map<String, String> = emptyMap(),
     /** Tempos reais entre as estações ("tempos_medidos"), só para o modo viagem; `null` = pela grade. */
     val measuredTimes: MeasuredTimes? = null,
+    /** "cooperativo" › "ligado": `false` desliga o envio de todos e tira a opção, sem versão nova. */
+    val cooperative: Boolean = true,
+    /** "cooperativo" › "mostrar_atraso": a etiqueta de atraso na tela inicial, para todos ([DelayNotes]). */
+    val showDelays: Boolean = false,
     /**
      * De onde baixar a grade ("download_grade" › "enderecos"), na ordem: só https no
      * domínio do governo do Ceará ([validFeedUrl]). Vazio = o endereço do código
@@ -481,6 +485,8 @@ class Regras(
                         }.toMap()
                     }.onFailure { DevLog.log("wifi_estacoes_erro", "erro" to it.toString()) }.getOrNull()
                 }.orEmpty(),
+                cooperative = root.optJSONObject("cooperativo")?.optBoolean("ligado", true) ?: true,
+                showDelays = root.optJSONObject("cooperativo")?.optBoolean("mostrar_atraso", false) ?: false,
                 measuredTimes = root.optJSONObject("tempos_medidos")?.let { o ->
                     runCatching { MeasuredTimes.parse(o) }
                         .onFailure { DevLog.log("tempos_medidos_erro", "erro" to it.toString()) }.getOrNull()

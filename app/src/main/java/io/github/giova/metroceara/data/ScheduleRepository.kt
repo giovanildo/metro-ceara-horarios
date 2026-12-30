@@ -322,6 +322,11 @@ class ScheduleRepository(context: Context) {
             arrayOf(tripId, routeId),
         ).map { it.getString(0) to it.getInt(1) }.toMap()
 
+    /** [leg] conferido na grade aberta agora ([matching]); `null` se ela não tem mais esse metrô nem outro depois. */
+    fun current(leg: ItineraryLeg): ItineraryLeg? =
+        timetable.trips(leg.routeId, leg.fromStop, leg.toStop).matching(leg)
+            ?.let { leg.copy(tripId = it.tripId, departure = it.departure, arrival = it.arrival) }
+
     /** A grade do dia vista pelo [Router]: viagens que passam por uma estação e depois por outra. */
     val timetable = timetableOf(db)
 
