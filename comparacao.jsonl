@@ -1,0 +1,1 @@
+{"data":"2026-12-31","tipo":"corte_util","como":"plano de dia_util cortado nos horários da notícia","real_de":"2026-12-31T18:41:08-03:00","acerto":94.8,"viagens":269,"certas":255,"a_mais":14,"linhas_com_diferenca":{"Linha Nordeste":{"certas":30,"reais":40,"a_mais":10},"Linha Sul":{"certas":76,"reais":80,"a_mais":4}}}
